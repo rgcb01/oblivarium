@@ -1,9 +1,8 @@
 import Phaser from 'phaser';
 
-import { catalog, compileAttack, applyHit, itemOrder, type Item, type Attack } from './items';
+import { catalog, compileAttack, itemOrder, type Item } from './items';
 type Room = { x:number; y:number; cleared:boolean; reward?:Item; boss?:boolean };
-type Enemy = { x:number; y:number; hp:number; boss:boolean };
-type Shot = { x:number; y:number; vx:number; vy:number; life:number; attack:Attack };
+import {makeShot,stepShots,type Enemy,type Shot} from './projectiles';
 const W=960,H=640;
 
 class Museum extends Phaser.Scene {
@@ -44,9 +43,8 @@ class Museum extends Phaser.Scene {
     this.x=Phaser.Math.Clamp(this.x,55,905);this.y=Phaser.Math.Clamp(this.y,95,565);
     let ax=Number(this.keys.RIGHT.isDown)-Number(this.keys.LEFT.isDown),ay=Number(this.keys.DOWN.isDown)-Number(this.keys.UP.isDown);
     if(this.input.activePointer.isDown){ax=this.input.activePointer.worldX-this.x;ay=this.input.activePointer.worldY-this.y;}
-    if((ax||ay)&&t>=this.nextShot){this.nextShot=t+this.attack.cooldown;const a=Math.atan2(ay,ax);for(const off of this.attack.offsets)this.shots.push({x:this.x,y:this.y,vx:Math.cos(a+off)*this.attack.speed,vy:Math.sin(a+off)*this.attack.speed,life:1.3,attack:this.attack});}
-    for(const s of this.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;for(const e of this.enemies){if(e.hp>0&&Math.hypot(s.x-e.x,s.y-e.y)<(e.boss?32:16)){applyHit(s.attack,e,this.enemies);s.life=0;break;}}}
-    this.shots=this.shots.filter(s=>s.life>0&&s.x>40&&s.x<920&&s.y>80&&s.y<580);
+    if((ax||ay)&&t>=this.nextShot){this.nextShot=t+this.attack.cooldown;const a=Math.atan2(ay,ax);for(const off of this.attack.offsets)this.shots.push(makeShot(this.x,this.y,a+off,this.attack));}
+    this.shots=stepShots(this.shots,this.enemies,dt);
     this.enemies=this.enemies.filter(e=>e.hp>0);
     for(const e of this.enemies){const dx=this.x-e.x,dy=this.y-e.y,d=Math.hypot(dx,dy)||1;const speed=e.boss?85:105;e.x+=dx/d*speed*dt;e.y+=dy/d*speed*dt;if(d<(e.boss?43:27)&&t>this.hurtUntil){this.hp--;this.hurtUntil=t+1000;}}
     if(!this.enemies.length)this.room.cleared=true;
