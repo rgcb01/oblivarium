@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 
 import { catalog, compileAttack, itemOrder, type Item } from './items';
 import {generateDungeon,moveWithWalls,blocked,blastObstacles,type Room} from './dungeon';
-import {makeShot,stepShots,type Enemy,type Shot} from './projectiles';
+import {makeShot,stepShots,type Shot} from './projectiles';
+import {spawn,stepActor,stepBullets,kinds,stats,type Actor,type Bullet} from './enemies';
 const W=960,H=640;
 
 class Museum extends Phaser.Scene {
@@ -10,7 +11,7 @@ class Museum extends Phaser.Scene {
   art!:Phaser.GameObjects.Graphics;
   hud!:Phaser.GameObjects.Text;
   banner!:Phaser.GameObjects.Text;
-  rooms:Room[]=[]; room!:Room; enemies:Enemy[]=[]; shots:Shot[]=[];
+  rooms:Room[]=[]; room!:Room; enemies:Actor[]=[]; shots:Shot[]=[]; bullets:Bullet[]=[];
   items=new Set<Item>(); attack=compileAttack([]); x=480;y=330;hp=6;nextShot=0;hurtUntil=0; ended=false; seed=0; keyCount=0; coins=0; bombs=3; blastUntil=0; blastX=0; blastY=0;
   create(){
     this.rooms=[];this.keyCount=0;this.coins=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
@@ -21,8 +22,8 @@ class Museum extends Phaser.Scene {
     this.rooms=generateDungeon(this.seed,itemOrder);
     this.enter(this.rooms[0],480,330);
   }
-  enter(room:Room,x:number,y:number){this.room=room;room.visited=true;this.x=x;this.y=y;this.shots=[];this.enemies=[];
-    if(!room.cleared){const rng=new Phaser.Math.RandomDataGenerator([this.seed+':'+room.x+':'+room.y]);for(let i=0;i<(room.boss?1:4);i++){let x=480,y=330;for(let j=0;j<40;j++){const px=rng.between(230,730),py=rng.between(180,480);if(!blocked(px,py,room.boss?32:16,room.obstacles)){x=px;y=py;break;}}this.enemies.push({x,y,hp:room.boss?35:3,boss:!!room.boss});}}
+  enter(room:Room,x:number,y:number){this.room=room;room.visited=true;this.x=x;this.y=y;this.shots=[];this.bullets=[];this.enemies=[];
+    if(!room.cleared){const rng=new Phaser.Math.RandomDataGenerator([this.seed+':'+room.x+':'+room.y]);for(let i=0;i<(room.boss?1:4);i++){let x=480,y=330;for(let j=0;j<40;j++){const px=rng.between(230,730),py=rng.between(180,480);if(!blocked(px,py,room.boss?32:16,room.obstacles)){x=px;y=py;break;}}this.enemies.push(spawn(room.boss?'lastFriend':rng.pick(kinds),x,y));}}
   }
   neighbor(dx:number,dy:number){return this.rooms.find(r=>r.x===this.room.x+dx&&r.y===this.room.y+dy);}
   update(t:number,delta:number){
@@ -43,8 +44,9 @@ class Museum extends Phaser.Scene {
     this.shots=this.shots.filter(s=>!blocked(s.x+s.vx*dt,s.y+s.vy*dt,5,this.room.obstacles));
     this.shots=stepShots(this.shots,this.enemies,dt);
     this.enemies=this.enemies.filter(e=>e.hp>0);
-    for(const e of this.enemies){const dx=this.x-e.x,dy=this.y-e.y,d=Math.hypot(dx,dy)||1;const speed=e.boss?85:105;const p=moveWithWalls(e.x,e.y,dx/d*speed*dt,dy/d*speed*dt,e.boss?32:16,this.room.obstacles);e.x=p.x;e.y=p.y;if(Math.hypot(this.x-e.x,this.y-e.y)<(e.boss?43:27)&&t>this.hurtUntil){this.hp--;this.hurtUntil=t+1000;}}
-    if(!this.enemies.length&&!this.room.cleared){this.room.cleared=true;this.coins+=this.room.coins??0;this.room.coins=0;}
+    for(const e of this.enemies){stepActor(e,this.x,this.y,dt,this.room.obstacles,this.bullets);if(Math.hypot(this.x-e.x,this.y-e.y)<(e.boss?43:27)&&t>this.hurtUntil){this.hp--;this.hurtUntil=t+1000;}}
+    const hostile=stepBullets(this.bullets,dt,this.room.obstacles,this.x,this.y);this.bullets=hostile.bullets;if(hostile.hit&&t>this.hurtUntil){this.hp--;this.hurtUntil=t+1000;}
+    if(!this.enemies.length&&!this.room.cleared){this.room.cleared=true;this.bullets=[];this.coins+=this.room.coins??0;this.room.coins=0;}
     if(this.room.cleared&&this.room.key&&Math.hypot(this.x-480,this.y-280)<30){this.keyCount++;this.room.key=false;}
     if(this.room.cleared&&this.room.reward&&Math.hypot(this.x-480,this.y-330)<30&&(this.room.kind!=='shop'||(this.coins>=4&&Phaser.Input.Keyboard.JustDown(this.keys.F)))){if(this.room.kind==='shop')this.coins-=4;this.items.add(this.room.reward);this.attack=compileAttack(this.items);delete this.room.reward;}
     this.draw(t);
@@ -60,7 +62,8 @@ class Museum extends Phaser.Scene {
     if(this.room.cleared&&this.room.key){g.fillStyle(0xf0cd70);g.fillCircle(480,280,8);g.fillRect(480,278,17,5);}
     if(t<this.blastUntil){g.fillStyle(0xe9a45d,.3);g.fillCircle(this.blastX,this.blastY,110);}
     if(this.room.cleared&&this.room.reward){g.fillStyle(this.room.kind==='shop'?0x54a691:0xe8c477);g.fillRect(468,318,24,24);}
-    for(const e of this.enemies){g.fillStyle(e.boss?0x923a65:0xa96470);g.fillCircle(e.x,e.y,e.boss?32:16);g.fillStyle(0xf5d7ae);g.fillCircle(e.x-5,e.y-4,3);g.fillCircle(e.x+5,e.y-4,3);}
+    for(const e of this.enemies){g.fillStyle(stats[e.kind].color,e.kind==='friend'&&e.age%2.8<1.1?.35:1);if(e.kind==='soldier'||e.kind==='jack')g.fillRect(e.x-16,e.y-16,32,32);else g.fillCircle(e.x,e.y,e.boss?32:16);g.fillStyle(0xf5d7ae);g.fillCircle(e.x-5,e.y-4,3);g.fillCircle(e.x+5,e.y-4,3);if(e.boss){g.fillStyle(0x241c2d);g.fillRect(330,86,300,8);g.fillStyle(0xb94e76);g.fillRect(330,86,300*Math.max(0,e.hp/e.maxHp),8);}}
+    for(const b of this.bullets){g.fillStyle(0xf08c73);g.fillCircle(b.x,b.y,6);}
     for(const s of this.shots){g.fillStyle(s.attack.color);g.fillCircle(s.x,s.y,5);}
     g.fillStyle(t<this.hurtUntil&&Math.floor(t/80)%2?0xc46a76:0xe8dfce);g.fillCircle(this.x,this.y,13);g.fillStyle(0x292032);g.fillCircle(this.x-4,this.y-3,2);g.fillCircle(this.x+4,this.y-3,2);
     if(this.items.has('mushroom')){g.fillStyle(0x79a55c);g.fillCircle(this.x,this.y-13,8);}
