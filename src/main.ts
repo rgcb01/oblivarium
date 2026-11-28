@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 
 import { catalog, compileAttack, itemOrder, type Item } from './items';
-type Room = { x:number; y:number; cleared:boolean; reward?:Item; boss?:boolean };
+import {generateDungeon,moveWithWalls,blocked,blastObstacles,type Room} from './dungeon';
 import {makeShot,stepShots,type Enemy,type Shot} from './projectiles';
 const W=960,H=640;
 
@@ -11,22 +11,17 @@ class Museum extends Phaser.Scene {
   hud!:Phaser.GameObjects.Text;
   banner!:Phaser.GameObjects.Text;
   rooms:Room[]=[]; room!:Room; enemies:Enemy[]=[]; shots:Shot[]=[];
-  items=new Set<Item>(); attack=compileAttack([]); x=480;y=330;hp=6;nextShot=0;hurtUntil=0; ended=false; seed=0;
+  items=new Set<Item>(); attack=compileAttack([]); x=480;y=330;hp=6;nextShot=0;hurtUntil=0; ended=false; seed=0; keyCount=0; bombs=3; blastUntil=0; blastX=0; blastY=0;
   create(){
-    this.rooms=[];this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
-    this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R') as Record<string,Phaser.Input.Keyboard.Key>;
+    this.rooms=[];this.keyCount=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
+    this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E') as Record<string,Phaser.Input.Keyboard.Key>;
     this.art=this.add.graphics();this.hud=this.add.text(24,18,'',{fontFamily:'monospace',fontSize:'18px',color:'#e6d8b7'});
     this.banner=this.add.text(W/2,H/2,'',{fontFamily:'monospace',fontSize:'27px',color:'#fff1d0',align:'center',backgroundColor:'#241c2d'}).setOrigin(.5).setDepth(2);
     this.seed=Number(new URLSearchParams(location.search).get('seed') ?? Date.now())>>>0;
-    const rng=new Phaser.Math.RandomDataGenerator([String(this.seed)]);
-    this.rooms=[{x:0,y:0,cleared:true}];
-    const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
-    while(this.rooms.length<8){const p=rng.pick(this.rooms),d=rng.pick(dirs),x=p.x+d[0],y=p.y+d[1];if(!this.rooms.some(q=>q.x===x&&q.y===y))this.rooms.push({x,y,cleared:false});}
-    const ordered=this.rooms.slice(1).sort((a,b)=>Math.abs(b.x)+Math.abs(b.y)-Math.abs(a.x)-Math.abs(a.y));
-    ordered[0].boss=true;const rewards=rng.shuffle([...itemOrder]);ordered.slice(1).forEach((q,i)=>q.reward=rewards[i]);
+    this.rooms=generateDungeon(this.seed,itemOrder);
     this.enter(this.rooms[0],480,330);
   }
-  enter(room:Room,x:number,y:number){this.room=room;this.x=x;this.y=y;this.shots=[];this.enemies=[];
+  enter(room:Room,x:number,y:number){this.room=room;room.visited=true;this.x=x;this.y=y;this.shots=[];this.enemies=[];
     if(!room.cleared){const rng=new Phaser.Math.RandomDataGenerator([this.seed+':'+room.x+':'+room.y]);for(let i=0;i<(room.boss?1:4);i++)this.enemies.push({x:rng.between(230,730),y:rng.between(180,480),hp:room.boss?35:3,boss:!!room.boss});}
   }
   neighbor(dx:number,dy:number){return this.rooms.find(r=>r.x===this.room.x+dx&&r.y===this.room.y+dy);}
@@ -35,39 +30,45 @@ class Museum extends Phaser.Scene {
     if(this.ended)return;
     const dt=Math.min(delta,40)/1000;
     const mx=Number(this.keys.D.isDown)-Number(this.keys.A.isDown),my=Number(this.keys.S.isDown)-Number(this.keys.W.isDown);
-    const ml=Math.hypot(mx,my)||1;this.x+=mx/ml*220*dt;this.y+=my/ml*220*dt;
+    const ml=Math.hypot(mx,my)||1;const pos=moveWithWalls(this.x,this.y,mx/ml*220*dt,my/ml*220*dt,13,this.room.obstacles);this.x=pos.x;this.y=pos.y;
+    if(Phaser.Input.Keyboard.JustDown(this.keys.E)&&this.bombs>0){this.bombs--;this.blastX=this.x;this.blastY=this.y;this.blastUntil=t+250;blastObstacles(this.x,this.y,110,this.room.obstacles);for(const e of this.enemies)if(Math.hypot(e.x-this.x,e.y-this.y)<110)e.hp-=4;for(const [dx,dy,px,py] of [[-1,0,55,330],[1,0,905,330],[0,-1,480,95],[0,1,480,565]]){const n=this.neighbor(dx,dy);if(n?.hidden&&Math.hypot(this.x-px,this.y-py)<110)n.hidden=false;}}
     if(this.room.cleared){
       const exits=[[-1,0, this.x<60&&Math.abs(this.y-330)<55, 880,this.y],[1,0,this.x>900&&Math.abs(this.y-330)<55,80,this.y],[0,-1,this.y<100&&Math.abs(this.x-480)<55,this.x,540],[0,1,this.y>560&&Math.abs(this.x-480)<55,this.x,120]] as const;
-      for(const [dx,dy,hit,x,y] of exits){const n=this.neighbor(dx,dy);if(hit&&n){this.enter(n,x,y);break;}}
+      for(const [dx,dy,hit,x,y] of exits){const n=this.neighbor(dx,dy);if(hit&&n&&!n.hidden){if(n.locked){if(!this.keyCount)continue;this.keyCount--;n.locked=false;}this.enter(n,x,y);break;}}
     }
     this.x=Phaser.Math.Clamp(this.x,55,905);this.y=Phaser.Math.Clamp(this.y,95,565);
     let ax=Number(this.keys.RIGHT.isDown)-Number(this.keys.LEFT.isDown),ay=Number(this.keys.DOWN.isDown)-Number(this.keys.UP.isDown);
     if(this.input.activePointer.isDown){ax=this.input.activePointer.worldX-this.x;ay=this.input.activePointer.worldY-this.y;}
     if((ax||ay)&&t>=this.nextShot){this.nextShot=t+this.attack.cooldown;const a=Math.atan2(ay,ax);for(const off of this.attack.offsets)this.shots.push(makeShot(this.x,this.y,a+off,this.attack));}
+    this.shots=this.shots.filter(s=>!blocked(s.x+s.vx*dt,s.y+s.vy*dt,5,this.room.obstacles));
     this.shots=stepShots(this.shots,this.enemies,dt);
     this.enemies=this.enemies.filter(e=>e.hp>0);
-    for(const e of this.enemies){const dx=this.x-e.x,dy=this.y-e.y,d=Math.hypot(dx,dy)||1;const speed=e.boss?85:105;e.x+=dx/d*speed*dt;e.y+=dy/d*speed*dt;if(d<(e.boss?43:27)&&t>this.hurtUntil){this.hp--;this.hurtUntil=t+1000;}}
+    for(const e of this.enemies){const dx=this.x-e.x,dy=this.y-e.y,d=Math.hypot(dx,dy)||1;const speed=e.boss?85:105;const p=moveWithWalls(e.x,e.y,dx/d*speed*dt,dy/d*speed*dt,e.boss?32:16,this.room.obstacles);e.x=p.x;e.y=p.y;if(d<(e.boss?43:27)&&t>this.hurtUntil){this.hp--;this.hurtUntil=t+1000;}}
     if(!this.enemies.length)this.room.cleared=true;
+    if(this.room.cleared&&this.room.key&&Math.hypot(this.x-480,this.y-280)<30){this.keyCount++;this.room.key=false;}
     if(this.room.cleared&&this.room.reward&&Math.hypot(this.x-480,this.y-330)<30){this.items.add(this.room.reward);this.attack=compileAttack(this.items);delete this.room.reward;}
     this.draw(t);
     if(this.hp<=0){this.ended=true;this.banner.setText('SPECIMEN LOST\nPress R to restart');}
-    else if(this.rooms.every(r=>r.cleared)){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
+    else if(this.rooms.filter(r=>r.kind==='combat'||r.kind==='boss').every(r=>r.cleared)){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
   }
   draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);g.fillStyle(0x382c3c);g.fillRect(40,80,880,500);
     for(let x=40;x<920;x+=40)for(let y=80;y<580;y+=40){g.lineStyle(1,0x46384a,.6);g.strokeRect(x,y,40,40);}
     g.lineStyle(5,0x75604e);g.strokeRect(40,80,880,500);
     const doors=[[-1,0,40,280,22,100],[1,0,898,280,22,100],[0,-1,430,80,100,22],[0,1,430,558,100,22]];
-    for(const [dx,dy,x,y,w,h] of doors)if(this.neighbor(dx,dy)){g.fillStyle(this.room.cleared?0xb99460:0x8b414e);g.fillRect(x,y,w,h);}
+    for(const [dx,dy,x,y,w,h] of doors){const n=this.neighbor(dx,dy);if(n){g.fillStyle(n.hidden?0x574650:n.locked?0x718eb0:this.room.cleared?0xb99460:0x8b414e);g.fillRect(x,y,w,h);}}
+    for(const o of this.room.obstacles)if(!o.destroyed){g.fillStyle(o.breakable?0x856148:0x69646e);g.fillRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);g.lineStyle(2,0x302735);g.strokeRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);}
+    if(this.room.cleared&&this.room.key){g.fillStyle(0xf0cd70);g.fillCircle(480,280,8);g.fillRect(480,278,17,5);}
+    if(t<this.blastUntil){g.fillStyle(0xe9a45d,.3);g.fillCircle(this.blastX,this.blastY,110);}
     if(this.room.cleared&&this.room.reward){g.fillStyle(0xe8c477);g.fillRect(468,318,24,24);}
     for(const e of this.enemies){g.fillStyle(e.boss?0x923a65:0xa96470);g.fillCircle(e.x,e.y,e.boss?32:16);g.fillStyle(0xf5d7ae);g.fillCircle(e.x-5,e.y-4,3);g.fillCircle(e.x+5,e.y-4,3);}
     for(const s of this.shots){g.fillStyle(s.attack.color);g.fillCircle(s.x,s.y,5);}
     g.fillStyle(t<this.hurtUntil&&Math.floor(t/80)%2?0xc46a76:0xe8dfce);g.fillCircle(this.x,this.y,13);g.fillStyle(0x292032);g.fillCircle(this.x-4,this.y-3,2);g.fillCircle(this.x+4,this.y-3,2);
     if(this.items.has('mushroom')){g.fillStyle(0x79a55c);g.fillCircle(this.x,this.y-13,8);}
     if(this.items.has('battery')){g.lineStyle(2,0x8deaff);g.strokeCircle(this.x,this.y,17);}
-    for(const r of this.rooms){g.fillStyle(r===this.room?0xe8c477:r.cleared?0x827366:0x514657);g.fillRect(790+r.x*15,40+r.y*12,12,10);}
-    this.hud.setText('OBLIVARIUM / INFANTIA    HP '+this.hp+' / 6\n'+([...this.items].map(i=>catalog[i].name).join(' + ')||'Specimen 000')+'    Seed '+this.seed);
+    for(const r of this.rooms){if(r.hidden||(!r.visited&&r.kind==='secret'))continue;g.fillStyle(r===this.room?0xe8c477:r.kind==='treasure'?0x718eb0:r.kind==='boss'?0x923a65:r.cleared?0x827366:0x514657);g.fillRect(790+r.x*15,40+r.y*12,12,10);}
+    this.hud.setText('OBLIVARIUM / INFANTIA    HP '+this.hp+' / 6   Keys '+this.keyCount+'   Bombs '+this.bombs+'\n'+([...this.items].map(i=>catalog[i].name).join(' + ')||'Specimen 000')+'    Seed '+this.seed);
     g.fillStyle(0x211b29);g.fillRect(0,590,W,50);
-    if(!this.children.getByName('controls'))this.add.text(24,603,'WASD Move   Arrows / Mouse Attack   R Restart   Gold doors open after combat',{fontFamily:'monospace',fontSize:'15px',color:'#b9a7a1'}).setName('controls');
+    if(!this.children.getByName('controls'))this.add.text(24,603,'WASD Move   Arrows / Mouse Attack   E Bomb   R Restart   Blue doors need keys',{fontFamily:'monospace',fontSize:'15px',color:'#b9a7a1'}).setName('controls');
   }
 }
 new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',backgroundColor:'#211b29',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:Museum});
