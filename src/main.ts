@@ -22,7 +22,7 @@ class Museum extends Phaser.Scene {
     this.enter(this.rooms[0],480,330);
   }
   enter(room:Room,x:number,y:number){this.room=room;room.visited=true;this.x=x;this.y=y;this.shots=[];this.enemies=[];
-    if(!room.cleared){const rng=new Phaser.Math.RandomDataGenerator([this.seed+':'+room.x+':'+room.y]);for(let i=0;i<(room.boss?1:4);i++)this.enemies.push({x:rng.between(230,730),y:rng.between(180,480),hp:room.boss?35:3,boss:!!room.boss});}
+    if(!room.cleared){const rng=new Phaser.Math.RandomDataGenerator([this.seed+':'+room.x+':'+room.y]);for(let i=0;i<(room.boss?1:4);i++){let x=480,y=330;for(let j=0;j<40;j++){const px=rng.between(230,730),py=rng.between(180,480);if(!blocked(px,py,room.boss?32:16,room.obstacles)){x=px;y=py;break;}}this.enemies.push({x,y,hp:room.boss?35:3,boss:!!room.boss});}}
   }
   neighbor(dx:number,dy:number){return this.rooms.find(r=>r.x===this.room.x+dx&&r.y===this.room.y+dy);}
   update(t:number,delta:number){
@@ -43,7 +43,7 @@ class Museum extends Phaser.Scene {
     this.shots=this.shots.filter(s=>!blocked(s.x+s.vx*dt,s.y+s.vy*dt,5,this.room.obstacles));
     this.shots=stepShots(this.shots,this.enemies,dt);
     this.enemies=this.enemies.filter(e=>e.hp>0);
-    for(const e of this.enemies){const dx=this.x-e.x,dy=this.y-e.y,d=Math.hypot(dx,dy)||1;const speed=e.boss?85:105;const p=moveWithWalls(e.x,e.y,dx/d*speed*dt,dy/d*speed*dt,e.boss?32:16,this.room.obstacles);e.x=p.x;e.y=p.y;if(d<(e.boss?43:27)&&t>this.hurtUntil){this.hp--;this.hurtUntil=t+1000;}}
+    for(const e of this.enemies){const dx=this.x-e.x,dy=this.y-e.y,d=Math.hypot(dx,dy)||1;const speed=e.boss?85:105;const p=moveWithWalls(e.x,e.y,dx/d*speed*dt,dy/d*speed*dt,e.boss?32:16,this.room.obstacles);e.x=p.x;e.y=p.y;if(Math.hypot(this.x-e.x,this.y-e.y)<(e.boss?43:27)&&t>this.hurtUntil){this.hp--;this.hurtUntil=t+1000;}}
     if(!this.enemies.length)this.room.cleared=true;
     if(this.room.cleared&&this.room.key&&Math.hypot(this.x-480,this.y-280)<30){this.keyCount++;this.room.key=false;}
     if(this.room.cleared&&this.room.reward&&Math.hypot(this.x-480,this.y-330)<30){this.items.add(this.room.reward);this.attack=compileAttack(this.items);delete this.room.reward;}
