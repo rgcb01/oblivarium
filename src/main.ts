@@ -11,10 +11,10 @@ class Museum extends Phaser.Scene {
   hud!:Phaser.GameObjects.Text;
   banner!:Phaser.GameObjects.Text;
   rooms:Room[]=[]; room!:Room; enemies:Enemy[]=[]; shots:Shot[]=[];
-  items=new Set<Item>(); attack=compileAttack([]); x=480;y=330;hp=6;nextShot=0;hurtUntil=0; ended=false; seed=0; keyCount=0; bombs=3; blastUntil=0; blastX=0; blastY=0;
+  items=new Set<Item>(); attack=compileAttack([]); x=480;y=330;hp=6;nextShot=0;hurtUntil=0; ended=false; seed=0; keyCount=0; coins=0; bombs=3; blastUntil=0; blastX=0; blastY=0;
   create(){
-    this.rooms=[];this.keyCount=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
-    this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E') as Record<string,Phaser.Input.Keyboard.Key>;
+    this.rooms=[];this.keyCount=0;this.coins=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
+    this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E,F') as Record<string,Phaser.Input.Keyboard.Key>;
     this.art=this.add.graphics();this.hud=this.add.text(24,18,'',{fontFamily:'monospace',fontSize:'18px',color:'#e6d8b7'});
     this.banner=this.add.text(W/2,H/2,'',{fontFamily:'monospace',fontSize:'27px',color:'#fff1d0',align:'center',backgroundColor:'#241c2d'}).setOrigin(.5).setDepth(2);
     this.seed=Number(new URLSearchParams(location.search).get('seed') ?? Date.now())>>>0;
@@ -44,9 +44,9 @@ class Museum extends Phaser.Scene {
     this.shots=stepShots(this.shots,this.enemies,dt);
     this.enemies=this.enemies.filter(e=>e.hp>0);
     for(const e of this.enemies){const dx=this.x-e.x,dy=this.y-e.y,d=Math.hypot(dx,dy)||1;const speed=e.boss?85:105;const p=moveWithWalls(e.x,e.y,dx/d*speed*dt,dy/d*speed*dt,e.boss?32:16,this.room.obstacles);e.x=p.x;e.y=p.y;if(Math.hypot(this.x-e.x,this.y-e.y)<(e.boss?43:27)&&t>this.hurtUntil){this.hp--;this.hurtUntil=t+1000;}}
-    if(!this.enemies.length)this.room.cleared=true;
+    if(!this.enemies.length&&!this.room.cleared){this.room.cleared=true;this.coins+=this.room.coins??0;this.room.coins=0;}
     if(this.room.cleared&&this.room.key&&Math.hypot(this.x-480,this.y-280)<30){this.keyCount++;this.room.key=false;}
-    if(this.room.cleared&&this.room.reward&&Math.hypot(this.x-480,this.y-330)<30){this.items.add(this.room.reward);this.attack=compileAttack(this.items);delete this.room.reward;}
+    if(this.room.cleared&&this.room.reward&&Math.hypot(this.x-480,this.y-330)<30&&(this.room.kind!=='shop'||(this.coins>=4&&Phaser.Input.Keyboard.JustDown(this.keys.F)))){if(this.room.kind==='shop')this.coins-=4;this.items.add(this.room.reward);this.attack=compileAttack(this.items);delete this.room.reward;}
     this.draw(t);
     if(this.hp<=0){this.ended=true;this.banner.setText('SPECIMEN LOST\nPress R to restart');}
     else if(this.rooms.filter(r=>r.kind==='combat'||r.kind==='boss').every(r=>r.cleared)){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
@@ -55,20 +55,20 @@ class Museum extends Phaser.Scene {
     for(let x=40;x<920;x+=40)for(let y=80;y<580;y+=40){g.lineStyle(1,0x46384a,.6);g.strokeRect(x,y,40,40);}
     g.lineStyle(5,0x75604e);g.strokeRect(40,80,880,500);
     const doors=[[-1,0,40,280,22,100],[1,0,898,280,22,100],[0,-1,430,80,100,22],[0,1,430,558,100,22]];
-    for(const [dx,dy,x,y,w,h] of doors){const n=this.neighbor(dx,dy);if(n){g.fillStyle(n.hidden?0x574650:n.locked?0x718eb0:this.room.cleared?0xb99460:0x8b414e);g.fillRect(x,y,w,h);}}
+    for(const [dx,dy,x,y,w,h] of doors){const n=this.neighbor(dx,dy);if(n){g.fillStyle(n.hidden?0x574650:n.locked?0x718eb0:n.kind==='shop'?0x54a691:this.room.cleared?0xb99460:0x8b414e);g.fillRect(x,y,w,h);}}
     for(const o of this.room.obstacles)if(!o.destroyed){g.fillStyle(o.breakable?0x856148:0x69646e);g.fillRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);g.lineStyle(2,0x302735);g.strokeRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);}
     if(this.room.cleared&&this.room.key){g.fillStyle(0xf0cd70);g.fillCircle(480,280,8);g.fillRect(480,278,17,5);}
     if(t<this.blastUntil){g.fillStyle(0xe9a45d,.3);g.fillCircle(this.blastX,this.blastY,110);}
-    if(this.room.cleared&&this.room.reward){g.fillStyle(0xe8c477);g.fillRect(468,318,24,24);}
+    if(this.room.cleared&&this.room.reward){g.fillStyle(this.room.kind==='shop'?0x54a691:0xe8c477);g.fillRect(468,318,24,24);}
     for(const e of this.enemies){g.fillStyle(e.boss?0x923a65:0xa96470);g.fillCircle(e.x,e.y,e.boss?32:16);g.fillStyle(0xf5d7ae);g.fillCircle(e.x-5,e.y-4,3);g.fillCircle(e.x+5,e.y-4,3);}
     for(const s of this.shots){g.fillStyle(s.attack.color);g.fillCircle(s.x,s.y,5);}
     g.fillStyle(t<this.hurtUntil&&Math.floor(t/80)%2?0xc46a76:0xe8dfce);g.fillCircle(this.x,this.y,13);g.fillStyle(0x292032);g.fillCircle(this.x-4,this.y-3,2);g.fillCircle(this.x+4,this.y-3,2);
     if(this.items.has('mushroom')){g.fillStyle(0x79a55c);g.fillCircle(this.x,this.y-13,8);}
     if(this.items.has('battery')){g.lineStyle(2,0x8deaff);g.strokeCircle(this.x,this.y,17);}
-    for(const r of this.rooms){if(r.hidden||(!r.visited&&r.kind==='secret'))continue;g.fillStyle(r===this.room?0xe8c477:r.kind==='treasure'?0x718eb0:r.kind==='boss'?0x923a65:r.cleared?0x827366:0x514657);g.fillRect(790+r.x*15,40+r.y*12,12,10);}
-    this.hud.setText('OBLIVARIUM / INFANTIA    HP '+this.hp+' / 6   Keys '+this.keyCount+'   Bombs '+this.bombs+'\n'+([...this.items].map(i=>catalog[i].name).join(' + ')||'Specimen 000')+'    Seed '+this.seed);
+    for(const r of this.rooms){if(r.hidden||(!r.visited&&r.kind==='secret'))continue;g.fillStyle(r===this.room?0xe8c477:r.kind==='treasure'?0x718eb0:r.kind==='shop'?0x54a691:r.kind==='boss'?0x923a65:r.cleared?0x827366:0x514657);g.fillRect(790+r.x*15,40+r.y*12,12,10);}
+    this.hud.setText('OBLIVARIUM / INFANTIA    HP '+this.hp+' / 6   Keys '+this.keyCount+'   Coins '+this.coins+'   Bombs '+this.bombs+'\n'+([...this.items].map(i=>catalog[i].name).join(' + ')||'Specimen 000')+'    Seed '+this.seed);
     g.fillStyle(0x211b29);g.fillRect(0,590,W,50);
-    if(!this.children.getByName('controls'))this.add.text(24,603,'WASD Move   Arrows / Mouse Attack   E Bomb   R Restart   Blue doors need keys',{fontFamily:'monospace',fontSize:'15px',color:'#b9a7a1'}).setName('controls');
+    if(!this.children.getByName('controls'))this.add.text(24,603,'WASD Move   Arrows / Mouse Attack   E Bomb   F Buy (4 coins)   R Restart',{fontFamily:'monospace',fontSize:'15px',color:'#b9a7a1'}).setName('controls');
   }
 }
 new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',backgroundColor:'#211b29',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:Museum});
