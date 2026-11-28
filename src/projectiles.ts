@@ -1,0 +1,35 @@
+import {applyHit,type Attack,type Target} from './items';
+export type Enemy=Target & {boss:boolean};
+export type Shot={x:number;y:number;vx:number;vy:number;life:number;attack:Attack;bounces:number;pierce:number;depth:number;hit:Set<Enemy>};
+export function makeShot(x:number,y:number,angle:number,attack:Attack,depth=0,hit=new Set<Enemy>()):Shot{
+ return {x,y,vx:Math.cos(angle)*attack.speed,vy:Math.sin(angle)*attack.speed,life:1.3,attack,bounces:attack.bounces,pierce:attack.pierce,depth,hit};
+}
+export function stepShots(shots:Shot[],enemies:Enemy[],dt:number):Shot[]{
+ const children:Shot[]=[];
+ for(const s of shots){
+  if(s.life<=0)continue;
+  s.life-=dt;
+  if(s.life<=0)continue;
+  const a=s.attack;
+  if(a.homing){
+   let nearest:Enemy|undefined, distance=300;
+   for(const e of enemies){const d=Math.hypot(e.x-s.x,e.y-s.y);if(e.hp>0&&!s.hit.has(e)&&d<distance){nearest=e;distance=d;}}
+   if(nearest){const angle=Math.atan2(s.vy,s.vx),desired=Math.atan2(nearest.y-s.y,nearest.x-s.x),diff=Math.atan2(Math.sin(desired-angle),Math.cos(desired-angle)),next=angle+Math.max(-a.homing*dt,Math.min(a.homing*dt,diff));s.vx=Math.cos(next)*a.speed;s.vy=Math.sin(next)*a.speed;}
+  }
+  const ox=s.x,oy=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;
+  const wx=s.x<45||s.x>915,wy=s.y<85||s.y>575;
+  if(wx||wy){if(s.bounces<=0){s.life=0;continue;}s.bounces--;if(wx)s.vx*=-1;if(wy)s.vy*=-1;s.x=Math.max(45,Math.min(915,s.x));s.y=Math.max(85,Math.min(575,s.y));}
+  const dx=s.x-ox,dy=s.y-oy,len=dx*dx+dy*dy;
+  for(const e of enemies){
+   if(e.hp<=0||s.hit.has(e))continue;
+   const u=len?Math.max(0,Math.min(1,((e.x-ox)*dx+(e.y-oy)*dy)/len)):0;
+   if(Math.hypot(e.x-ox-u*dx,e.y-oy-u*dy)>(e.boss?37:21))continue;
+   const living=enemies.filter(q=>q.hp>0);s.hit.add(e);applyHit(a,e,enemies);
+   if(a.blast)for(const q of enemies)if(q!==e&&q.hp>0&&Math.hypot(q.x-e.x,q.y-e.y)<=a.blast)q.hp-=a.damage;
+   if(a.deathBurst){const pending=living.filter(q=>q.hp<=0),processed=new Set<Enemy>();for(let i=0;i<pending.length;i++){const dead=pending[i];if(processed.has(dead))continue;processed.add(dead);for(const q of living)if(q.hp>0&&Math.hypot(q.x-dead.x,q.y-dead.y)<=a.deathBurst){q.hp-=1;if(q.hp<=0)pending.push(q);}}}
+   if(a.split&&s.depth===0){const angle=Math.atan2(s.vy,s.vx);for(let i=0;i<a.split;i++){const off=(i-(a.split-1)/2)*.8;children.push(makeShot(e.x,e.y,angle+off,a,1,new Set(s.hit)));}}
+   if(s.pierce<=0){s.life=0;break;}s.pierce--;
+  }
+ }
+ return shots.filter(s=>s.life>0).concat(children).slice(0,512);
+}
