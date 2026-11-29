@@ -119,7 +119,37 @@ export const itemInfo:Record<Item,[description:string,quote:string]>={
   "star": [
     "Adds one backward shot.",
     "Wish carefully."
-  ]
+  ],
+  thimble: ["Two extra pierces; damage +20%.","Small enough to hide."],
+  kite: ["Stronger wave motion; shot speed -15%.","The wind forgot me."],
+  yoYo: ["Shots turn back halfway through their lifetime; +0.6 s lifetime.","Come back."],
+  crayon: ["Damage -40%; dark shots.","Outside the lines."],
+  musicbox: ["Two delayed repeat volleys; cooldown +15%.","One more song."],
+  button: ["One extra bounce; cooldown +15%.","Hold yourself together."],
+  rattle: ["Two side shots; damage -35%.","Nobody came."],
+  crown: ["Damage +45%; cooldown +10%.","King of nothing."],
+  lantern: ["Expired shots explode within 70 px.","A little light remains."],
+  match: ["Impact blast +55 px; lifetime -35%.","Burn quickly."],
+  snowglobe: ["Hits slow enemies by 40%; impact blast +45 px.","Winter never ends."],
+  pocketwatch: ["Cooldown -30%; lifetime -20%.","Time is borrowed."],
+  gear: ["Curving shots; damage -20%.","Nothing fits."],
+  coil: ["Shots accelerate; initial speed -20%.","Build the current."],
+  plug: ["Cooldown +55%; weak electrical splash.","Disconnected."],
+  pendulum: ["Shots curve counterclockwise; lifetime +0.4 s.","Tick, but not tock."],
+  blackPearl: ["Damage +60%; three extra pierces.","The ocean keeps secrets."],
+  moth: ["Homing and one split projectile.","Drawn to the end."],
+  thorn: ["Damage +0.6; speed -25%.","Even dead things sting."],
+  acorn: ["Damage -25%; lifetime -35%.","Nothing will grow."],
+  rib: ["Two perpendicular shots; damage -15%.","Something is missing."],
+  tear: ["Larger hit radius; damage +25%.","It never dried."],
+  finger: ["Weak homing; cooldown +20%.","Point elsewhere."],
+  tongue: ["Shot speed -45%; damage -15%.","Nothing left to say."],
+  halo: ["Shots orbit briefly before flying; damage -10%.","Not quite holy."],
+  reliquary: ["Death burst +75 px; cooldown +25%.","Faith without proof."],
+  tarot: ["Strong curvature; shot speed -35%.","No future written."],
+  keyhole: ["Four-direction fire and one delayed repeat.","Every door opens inward."],
+  ink: ["Larger shots; hits slow enemies by 20%.","The story leaked."],
+  eraser: ["Half damage; one extra bounce.","Some things cannot be erased."]
 };
 export function previewStats(owned:Iterable<Item>,id:Item){
  const ids=[...owned],before=compileAttack(ids),after=compileAttack([...ids,id]);
