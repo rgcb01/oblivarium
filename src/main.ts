@@ -175,6 +175,7 @@ class Museum extends Phaser.Scene {
     else if(this.room.boss&&this.room.cleared){if(this.floor===FLOOR_COUNT)this.finishRun(true);else if(interact&&!this.planted.length&&Math.hypot(this.x-480,this.y-330)<42)this.descend(t);}
     if(!this.ended&&t>=this.nextSave)this.saveRun();
   }
+  diagnostics(){return {clock:this.runClock,x:this.x,y:this.y,floor:this.floor,kind:this.room?.kind,transition:!!this.transition,enemies:this.enemies.length,shots:this.shots.length,hp:this.hp,seed:this.runSeed};}
   saveRun():boolean{
     if(this.ended||!this.room||this.hp<=0)return false;
     const ok=storeRun({seed:this.runSeed,floor:this.floor,clock:this.runClock,past:this.past,kills:this.kills,rooms:this.rooms,roomIndex:this.rooms.indexOf(this.room),items:[...this.items],wallet:this.wallet(),x:Math.max(55,Math.min(905,this.x)),y:Math.max(95,Math.min(565,this.y)),nextShot:this.nextShot,hurtUntil:this.hurtUntil,lastAim:this.lastAim,moveAim:this.moveAim,knockX:this.knockX,knockY:this.knockY,enemies:this.enemies,bullets:this.bullets.slice(0,256),shots:packShots(this.shots.slice(0,512),this.enemies),echoes:this.echoes,planted:this.planted,remains:[...this.remains].map(([room,marks])=>({index:this.rooms.indexOf(room),marks})).filter(r=>r.index>=0)});
@@ -314,4 +315,4 @@ class Museum extends Phaser.Scene {
     if(settings.highContrast){fg.lineStyle(2,0xffffff,.9);fg.strokeCircle(this.x,this.y,13);}
   }
 }
-new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',backgroundColor:'#211b29',pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[TitleScene,Museum,PauseScene,ResultsScene,CollectionScene],callbacks:{postBoot:game=>{const raw=new URLSearchParams(location.search).get('seed');const seed=raw===null?null:parseSeed(raw);if(seed!==null&&!loadRun()){game.scene.stop('title');game.scene.start('museum',{seed});}}}});
+new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',backgroundColor:'#211b29',pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[TitleScene,Museum,PauseScene,ResultsScene,CollectionScene],callbacks:{postBoot:game=>{const params=new URLSearchParams(location.search);if(params.get('diagnostics')==='1'){Object.defineProperty(window,'oblivariumDiagnostics',{configurable:false,value:()=>{const scenes=['title','museum','pause','results','collection'].filter(key=>game.scene.isActive(key));return {scenes,run:scenes.includes('museum')||scenes.includes('pause')||scenes.includes('results')?(game.scene.getScene('museum') as Museum).diagnostics():null};}});}const raw=params.get('seed');const seed=raw===null?null:parseSeed(raw);if(seed!==null&&!loadRun()){game.scene.stop('title');game.scene.start('museum',{seed});}}}});

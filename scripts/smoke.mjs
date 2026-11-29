@@ -15,25 +15,30 @@ const server=createServer(async(req,res)=>{
  }catch{res.writeHead(404).end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const url='http://127.0.0.1:'+server.address().port;
+const url='http://127.0.0.1:'+server.address().port+'/?diagnostics=1';
 const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const context=await browser.newContext({viewport:{width:960,height:640}});
 const page=await context.newPage();
 const errors=[];
+const diag=()=>page.evaluate(()=>window.oblivariumDiagnostics?.()??{scenes:[],run:null});
+const active=async key=>(await diag()).scenes.includes(key);
+async function ready(key){await until(()=>active(key),'active scene: '+key,30000);}
 page.on('pageerror',e=>errors.push(e.message));
 page.on('response',r=>{if(r.status()>=400&&/\.(png|js|css)(\?|$)/.test(r.url()))errors.push(r.status()+' '+r.url());});
 const raw=()=>page.evaluate(k=>localStorage.getItem(k),saveKey);
 const state=async()=>JSON.parse(JSON.parse(await raw()).payload);
-async function until(fn,label,timeout=20000){const start=Date.now();while(Date.now()-start<timeout){if(errors.length)throw Error(errors.join('\n'));if(await fn())return;await page.waitForTimeout(100);}throw Error('Timeout: '+label);}
+async function until(fn,label,timeout=20000){const start=Date.now();while(Date.now()-start<timeout){if(errors.length)throw Error(errors.join('\n'));if(await fn())return;await page.waitForTimeout(100);}throw Error('Timeout: '+label+' '+JSON.stringify(await diag()));}
 async function click(x,y){const box=await page.locator('canvas').boundingBox();assert.ok(box);await page.mouse.click(box.x+x/960*box.width,box.y+y/640*box.height);}
-async function title(){await page.goto(url);await page.locator('canvas').waitFor({state:'visible'});await page.waitForTimeout(750);}
-async function continueRun(){await click(480,286);await page.waitForTimeout(1500);}
+async function title(){await page.goto(url);await page.locator('canvas').waitFor({state:'visible'});await ready('title');}
+async function keyUntil(key,fn,label){await page.keyboard.down(key);try{await until(fn,label,25000);}finally{await page.keyboard.up(key);}}
+async function leave(){await click(480,343);await ready('title');}
+async function continueRun(){await click(480,286);await until(async()=>await active('museum')||await active('results'),'continued expedition',30000);}
 async function fixture(s){
  // Leave the paused scene through its real save-and-return action before injecting a fixture.
  // Otherwise pagehide would overwrite our fixture with the previous live expedition.
- await click(480,343);await page.waitForTimeout(500);
+ await leave();
  const payload=JSON.stringify(s);let h=2166136261;for(let i=0;i<payload.length;i++)h=Math.imul(h^payload.charCodeAt(i),16777619);await page.evaluate(({key,value})=>localStorage.setItem(key,value),{key:saveKey,value:JSON.stringify({version:1,payload,checksum:(h>>>0).toString(16)})});}
-async function checkpoint(){await page.keyboard.press('Escape');await page.waitForTimeout(300);return state();}
+async function checkpoint(){await keyUntil('Escape',()=>active('pause'),'pause menu');return state();}
 async function bossCheckpoint(s){const next=structuredClone(s);next.roomIndex=next.rooms.findIndex(r=>r.boss);next.rooms[next.roomIndex].cleared=true;next.rooms[next.roomIndex].visited=true;next.enemies=[];next.shots=[];next.bullets=[];next.echoes=[];next.planted=[];next.x=480;next.y=330;next.knockX=0;next.knockY=0;return next;}
 try{
  await mkdir('smoke-artifacts',{recursive:true});
@@ -41,11 +46,12 @@ try{
  // Real title-menu input and first expedition creation.
  await click(480,286);await until(async()=>!!await raw(),'first expedition');
  const initial=await state();assert.equal(initial.floor,1);assert.equal(initial.wallet.hp,6);
- await page.keyboard.down('d');await page.waitForTimeout(400);await page.keyboard.up('d');
+ await ready('museum');await until(async()=>(await diag()).run?.clock>0,'first simulation frame');
+ await keyUntil('d',async()=>(await diag()).run?.x>initial.x+12,'WASD movement');
  let saved=await checkpoint();assert.ok(saved.x>initial.x+5,'WASD moves the specimen');
  await page.screenshot({path:'smoke-artifacts/paused.png'});
  // Real pause-menu save-and-exit, then reload and continue.
- await click(480,343);await page.waitForTimeout(500);
+ await leave();
  const before=await state();await title();await continueRun();
  await until(async()=>!!await raw()&&(await state()).clock>before.clock,'resumed clock',10000);
  saved=await checkpoint();assert.equal(saved.seed,before.seed);assert.equal(saved.wallet.hp,before.wallet.hp);assert.ok(Math.abs(saved.x-before.x)<1);
@@ -53,13 +59,12 @@ try{
  const start=saved.rooms[0],neighbor=saved.rooms.find(r=>!r.hidden&&!r.locked&&r.kind==='combat'&&Math.abs(r.x-start.x)+Math.abs(r.y-start.y)===1);assert.ok(neighbor);
  const dx=neighbor.x-start.x,dy=neighbor.y-start.y;const door=structuredClone(saved);
  door.roomIndex=0;door.x=dx===1?899:dx===-1?61:480;door.y=dy===1?559:dy===-1?101:330;door.enemies=[];door.bullets=[];door.shots=[];door.planted=[];door.echoes=[];door.knockX=door.knockY=0;
- await fixture(door);await title();await continueRun();const key=dx===1?'d':dx===-1?'a':dy===1?'s':'w';await page.keyboard.down(key);await page.waitForTimeout(250);await page.keyboard.up(key);
- await until(async()=>{const s=await state();return s.rooms[s.roomIndex].kind==='combat'&&s.enemies.length>0;},'combat room entry');
- await page.keyboard.down('ArrowRight');await page.waitForTimeout(450);await page.keyboard.up('ArrowRight');await page.screenshot({path:'smoke-artifacts/combat.png'});saved=await checkpoint();
+ await fixture(door);await title();await continueRun();const key=dx===1?'d':dx===-1?'a':dy===1?'s':'w';await keyUntil(key,async()=>{const d=(await diag()).run;return d?.kind==='combat';},'combat room entry');await until(async()=>{const d=(await diag()).run;return d?.kind==='combat'&&!d.transition&&d.enemies>0;},'combat ready');
+ await keyUntil('ArrowRight',async()=>(await diag()).run?.shots>0,'keyboard shooting');await page.screenshot({path:'smoke-artifacts/combat.png'});saved=await checkpoint();
  // Controlled checkpoints skip fighting bosses; real descent and result code still run.
  for(let floor=1;floor<=2;floor++){
   const b=await bossCheckpoint(saved);b.items=['prism'];b.wallet={hp:4,keys:2,coins:7,bombs:1};await fixture(b);await title();await continueRun();
-  await page.keyboard.press('f');await until(async()=>!!await raw()&&(await state()).floor===floor+1,'descend floor '+floor);
+  await keyUntil('f',async()=>!!await raw()&&(await state()).floor===floor+1,'descend floor '+floor);
   saved=await checkpoint();assert.deepEqual(saved.items,['prism']);assert.equal(saved.wallet.hp,4);assert.equal(saved.wallet.keys,2);assert.equal(saved.wallet.coins,7);
  }
  const final=await bossCheckpoint(saved);await fixture(final);await title();await continueRun();
@@ -67,5 +72,5 @@ try{
  const archive=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)??'{}'),archiveKey);assert.equal(archive.victories,1);assert.equal(archive.expeditions,1);
  await page.screenshot({path:'smoke-artifacts/victory.png'});
  assert.deepEqual(errors,[]);console.log('BROWSER_SMOKE_PASS '+JSON.stringify({title:true,movement:true,saveAndExit:true,continue:true,combatEntry:true,descents:2,victory:true,errors:errors.length}));
-}catch(e){await page.screenshot({path:'smoke-artifacts/failure.png'}).catch(()=>{});throw e;}
+}catch(e){console.error('SMOKE_DIAGNOSTICS',JSON.stringify(await diag()),'PAGE_ERRORS',errors);await page.screenshot({path:'smoke-artifacts/failure.png'}).catch(()=>{});throw e;}
 finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
