@@ -1,19 +1,45 @@
 import type Phaser from 'phaser';
 import type {Kind} from './enemies';
 import type {Item} from './items';
+import {motion,type Pose,type Direction} from './animation';
 type G=Phaser.GameObjects.Graphics;
 const palette:Record<string,number>={'1':0x29202c,'2':0x947579,'3':0xd0b39c,'4':0xf1dfc3,'5':0x513845,'6':0x859b75,'7':0x68704c,'8':0xbca5d5,'9':0xa35065,'a':0xd7aa65,'b':0x83cde0};
-const sprites:Record<Kind|'player',string[]>={
- player:['...1111...','..144441..','.14444441.','.14144141.','.14444441.','..133331..','...1441...','..144441..','..11..11..'],
- doll:['..111111..','.12233321.','.12133121.','.12333321.','..155551..','.12222221.','1212922121','..122221..','..11..11..'],
- soldier:['..111111..','.16666661.','..133331..','..131131..','..133331..','.16777761.','1677776111','..166661..','..11..11..'],
- jack:['.91....19.','.19911991.','..144441..','..141141..','..149941..','...1111...','..1a1a1...','.1aaaaaa1.','.1a9aa9a1.','.11111111.'],
- friend:['...1111...','..188881..','.18888881.','.18188181.','.18888881.','.18811881.','.18888881.','.18188181.','.11.11.11.'],
- lastFriend:['.111..111.','1222112221','1233333321','.13133131.','.13333331.','..155551..','.12229221.','1222922221','1222222221','.111..111.']
+const characters:Record<Kind|'player',{head:string;light:string;shade:string;body:string;accent:string;ears:boolean}>={
+ player:{head:'4',light:'4',shade:'3',body:'3',accent:'8',ears:false},
+ doll:{head:'3',light:'4',shade:'2',body:'2',accent:'9',ears:false},
+ soldier:{head:'3',light:'4',shade:'2',body:'6',accent:'a',ears:false},
+ jack:{head:'4',light:'4',shade:'3',body:'a',accent:'9',ears:false},
+ friend:{head:'8',light:'4',shade:'8',body:'8',accent:'b',ears:false},
+ lastFriend:{head:'3',light:'4',shade:'2',body:'2',accent:'9',ears:true}
 };
-export function sprite(g:G,kind:Kind|'player',x:number,y:number,scale:number,t:number,alpha=1,flip=false){
- const rows=sprites[kind];const ox=Math.round(x-5*scale),oy=Math.round(y-5*scale);
- rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='.')return;const ix=flip?9-i:i;const foot=j===rows.length-1?Math.round(Math.sin(t/90+i)*scale*.4):0;g.fillStyle(palette[c]??0xffffff,alpha);g.fillRect(ox+ix*scale,oy+j*scale+foot,scale,scale);}));
+export function sprite(g:G,kind:Kind|'player',x:number,y:number,scale:number,t:number,alpha=1,flip=false,pose:Pose='idle',direction:Direction='front'){
+ const c=characters[kind],m=motion(pose,t),p=scale*.625,ox=Math.round(x-8*p),oy=Math.round(y-8*p);
+ const rect=(i:number,j:number,w:number,h:number,col:string)=>{g.fillStyle(palette[col],alpha);g.fillRect(Math.round(ox+(flip?16-i-w:i)*p),Math.round(oy+j*p),Math.ceil(w*p),Math.ceil(h*p));};
+ const b=m.bob, stride=m.stride;
+ // Separate articulated feet and arms, then torso, head and face.
+ if(kind!=='friend'){
+ rect(4,12+stride*.45,3,4,'1');rect(5,12+stride*.45,1,2,c.shade);
+ rect(9,12-stride*.45,3,4,'1');rect(10,12-stride*.45,1,2,c.shade);
+ }else{rect(3,12+b,10,2,'1');rect(4,13+b,3,2,'8');rect(9,13+b,3,2,'8');}
+ rect(4,8+b,8,6,'1');rect(5,9+b,6,4,c.body);rect(6,9+b,3,3,c.light);rect(7,11+b,2,2,c.accent);
+ const reach=direction==='side'?m.arm:Math.min(m.arm,2);
+ rect(2,9+b+stride*.35,3,4,'1');rect(3,10+b+stride*.35,1,2,c.shade);
+ rect(11,9+b-stride*.35,3+reach,3,'1');rect(12,10+b-stride*.35,1+reach,1,c.head);
+ if(c.ears){rect(1,0+b,5,5,'1');rect(2,1+b,3,3,'2');rect(10,0+b,5,5,'1');rect(11,1+b,3,3,'2');}
+ rect(5,0+b,6,1,'1');rect(3,1+b,10,2,'1');rect(2,3+b,12,5,'1');rect(3,8+b,10,2,'1');
+ rect(4,2+b,8,6,c.head);rect(3,4+b,10,3,c.head);rect(5,2+b,5,2,c.light);rect(4,7+b,8,2,c.shade);
+ if(kind==='soldier'){rect(3,1+b,10,3,'6');rect(2,3+b,12,1,'1');rect(7,1+b,2,2,'a');}
+ if(kind==='jack'){rect(1,0+b,4,2,'9');rect(11,0+b,4,2,'9');rect(6,0+b,4,2,'a');}
+ if(direction!=='back'){
+ const side=direction==='side';
+ if(!side){rect(5,4+b,2,3,'1');rect(5,4+b,1,1,'4');}
+ rect(9+(side?1:0),4+b,2,3,'1');rect(9+(side?1:0),4+b,1,1,'4');
+ if(pose==='attack'){rect(side?10:7,7+b,3,2,'1');rect(side?11:8,8+b,1,1,'9');}
+ else rect(side?10:7,7+b,2,1,'5');
+ if(kind==='doll'||kind==='lastFriend'){rect(3,6+b,2,1,'9');rect(11,6+b,2,1,'9');rect(7,2+b,1,2,'5');}
+ }else{rect(6,3+b,4,3,c.shade);rect(7,3+b,1,3,c.accent);}
+ if(pose==='windup'){rect(6,8+b,4,1,'a');}
+ if(pose==='hurt'){rect(4,3+b,8,1,'9');}
 }
 const icons:Record<Item,string[]> = {
  prism:['..8..','.8b8.','8b4b8','.888.','..8..'],battery:['.111.','1bb11','1b4b1','1bbb1','.111.'],mushroom:['.666.','66466','66666','..3..','.333.'],spring:['.bbb.','...b.','.bbb.','.b...','.bbb.'],metronome:['..a..','.aaa.','.a4a.','a44aa','11111'],needle:['....b','...b.','..b..','.b...','a....'],mirror:['.aaa.','ab4ba','ab4ba','abbba','.aaa.'],fang:['.444.','4444.','.444.','..44.','..4..'],eye:['.333.','34443','34b43','34443','.333.'],firecracker:['...a.','..a..','.999.','.949.','.999.'],kaleidoscope:['.888.','.8b8.','.8a8.','.8b8.','.888.'],bell:['..a..','.aaa.','.aaa.','aaaaa','..a..'],apple:['..6..','.696.','99999','99999','.999.'],ribbon:['9...9','99.99','.999.','9...9','9...9'],clock:['.aaa.','a444a','a414a','a441a','.aaa.'],marble:['.bbb.','b44bb','b4b8b','bb88b','.bbb.'],scissors:['b...b','.b.b.','..b..','.9.9.','.9.9.'],compass:['.aaa.','a444a','a9b4a','a4b4a','.aaa.'],dice:['.333.','34443','34143','34443','.333.'],candle:['..a..','..9..','..4..','..4..','.aaa.'],tooth:['.444.','44444','44444','.4.4.','.4.4.'],magnet:['9...9','9...9','9...9','b999b','.999.'],spool:['aaaaa','.999.','.999.','.999.','aaaaa'],feather:['...44','..443','.443.','443..','3....'],radio:['..b..','.111.','1aab1','1bbb1','11111'],shell:['..33.','.343.','34343','33433','.333.'],mask:['.444.','41414','44444','.414.','..4..'],hourglass:['aaaaa','.4a4.','..a..','.a4a.','aaaaa'],rose:['.999.','99999','.999.','..6..','.66..'],star:['..a..','a.a.a','.aaa.','aaaaa','.a.a.']
