@@ -16,12 +16,12 @@ describe('dungeon engine',()=>{
    for(const r of rooms.filter(r=>r.kind==='treasure'||r.kind==='secret'||r.kind==='shop'||r.kind==='puzzle'))expect(rooms.filter(p=>Math.abs(p.x-r.x)+Math.abs(p.y-r.y)===1)).toHaveLength(1);
   }
  });
- it('places currency only in combat rooms and shop rewards are unique',()=>{
+ it('places physical resources and keeps relics exclusive to treasures',()=>{
   for(let seed=0;seed<200;seed++){
    const rooms=generateDungeon(seed,itemOrder);
-   expect(rooms.filter(r=>r.kind==='combat').reduce((n,r)=>n+(r.coins??0),0)).toBe(2*rooms.filter(r=>r.kind==='combat').length);
+   expect(rooms.filter(r=>r.kind==='combat').every(r=>(r.drops?.length??0)<=1)).toBe(true);
    expect(rooms.filter(r=>r.kind==='shop').length).toBeLessThanOrEqual(1);
-   for(const shop of rooms.filter(r=>r.kind==='shop')){expect(shop.cleared).toBe(true);expect(!!shop.locked).toBe(false);expect(shop.consumable).toBeDefined();}
+   for(const shop of rooms.filter(r=>r.kind==='shop')){expect(shop.cleared).toBe(true);expect(!!shop.locked).toBe(false);expect(shop.drops).toHaveLength(4);expect(shop.drops?.every(d=>(d.price??0)>0)).toBe(true);}
    expect(rooms.filter(r=>r.reward).every(r=>r.kind==='treasure')).toBe(true);
    const rewards=rooms.flatMap(r=>r.reward?[r.reward]:[]);
    expect(new Set(rewards).size).toBe(rewards.length);
