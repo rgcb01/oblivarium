@@ -12,3 +12,7 @@ describe('projectile simulation',()=>{
  it('propagates death bursts through nearby enemies',()=>{const a=enemy(110,200,1),b=enemy(180,200,1),c=enemy(250,200,2);stepShots([makeShot(100,200,0,compileAttack(['bell']))],[a,b,c],.03);expect([a.hp,b.hp,c.hp]).toEqual([0,0,1]);});
  it('caps active projectiles',()=>{const a=compileAttack([]);expect(stepShots(Array.from({length:600},()=>makeShot(100,200,0,a)),[],.01)).toHaveLength(512);});
 });
+
+it('blocks shots crossing thin cover even in a long frame',()=>{const shot=makeShot(100,200,0,compileAttack([])),target=enemy(170,200);expect(stepShots([shot],[target],.2,undefined,[{x:140,y:200,w:6,h:50,breakable:false}])).toHaveLength(0);expect(target.hp).toBe(5);});
+it('hits the nearest target first independently of array order',()=>{const near=enemy(120,200),far=enemy(160,200);stepShots([makeShot(80,200,0,compileAttack([]))],[far,near],.2);expect(near.hp).toBe(4);expect(far.hp).toBe(5);});
+it('applies the configured slow magnitude',()=>{const target=enemy(110,200);stepShots([makeShot(100,200,0,compileAttack(['ink']))],[target],.03);expect(target.slowAmount).toBeCloseTo(.2);expect(target.slowUntil).toBeGreaterThan(0);});
