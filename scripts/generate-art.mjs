@@ -58,3 +58,62 @@ png('specimen.png',W*N,H,buf);
  fang:(p,b)=>{b(18,17,3,6,'l');b(19,23,1,1,'m');}
  };
  for(const [id,draw] of Object.entries(parts))overlay('part-'+id,draw);
+
+ // Enemy atlases: six poses, three directions, six frames per pose.
+ const enemySizes={doll:32,soldier:32,jack:32,friend:48,lastFriend:96};
+ const ep={...pal,d:[91,65,78,255],k:[83,100,77,255],w:[108,75,52,255],t:[190,146,91,255],q:[109,95,146,255],z:[222,188,174,255]};
+ for(const [kind,size] of Object.entries(enemySizes)){
+ const cols=12,rows=9,data=new Uint8Array(size*size*cols*rows*4),scale=size/32;
+ for(let dir=0;dir<3;dir++)for(let pose=0;pose<6;pose++)for(let frame=0;frame<6;frame++){
+ const index=(dir*6+pose)*6+frame,fx=index%cols*size,fy=Math.floor(index/cols)*size;
+ const step=pose===1?[0,1,2,0,-1,-2][frame]:0;
+ const bob=pose===1?-[0,1,1,0,1,1][frame]:pose===2?2:pose===3?-Math.min(frame,3):pose===0?-(frame===2?1:0):0;
+ const put=(x,y,c)=>{if(x<0||y<0||x>=size||y>=size)return;const a=ep[c];if(!a)return;data.set(a,((fy+y)*size*cols+fx+x)*4);};
+ const box=(x,y,w,h,c)=>{for(let j=Math.round(y*scale);j<Math.round((y+h)*scale);j++)for(let i=Math.round(x*scale);i<Math.round((x+w)*scale);i++)put(i,j,c);};
+ const oval=(x,y,rx,ry,c)=>{for(let j=Math.floor((y-ry)*scale);j<=Math.ceil((y+ry)*scale);j++)for(let i=Math.floor((x-rx)*scale);i<=Math.ceil((x+rx)*scale);i++)if(((i/scale-x)/rx)**2+((j/scale-y)/ry)**2<=1)put(i,j,c);};
+ const limb=(x,y,w,h,c)=>{box(x,y,w,h,'o');box(x+1,y+1,w-2,h-2,c);};
+ const front=dir!==1,side=dir===2;
+ if(pose===5){
+ const k=frame+1;
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;const x=16+Math.cos(a)*k*1.8,y=18+Math.sin(a)*k*1.5;box(x,y,Math.max(1,4-frame*.45),Math.max(1,4-frame*.45),kind==='friend'?'v':kind==='soldier'?'g':kind==='jack'?'a':'s');}
+ if(frame<2){oval(16,23,10-frame*3,6-frame,'o');oval(16,22,8-frame*3,4-frame,kind==='friend'?'q':'s');}
+ continue;
+ }
+ if(kind==='doll'){
+ limb(8,25+step*.5,6,6,'d');limb(19,25-step*.5,6,6,'d');limb(4,15+bob+step*.5,6,12,'s');limb(23,15+bob-step*.5,6,12,'s');
+ oval(16,22+bob,9,8,'o');oval(16,21+bob,7,6,'r');box(14,20+bob,5,5,'d');box(15,21+bob,1,1,'l');
+ oval(16,10+bob,12,10,'o');oval(16,10+bob,10,8,'s');oval(14,8+bob,8,6,'m');box(8,4+bob,5,2,'l');
+ if(front){if(!side){oval(10,10+bob,3,3,'o');box(9,9+bob,2,2,'l');}oval(22,10+bob,3,3,'d');box(21,9+bob,2,2,'r');box(13,15+bob,7,1,'d');for(let i=0;i<4;i++)box(13+i*2,14+bob,1,3,'o');}else{box(15,4+bob,2,12,'d');for(let i=0;i<4;i++)box(13,5+bob+i*3,6,1,'l');}
+ }else if(kind==='soldier'){
+ limb(9,25+step,5,6,'k');limb(19,25-step,5,6,'k');box(8,28+step,6,3,'o');box(19,28-step,6,3,'o');
+ limb(8,15+bob,17,13,'g');box(10,18+bob,13,2,'k');box(15,19+bob,3,7,'a');box(10,24+bob,13,2,'d');limb(4,16+bob,6,10,'k');
+ const raise=pose===2||pose===3;limb(23,raise?14+bob:17+bob,6,9,'k');box(24,raise?15+bob:21+bob,8,4,'o');box(27,raise?15+bob:21+bob,4,2,'s');if(pose===3&&frame<2){box(30,14+bob,2,4,'h');}
+ limb(10,7+bob,12,10,'m');box(6,1+bob,20,9,'o');box(8,2+bob,16,5,'k');box(5,7+bob,22,3,'g');box(15,3+bob,3,3,'a');
+ if(front){box(side?20:12,11+bob,2,2,'o');if(!side)box(20,11+bob,2,2,'o');box(14,15+bob,5,1,'d');}
+ }else if(kind==='jack'){
+ const top=pose===2?12:pose===3?1:4+bob;
+ box(4,23,24,8,'o');box(6,24,20,5,'w');box(7,24,18,2,'t');box(13,25,5,4,'a');box(3,22,26,3,'d');
+ for(let j=top+13;j<23;j+=3){box(12+(j%2)*2,j,8,2,'o');box(13+(j%2)*2,j,6,1,'s');}
+ oval(16,top+7,9,7,'o');oval(16,top+7,7,5,'l');box(7,top-1,7,5,'r');box(20,top-1,6,5,'r');box(5,top+3,4,3,'a');box(24,top+3,4,3,'a');
+ if(front){box(11,top+5,2,3,'o');box(20,top+5,2,3,'o');box(13,top+9,7,2,'r');box(15,top+10,3,1,'o');}
+ }else if(kind==='friend'){
+ const float=-Math.round(Math.sin(frame*Math.PI/3)*2);
+ oval(16,12+float,12,11,'q');oval(15,11+float,10,9,'v');oval(13,8+float,7,5,'l');
+ oval(16,20+float,10,10,'q');oval(15,19+float,8,8,'v');
+ for(let i=0;i<5;i++){const yy=24+float+(i%2)*2;box(7+i*4,yy,3,5-(i%2),'q');box(8+i*4,yy,1,3,'v');}
+ if(front){oval(side?21:11,12+float,2,3,'o');if(!side)oval(21,12+float,2,3,'o');oval(16,18+float,2,2,'q');}
+ }else{
+ // Torn teddy bear: distinct bulky silhouette, button eye, stitched belly.
+ oval(5,6+bob,5,5,'o');oval(5,6+bob,3.5,3.5,'d');oval(27,6+bob,5,5,'o');oval(27,6+bob,3.5,3.5,'s');
+ oval(9,26+step*.5,6,5,'o');oval(9,25+step*.5,4.5,3.5,'d');oval(24,26-step*.5,6,5,'o');oval(24,25-step*.5,4.5,3.5,'d');
+ oval(5,20+bob,5,8,'o');oval(5,19+bob,3.5,6,'s');oval(27,20+bob-(pose===3?3:0),5,8,'o');oval(27,19+bob-(pose===3?3:0),3.5,6,'s');
+ oval(16,21+bob,12,10,'o');oval(16,20+bob,10.5,8.5,'s');oval(16,23+bob,6,6,'d');oval(16,22+bob,5,5,'m');
+ oval(16,11+bob,12,10,'o');oval(16,10+bob,10.5,8.5,'s');oval(13,8+bob,7,5,'m');
+ if(front){oval(10,10+bob,3,3,'o');oval(10,10+bob,2,2,'a');box(9,9+bob,1,1,'o');box(11,11+bob,1,1,'o');oval(23,10+bob,3,3,'d');box(21,8+bob,4,1,'o');box(22,9+bob,1,4,'o');oval(16,15+bob,6,4,'m');oval(16,13+bob,2,2,'o');box(14,17+bob,5,1,'o');}
+ for(let i=0;i<5;i++){box(17,20+bob+i*1.4,1,1.5,'d');box(16,20+bob+i*1.4,3,.5,'l');}
+ if(pose===3){box(13,15+bob,7,3,'o');box(14,16+bob,5,1,'r');}
+ }
+ if(pose===4){box(5,8+bob,2,5,'r');box(25,14+bob,2,5,'r');}
+ }
+ png('enemy-'+kind+'.png',size*cols,size*rows,data);
+ }
