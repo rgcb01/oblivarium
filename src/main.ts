@@ -3,7 +3,8 @@ import Phaser from 'phaser';
 import { catalog, compileAttack, itemOrder, type Item } from './items';
 import {generateDungeon,moveWithWalls,blocked,blastObstacles,type Room} from './dungeon';
 import {makeShot,stepShots,type Shot} from './projectiles';
-import {spawn,stepActor,stepBullets,kinds,stats,type Actor,type Bullet} from './enemies';
+import {spawn,stepActor,stepBullets,kinds,type Actor,type Bullet} from './enemies';
+import {sprite,itemSprite,floor,obstacleArt} from './art';
 const W=960,H=640;
 type Particle={x:number;y:number;vx:number;vy:number;life:number;color:number};
 
@@ -59,27 +60,26 @@ class Museum extends Phaser.Scene {
     if(this.hp<=0){this.ended=true;this.banner.setText('SPECIMEN LOST\nPress R to restart');}
     else if(this.rooms.filter(r=>r.kind==='combat'||r.kind==='boss').every(r=>r.cleared)){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
   }
-  draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);g.fillStyle(0x382c3c);g.fillRect(40,80,880,500);
-    for(let x=40;x<920;x+=40)for(let y=80;y<580;y+=40){g.lineStyle(1,0x46384a,.6);g.strokeRect(x,y,40,40);}
-    g.lineStyle(5,0x75604e);g.strokeRect(40,80,880,500);
+  draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);floor(g,this.seed+this.room.x*31+this.room.y*97);
     const doors=[[-1,0,40,280,22,100],[1,0,898,280,22,100],[0,-1,430,80,100,22],[0,1,430,558,100,22]];
     for(const [dx,dy,x,y,w,h] of doors){const n=this.neighbor(dx,dy);if(n){g.fillStyle(n.hidden?0x574650:n.locked?0x718eb0:n.kind==='shop'?0x54a691:this.room.cleared?0xb99460:0x8b414e);g.fillRect(x,y,w,h);}}
-    for(const o of this.room.obstacles)if(!o.destroyed){g.fillStyle(o.breakable?0x856148:0x69646e);g.fillRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);g.lineStyle(2,0x302735);g.strokeRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);}
+    for(const o of this.room.obstacles)if(!o.destroyed){obstacleArt(g,o.x,o.y,o.w,o.h,o.breakable);}
     if(this.room.cleared&&this.room.key){g.fillStyle(0xf0cd70);g.fillCircle(480,280,8);g.fillRect(480,278,17,5);}
     if(t<this.blastUntil){g.fillStyle(0xe9a45d,.3);g.fillCircle(this.blastX,this.blastY,110);}
-    if(this.room.cleared&&this.room.reward){g.fillStyle(this.room.kind==='shop'?0x54a691:0xe8c477);g.fillRect(468,318,24,24);}
-    for(const e of this.enemies){g.fillStyle(0x120e18,.45);g.fillEllipse(e.x,e.y+(e.boss?25:13),e.boss?68:34,12);if((e.kind==='soldier'||e.boss)&&e.cooldown<.35){g.lineStyle(2,0xe8ad75,.75);g.strokeCircle(e.x,e.y,e.boss?40:23);}if(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8){g.lineStyle(2,0xe8ad75,.8);g.strokeCircle(e.x,e.y,24);}g.fillStyle(stats[e.kind].color,e.kind==='friend'&&e.age%2.8<1.1?.35:1);if(e.kind==='soldier'||e.kind==='jack')g.fillRect(e.x-16,e.y-16,32,32);else g.fillCircle(e.x,e.y,e.boss?32:16);g.fillStyle(0xf5d7ae);g.fillCircle(e.x-5,e.y-4,3);g.fillCircle(e.x+5,e.y-4,3);if(e.boss){g.fillStyle(0x241c2d);g.fillRect(330,86,300,8);g.fillStyle(0xb94e76);g.fillRect(330,86,300*Math.max(0,e.hp/e.maxHp),8);}}
+    if(this.room.cleared&&this.room.reward){g.fillStyle(this.room.kind==='shop'?0x54a691:0xe8c477);g.fillRect(464,342,32,6);itemSprite(g,this.room.reward,480,330+Math.round(Math.sin(t/180)*3));}
+    for(const e of this.enemies){g.fillStyle(0x120e18,.45);g.fillEllipse(e.x,e.y+(e.boss?25:13),e.boss?68:34,12);if((e.kind==='soldier'||e.boss)&&e.cooldown<.35){g.lineStyle(2,0xe8ad75,.75);g.strokeCircle(e.x,e.y,e.boss?40:23);}if(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8){g.lineStyle(2,0xe8ad75,.8);g.strokeCircle(e.x,e.y,24);}sprite(g,e.kind,e.x,e.y,e.boss?6:3,t,e.kind==='friend'&&e.age%2.8<1.1?.35:1,this.x<e.x);if(e.boss){g.fillStyle(0x241c2d);g.fillRect(330,86,300,8);g.fillStyle(0xb94e76);g.fillRect(330,86,300*Math.max(0,e.hp/e.maxHp),8);}}
     for(const b of this.bullets){g.fillStyle(0xf08c73);g.fillCircle(b.x,b.y,6);}
     for(const s of this.shots){g.fillStyle(s.attack.color);g.fillCircle(s.x,s.y,5);}
     for(const p of this.particles){g.fillStyle(p.color,Math.min(1,p.life*4));g.fillRect(p.x,p.y,4,4);}
     g.fillStyle(0x120e18,.5);g.fillEllipse(this.x,this.y+12,30,10);const bob=this.moving?Math.sin(t/65)*2:0;const recoil=t<this.recoilUntil?3:0;const px=this.x-Math.cos(this.lastAim)*recoil,py=this.y+bob-Math.sin(this.lastAim)*recoil;
-    g.fillStyle(t<this.hurtUntil&&Math.floor(t/80)%2?0xc46a76:0xe8dfce);g.fillCircle(px,py,13);g.fillStyle(0x292032);g.fillCircle(px-4+Math.cos(this.lastAim)*2,py-3+Math.sin(this.lastAim)*2,2);g.fillCircle(px+4+Math.cos(this.lastAim)*2,py-3+Math.sin(this.lastAim)*2,2);
+    sprite(g,'player',px,py,3,this.moving?t:0,t<this.hurtUntil&&Math.floor(t/80)%2?.45:1,Math.cos(this.lastAim)<0);
     if(this.items.has('mushroom')){g.fillStyle(0x79a55c);g.fillCircle(this.x,this.y-13,8);}
     if(this.items.has('battery')){g.lineStyle(2,0x8deaff);g.strokeCircle(this.x,this.y,17);}
     for(const r of this.rooms){if(r.hidden||(!r.visited&&r.kind==='secret'))continue;g.fillStyle(r===this.room?0xe8c477:r.kind==='treasure'?0x718eb0:r.kind==='shop'?0x54a691:r.kind==='boss'?0x923a65:r.cleared?0x827366:0x514657);g.fillRect(790+r.x*15,40+r.y*12,12,10);}
     this.hud.setText('INFANTIA   |   '+this.room.kind.toUpperCase()+'     Seed '+this.seed+'\n                              K '+this.keyCount+'     $ '+this.coins+'     B '+this.bombs);
     for(let i=0;i<6;i++){const x=30+i*24,y=52;g.fillStyle(i<this.hp?0xc45c77:0x51404d);g.fillCircle(x-4,y-3,5);g.fillCircle(x+4,y-3,5);g.fillTriangle(x-9,y-1,x+9,y-1,x,y+9);}
     g.fillStyle(0x211b29);g.fillRect(0,590,W,50);
+    [...this.items].forEach((id,i)=>itemSprite(g,id,500+i*28,55));
     if(!this.children.getByName('controls'))this.add.text(24,603,'WASD Move   Arrows / Mouse Attack   E Bomb   F Buy (4 coins)   R Restart',{fontFamily:'monospace',fontSize:'15px',color:'#b9a7a1'}).setName('controls');
   }
 }
