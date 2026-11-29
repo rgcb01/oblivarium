@@ -1,6 +1,6 @@
 import type {Item} from './items';
-export type Obstacle={x:number;y:number;w:number;h:number;breakable:boolean;destroyed?:boolean};
-export type Room={x:number;y:number;cleared:boolean;reward?:Item;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop';locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;obstacles:Obstacle[]};
+export type Obstacle={x:number;y:number;w:number;h:number;breakable:boolean;destroyed?:boolean;movable?:boolean};
+export type Room={x:number;y:number;cleared:boolean;reward?:Item;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'puzzle';locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[]};
 export function random(seed:number){let n=seed>>>0;return()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 export function layout(index:number):Obstacle[]{
@@ -17,8 +17,9 @@ export function generateDungeon(seed:number,items:readonly Item[]):Room[]{
  const boss=ordered[0];boss.boss=true;boss.kind='boss';boss.obstacles=[];
  const rewards=[...items];for(let i=rewards.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[rewards[i],rewards[j]]=[rewards[j],rewards[i]];}
  ordered.slice(1).forEach((r,i)=>r.reward=rewards[i]);
- const addLeaf=(kind:'treasure'|'secret'|'shop')=>{const candidates=rooms.filter(r=>r.kind==='combat'||r.kind==='start').flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)return;const p=pick(candidates);rooms.push({...p,kind,cleared:true,locked:kind==='treasure',hidden:kind==='secret',reward:rewards[kind==='treasure'?6:kind==='secret'?7:8],obstacles:[]});};
- addLeaf('treasure');addLeaf('secret');addLeaf('shop');
+ const addLeaf=(kind:'treasure'|'secret'|'shop'|'puzzle')=>{const candidates=rooms.filter(r=>r.kind==='combat'||r.kind==='start').flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)return;const p=pick(candidates);rooms.push({...p,kind,cleared:true,locked:kind==='treasure',hidden:kind==='secret',reward:rewards[kind==='treasure'?6:kind==='secret'?7:kind==='shop'?8:9],obstacles:[]});};
+ addLeaf('treasure');addLeaf('secret');addLeaf('shop');addLeaf('puzzle');
+ for(const r of rooms){if(r.kind==='puzzle'){r.puzzle={x:600,y:330,solved:false};r.obstacles=[{x:420,y:330,w:48,h:48,breakable:false,movable:true}];}if(r.kind==='combat'&&rng()<.55)r.trap={x:480,y:210,phase:rng()*3};}
  for(const r of ordered)if(r.kind==='combat')r.coins=2;
  ordered[ordered.length-1].key=true;
  return rooms;
@@ -26,3 +27,16 @@ export function generateDungeon(seed:number,items:readonly Item[]):Room[]{
 export function blocked(x:number,y:number,radius:number,obstacles:readonly Obstacle[]){return obstacles.some(o=>!o.destroyed&&Math.hypot(x-Math.max(o.x-o.w/2,Math.min(o.x+o.w/2,x)),y-Math.max(o.y-o.h/2,Math.min(o.y+o.h/2,y)))<radius);}
 export function moveWithWalls(x:number,y:number,dx:number,dy:number,radius:number,obstacles:readonly Obstacle[]){if(!blocked(x+dx,y,radius,obstacles))x+=dx;if(!blocked(x,y+dy,radius,obstacles))y+=dy;return {x,y};}
 export function blastObstacles(x:number,y:number,radius:number,obstacles:Obstacle[]){for(const o of obstacles)if(o.breakable&&Math.hypot(o.x-x,o.y-y)<=radius)o.destroyed=true;}
+
+export function pushBlock(room:Room,x:number,y:number,dx:number,dy:number,dt:number){
+ if(!room.puzzle||room.puzzle.solved||(!dx&&!dy))return false;
+ const o=room.obstacles.find(o=>o.movable&&!o.destroyed);if(!o)return false;
+ const horizontal=Math.abs(dx)>=Math.abs(dy),vx=horizontal?Math.sign(dx):0,vy=horizontal?0:Math.sign(dy);
+ if(Math.hypot(x-o.x,y-o.y)>44||(o.x-x)*vx+(o.y-y)*vy<0)return false;
+ const nx=o.x+vx*130*dt,ny=o.y+vy*130*dt;
+ if(nx<90||nx>870||ny<130||ny>530||blocked(nx,ny,34,room.obstacles.filter(b=>b!==o)))return false;
+ o.x=nx;o.y=ny;
+ if(Math.hypot(o.x-room.puzzle.x,o.y-room.puzzle.y)<18){o.x=room.puzzle.x;o.y=room.puzzle.y;room.puzzle.solved=true;}
+ return true;
+}
+export function trapState(time:number,phase:number):'idle'|'warning'|'active'{const p=((time/1000+phase)%3+3)%3;return p<1.8?'idle':p<2.4?'warning':'active';}
