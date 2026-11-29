@@ -1,7 +1,8 @@
-import {generateEnvironment,type Environment} from './environment';
+import type {Environment} from './environment';
+import {roomLibrary,materializeRoom,type Fire} from './roomGrid';
 import type {Item} from './items';
 export type Obstacle={x:number;y:number;w:number;h:number;breakable:boolean;destroyed?:boolean;movable?:boolean};
-export type Room={x:number;y:number;cleared:boolean;reward?:Item;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'puzzle';locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment};
+export type Room={x:number;y:number;cleared:boolean;reward?:Item;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'puzzle';locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;fires?:Fire[]};
 export function random(seed:number){let n=seed>>>0;return()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 export function layout(index:number):Obstacle[]{
@@ -12,18 +13,24 @@ export function generateDungeon(seed:number,items:readonly Item[]):Room[]{
  const rng=random(seed),rooms:Room[]=[{x:0,y:0,kind:'start',cleared:true,visited:true,obstacles:[]}];
  const pick=<T>(xs:readonly T[])=>xs[Math.floor(rng()*xs.length)];
  const free=(x:number,y:number)=>!rooms.some(r=>r.x===x&&r.y===y);
- while(rooms.length<8){const p=pick(rooms),[dx,dy]=pick(dirs),x=p.x+dx,y=p.y+dy;if(free(x,y))rooms.push({x,y,kind:'combat',cleared:false,obstacles:layout(1+Math.floor(rng()*19))});}
- const distance=(r:Room)=>Math.abs(r.x)+Math.abs(r.y);
- const ordered=rooms.slice(1).sort((a,b)=>distance(b)-distance(a));
- const boss=ordered[0];boss.boss=true;boss.kind='boss';boss.obstacles=[];
+ const target=10+Math.floor(rng()*4);
+ // Grow an Isaac-like branching tree with occasional adjacent connections.
+ while(rooms.length<target){const frontier=rooms.flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y)===1).length===1);if(!frontier.length)break;const p=pick(frontier);rooms.push({...p,kind:'combat',cleared:false,obstacles:[]});}
+ const degree=(r:Room)=>rooms.filter(q=>Math.abs(q.x-r.x)+Math.abs(q.y-r.y)===1).length;
+ const distances=new Map<Room,number>([[rooms[0],0]]),queue=[rooms[0]];
+ for(let i=0;i<queue.length;i++){const p=queue[i];for(const q of rooms)if(!distances.has(q)&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)===1){distances.set(q,distances.get(p)!+1);queue.push(q);}}
+ const ordered=rooms.slice(1).sort((a,b)=>distances.get(b)!-distances.get(a)!);
+ const boss=ordered.find(r=>degree(r)===1)??ordered[0];boss.boss=true;boss.kind='boss';
+ const combat=ordered.filter(r=>r!==boss);
  const rewards=[...items];for(let i=rewards.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[rewards[i],rewards[j]]=[rewards[j],rewards[i]];}
- ordered.slice(1).forEach((r,i)=>r.reward=rewards[i]);
- const addLeaf=(kind:'treasure'|'secret'|'shop'|'puzzle')=>{const candidates=rooms.filter(r=>r.kind==='combat'||r.kind==='start').flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)return;const p=pick(candidates);rooms.push({...p,kind,cleared:true,locked:kind==='treasure',hidden:kind==='secret',reward:rewards[kind==='treasure'?6:kind==='secret'?7:kind==='shop'?8:9],obstacles:[]});};
+ combat.forEach((r,i)=>r.reward=rewards[i]);
+ const addLeaf=(kind:'treasure'|'secret'|'shop'|'puzzle')=>{const candidates=rooms.filter(r=>r.kind==='combat'||r.kind==='start').flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)return;const p=pick(candidates);rooms.push({...p,kind,cleared:true,locked:kind==='treasure',hidden:kind==='secret',reward:rewards[combat.length+(kind==='treasure'?0:kind==='secret'?1:kind==='shop'?2:3)],obstacles:[]});};
  addLeaf('treasure');addLeaf('secret');addLeaf('shop');addLeaf('puzzle');
  for(const r of rooms){if(r.kind==='puzzle'){r.puzzle={x:600,y:330,solved:false};r.obstacles=[{x:420,y:330,w:48,h:48,breakable:false,movable:true}];}if(r.kind==='combat'&&rng()<.55)r.trap={x:480,y:210,phase:rng()*3};}
  for(const r of ordered)if(r.kind==='combat')r.coins=2;
- ordered[ordered.length-1].key=true;
- for(const r of rooms)if(r.kind==='combat'){r.environment=generateEnvironment(random((seed^Math.imul(r.x,73856093)^Math.imul(r.y,19349663))>>>0),r.obstacles);r.obstacles.push(...r.environment.rocks);}
+ combat[combat.length-1].key=true;
+ const available=[...roomLibrary];
+ for(const r of combat){const i=Math.floor(rng()*available.length),template=available.splice(i,1)[0];const built=materializeRoom(template);r.templateId=template.id;r.environment=built.environment;r.fires=built.fires;r.obstacles=built.environment.rocks;}
  return rooms;
 }
 export function blocked(x:number,y:number,radius:number,obstacles:readonly Obstacle[]){return obstacles.some(o=>!o.destroyed&&Math.hypot(x-Math.max(o.x-o.w/2,Math.min(o.x+o.w/2,x)),y-Math.max(o.y-o.h/2,Math.min(o.y+o.h/2,y)))<radius);}
