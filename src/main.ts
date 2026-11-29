@@ -10,7 +10,8 @@ import {audio} from './audio';
 import {itemInfo,previewStats} from './itemInfo';
 import { catalog, compileAttack, itemOrder, quality, type Item } from './items';
 import {collectResource,openChest,resourceNames,type Wallet} from './economy';
-import {generateDungeon,enemySpawnPoints,moveWithWalls,blocked,blastObstacles,pushBlock,trapState,type Room} from './dungeon';
+import {FLOOR_COUNT,floorNames,floorSeed,createFloor,floorProgress,canDescend} from './floors';
+import {enemySpawnPoints,moveWithWalls,blocked,blastObstacles,pushBlock,trapState,type Room} from './dungeon';
 import {makeShot,stepShots,type Shot} from './projectiles';
 import {bossMove,curtainOrigin} from './boss';
 import {attackDelay} from './encounters';
@@ -35,6 +36,9 @@ class Museum extends Phaser.Scene {
   constructor(){super('museum');}
   runSeed=0;
   private runClock=0;
+  private floor=1;
+  private past={visited:0,total:0,cleared:0};
+  private floorUntil=0;
   private bossCaption!:Phaser.GameObjects.Text;
   private kills=0;
   private transition:{room:Room;x:number;y:number;dx:number;dy:number;elapsed:number;switched:boolean}|null=null;
@@ -77,7 +81,7 @@ class Museum extends Phaser.Scene {
   rooms:Room[]=[]; room!:Room; enemies:Actor[]=[]; shots:Shot[]=[]; bullets:Bullet[]=[]; particles:Particle[]=[]; moving=false; lastAim=0; moveAim=0; shotAt=-1000; hurtAt=-1000; actorVisual=new WeakMap<Actor,{moving:boolean;angle:number;attackAt:number;hurtAt:number}>(); recoilUntil=0; notice!:Phaser.GameObjects.Text; noticeUntil=0;
   items=new Set<Item>(); attack=compileAttack([]); x=480;y=330;hp=6;nextShot=0;hurtUntil=0; ended=false; seed=0; keyCount=0; coins=0; bombs=1; blastUntil=0; blastX=0; blastY=0;
   create(){
-    this.rooms=[];this.kills=0;this.shifted=[];this.transition=null;this.runClock=0;this.lastLight=-Infinity;this.tiles=[];this.wallTiles=[];this.doorSprites=[];this.doorProgress=[];this.doorTick=0;this.remains=new Map();this.obstacleGraphics=[];this.fireGraphics=[];this.enemySprites=new Map();this.dying=[];this.effects=[];this.planted=[];this.actorVisual=new WeakMap();this.shotAt=-1000;this.hurtAt=-1000;this.moveAim=0;this.lastAim=0;this.particles=[];this.noticeUntil=0;this.relicUntil=0;this.knockX=0;this.knockY=0;this.echoes=[];this.recoilUntil=0;this.keyCount=0;this.coins=0;this.bombs=1;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
+    this.rooms=[];this.floor=1;this.past={visited:0,total:0,cleared:0};this.floorUntil=0;this.kills=0;this.shifted=[];this.transition=null;this.runClock=0;this.lastLight=-Infinity;this.tiles=[];this.wallTiles=[];this.doorSprites=[];this.doorProgress=[];this.doorTick=0;this.remains=new Map();this.obstacleGraphics=[];this.fireGraphics=[];this.enemySprites=new Map();this.dying=[];this.effects=[];this.planted=[];this.actorVisual=new WeakMap();this.shotAt=-1000;this.hurtAt=-1000;this.moveAim=0;this.lastAim=0;this.particles=[];this.noticeUntil=0;this.relicUntil=0;this.knockX=0;this.knockY=0;this.echoes=[];this.recoilUntil=0;this.keyCount=0;this.coins=0;this.bombs=1;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
     this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E,F,ESC') as Record<string,Phaser.Input.Keyboard.Key>;
     this.mutationSprites=new Map();this.inventoryIcons=[];this.art=this.add.graphics().setDepth(-1);this.overlay=this.add.graphics().setDepth(9000);this.transitionMask=this.add.graphics().setDepth(9050);this.lighting=this.add.graphics().setDepth(8000);this.pickup=this.add.image(480,330,'item-'+itemOrder[0]).setDepth(.1).setVisible(false);this.pickupLabel=this.add.text(480,372,'',{fontFamily:'monospace',fontSize:'12px',color:'#e6d8b7',backgroundColor:'#29202c',padding:{x:5,y:3}}).setOrigin(.5).setDepth(9100).setVisible(false);this.specimen=this.add.sprite(480,330,'specimen',0).setDepth(.5).setVisible(false);this.hudGraphics=this.add.graphics().setDepth(9150);this.hud=this.add.text(250,12,'',{fontFamily:'monospace',fontSize:'14px',color:'#e6d8b7'}).setDepth(9200);this.resourceText=[42,112,182].map(x=>this.add.text(x,40,'',{fontFamily:'monospace',fontSize:'16px',color:'#e6d8b7'}).setDepth(9200));this.statLabels=[36,144,259].map(x=>this.add.text(x,605,'',{fontFamily:'monospace',fontSize:'13px',color:'#e6d8b7'}).setDepth(9200));
     this.bossCaption=this.add.text(480,108,'',{fontFamily:'monospace',fontSize:'12px',color:'#e8c477',backgroundColor:'#241c2d'}).setOrigin(.5).setDepth(9100).setVisible(false);
@@ -87,7 +91,7 @@ class Museum extends Phaser.Scene {
     this.relicBanner=this.add.text(480,135,'',{fontFamily:'Georgia, serif',fontSize:'25px',align:'center',color:'#e8c477',backgroundColor:'#211b29',padding:{x:24,y:12},lineSpacing:6}).setOrigin(.5).setDepth(9400).setVisible(false);
     this.notice=this.add.text(480,555,'',{fontFamily:'monospace',fontSize:'18px',color:'#f0d7a0',backgroundColor:'#241c2d',padding:{x:8,y:4}}).setOrigin(.5).setDepth(9300);
     this.seed=this.runSeed;
-    this.rooms=generateDungeon(this.seed,itemOrder);
+    this.rooms=createFloor(this.runSeed,this.floor,this.items);
     this.enter(this.rooms[0],480,330);
     this.events.on(Phaser.Scenes.Events.RESUME,()=>audio.setMusic(this.room.boss&&!this.room.cleared?'boss':this.room.cleared?'explore':'combat'));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.removeAllListeners(Phaser.Scenes.Events.RESUME));
@@ -104,10 +108,11 @@ class Museum extends Phaser.Scene {
     this.restoreWorld();
     const t=this.runClock+=this.transition?0:Math.min(delta,40);
     if(this.transition){this.advanceTransition(delta);return;}
-    if(Phaser.Input.Keyboard.JustDown(this.keys.ESC)){audio.setMusic('silent');this.scene.pause();this.scene.launch('pause',{seed:this.seed});return;}
-    if(Phaser.Input.Keyboard.JustDown(this.keys.R)){if(this.ended)this.scene.restart({seed:this.seed});else{audio.setMusic('silent');this.scene.pause();this.scene.launch('pause',{seed:this.seed});}return;}
+    if(Phaser.Input.Keyboard.JustDown(this.keys.ESC)){audio.setMusic('silent');this.scene.pause();this.scene.launch('pause',{seed:this.runSeed});return;}
+    if(Phaser.Input.Keyboard.JustDown(this.keys.R)){if(this.ended)this.scene.restart({seed:this.runSeed});else{audio.setMusic('silent');this.scene.pause();this.scene.launch('pause',{seed:this.runSeed});}return;}
     if(this.ended){this.draw(t);return;}
     const dt=Math.min(delta,40)/1000;
+    const interact=Phaser.Input.Keyboard.JustDown(this.keys.F);
     const mx=Number(this.keys.D.isDown)-Number(this.keys.A.isDown),my=Number(this.keys.S.isDown)-Number(this.keys.W.isDown);
     if(mx||my)this.moveAim=Math.atan2(my,mx);this.moving=!!(mx||my);if(pushBlock(this.room,this.x,this.y,mx,my,dt)&&this.room.puzzle?.solved){this.notice.setText('Pressure plate activated');this.noticeUntil=t+1800;this.burst(600,330,0xe8c477,16);}const ml=Math.hypot(mx,my)||1;const pos=moveWithWalls(this.x,this.y,(mx/ml*220+this.knockX)*dt,(my/ml*220+this.knockY)*dt,13,this.walkObstacles);this.moving=Math.hypot(pos.x-this.x,pos.y-this.y)>.01;this.x=pos.x;this.y=pos.y;this.knockX*=Math.exp(-dt*14);this.knockY*=Math.exp(-dt*14);
     if(Phaser.Input.Keyboard.JustDown(this.keys.E)&&this.bombs>0){this.bombs--;audio.play('bomb');this.planted.push({x:this.x,y:this.y,at:t+700});}
@@ -135,25 +140,31 @@ class Museum extends Phaser.Scene {
     if(this.room.cleared&&this.room.key&&Math.hypot(this.x-480,this.y-280)<30){this.keyCount++;audio.play('key');this.room.key=false;}
     if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)){
       const wallet=this.wallet(),chest=this.room.chest;
-      const interact=Phaser.Input.Keyboard.JustDown(this.keys.F);
       if(chest&&!chest.opened&&Math.hypot(this.x-chest.x,this.y-chest.y)<40&&interact){const loot=openChest(chest,wallet);if(loot.length){(this.room.drops??=[]).push(...loot);audio.play('pickup');}}
       const drops=this.room.drops??[];let purchased=false;
       this.room.drops=drops.filter(d=>{if(Math.hypot(this.x-d.x,this.y-d.y)>=30||(d.price!==undefined&&(!interact||purchased)))return true;if(!collectResource(d,wallet))return true;if(d.price!==undefined)purchased=true;audio.play(d.kind==='key'?'key':'pickup');this.notice.setText(resourceNames[d.kind]+' recovered');this.noticeUntil=t+1200;return false;});
       this.applyWallet(wallet);
     }
-    if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)&&this.room.reward&&Math.hypot(this.x-480,this.y-330)<30&&(this.room.kind!=='shop'||(this.coins>=4&&Phaser.Input.Keyboard.JustDown(this.keys.F)))){if(this.room.kind==='shop')this.coins-=4;this.relicBanner.setText(catalog[this.room.reward].name.toUpperCase()+'\n'+itemInfo[this.room.reward][1]);this.relicUntil=t+2800;this.burst(480,330,0xf3d28c,20);const previous=transformations(this.items);this.items.add(this.room.reward);museumCollection.relic(this.room.reward);audio.play('pickup');const unlocked=transformations(this.items).filter(c=>!previous.includes(c));if(unlocked.length){for(const c of unlocked)museumCollection.form(c);this.notice.setText('METAMORPHOSIS: '+unlocked.map(c=>forms[c]).join(' + '));this.noticeUntil=t+3000;this.burst(this.x,this.y,0xbca5d5,40);this.fx('transform',this.x,this.y,t,65,0xbca5d5,850);}this.attack=compileAttack(this.items);delete this.room.reward;}
+    if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)&&this.room.reward&&Math.hypot(this.x-480,this.y-330)<30&&(this.room.kind!=='shop'||(this.coins>=4&&interact))){if(this.room.kind==='shop')this.coins-=4;this.relicBanner.setText(catalog[this.room.reward].name.toUpperCase()+'\n'+itemInfo[this.room.reward][1]);this.relicUntil=t+2800;this.burst(480,330,0xf3d28c,20);const previous=transformations(this.items);this.items.add(this.room.reward);museumCollection.relic(this.room.reward);audio.play('pickup');const unlocked=transformations(this.items).filter(c=>!previous.includes(c));if(unlocked.length){for(const c of unlocked)museumCollection.form(c);this.notice.setText('METAMORPHOSIS: '+unlocked.map(c=>forms[c]).join(' + '));this.noticeUntil=t+3000;this.burst(this.x,this.y,0xbca5d5,40);this.fx('transform',this.x,this.y,t,65,0xbca5d5,850);}this.attack=compileAttack(this.items);delete this.room.reward;}
     for(const p of this.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}this.particles=this.particles.filter(p=>p.life>0);this.notice.setVisible(t<this.noticeUntil);this.relicBanner.setVisible(t<this.relicUntil);this.effects=this.effects.filter(e=>t-e.at<e.duration);
     this.draw(t);
     if(this.hp<=0)this.finishRun(false);
-    else if(this.room.boss&&this.room.cleared)this.finishRun(true);
+    else if(this.room.boss&&this.room.cleared){if(this.floor===FLOOR_COUNT)this.finishRun(true);else if(interact&&!this.planted.length&&Math.hypot(this.x-480,this.y-330)<42)this.descend(t);}
   }
   private wallet():Wallet{return {hp:this.hp,coins:this.coins,bombs:this.bombs,keys:this.keyCount};}
   private applyWallet(w:Wallet){this.hp=w.hp;this.coins=w.coins;this.bombs=w.bombs;this.keyCount=w.keys;}
+  private descend(t:number){
+    if(!canDescend(this.room,this.floor))return;
+    const p=floorProgress(this.rooms);this.past={visited:this.past.visited+p.visited,total:this.past.total+p.total,cleared:this.past.cleared+p.cleared};
+    this.floor++;this.seed=floorSeed(this.runSeed,this.floor);this.rooms=createFloor(this.runSeed,this.floor,this.items);
+    this.remains.clear();this.knockX=0;this.knockY=0;this.relicUntil=0;this.noticeUntil=0;this.floorUntil=t+2200;
+    this.enter(this.rooms[0],480,330,false);this.cameras.main.fadeIn(450,17,14,24);audio.play('door');
+  }
   private finishRun(won:boolean){
-    museumCollection.finish(won);
-    if(this.ended)return;this.ended=true;audio.setMusic(won?'victory':'defeat');
+    if(this.ended)return;this.ended=true;museumCollection.finish(won);audio.setMusic(won?'victory':'defeat');
     this.scene.pause();
-    this.scene.launch('results',{won,seed:this.seed,elapsed:this.runClock,visited:this.rooms.filter(r=>r.visited).length,total:this.rooms.length,cleared:this.rooms.filter(r=>r.cleared&&r.visited&&r.kind!=='start').length,kills:this.kills,hp:this.hp,items:[...this.items],forms:transformations(this.items).map(c=>forms[c])});
+    const p=floorProgress(this.rooms);
+    this.scene.launch('results',{won,seed:this.runSeed,floor:this.floor,floors:FLOOR_COUNT,elapsed:this.runClock,visited:this.past.visited+p.visited,total:this.past.total+p.total,cleared:this.past.cleared+p.cleared,kills:this.kills,hp:this.hp,items:[...this.items],forms:transformations(this.items).map(c=>forms[c])});
   }
   // Move the world layer as a group while leaving the HUD in screen space.
   // Restore all coordinates immediately after rendering each frame on the next update.
@@ -222,6 +233,8 @@ class Museum extends Phaser.Scene {
       this.eid.setText(catalog[id].name+'  ['+quality[id]+']\n'+itemInfo[id][0]+'\n'+stats+'\n'+itemInfo[id][1]).setVisible(true);
       this.eidIcon.setTexture('item-'+id).setDisplaySize(38,38).setVisible(this.textures.exists('item-'+id));}
     }
+    if(canDescend(this.room,this.floor)){g.fillStyle(0x29202c);g.fillRect(450,300,60,60);g.fillStyle(0x987050);g.fillRect(454,304,52,52);g.fillStyle(0x100d17);g.fillRect(459,309,42,42);for(let i=0;i<5;i++){g.fillStyle(0x513845);g.fillRect(463,314+i*7,34,3);}g.lineStyle(2,0xe8c477,.5);g.strokeRect(448,298,64,64);this.pickupLabel.setPosition(480,382).setText('Descend to floor '+(this.floor+1)+' [F]').setVisible(true);}
+    this.banner.setVisible(t<this.floorUntil);if(t<this.floorUntil)this.banner.setText('INFANTIA '+this.floor+' / '+FLOOR_COUNT+'\n'+floorNames[this.floor-1]);
     const boss=this.enemies.find(e=>e.boss);this.bossCaption.setVisible(!!boss);if(boss)this.bossCaption.setText('THE LAST FRIEND  /  '+['','I','II','III'][boss.phase]+'  /  '+(boss.state==='recover'?'EXHAUSTED':boss.bossAttack?bossMove(boss.bossAttack,boss.aim).name:''));
     for(const e of this.enemies){pixelShadow(g,e.x,e.y+(e.boss?25:13),e.boss?68:34,12);if(enemyWindup(e)){g.lineStyle(2,0xe8ad75,.85);g.strokeCircle(e.x,e.y,e.boss?40:24);if(e.boss&&e.bossAttack==='curtain'){const origin=curtainOrigin(e.x,e.y,e.aim);g.lineStyle(4,0xe8ad75,.8);if(Math.abs(Math.cos(origin.angle))>.5)g.lineBetween(origin.x,110,origin.x,550);else g.lineBetween(90,origin.y,870,origin.y);}if(e.kind==='doll'||e.kind==='jack'||e.bossAttack==='farewell'){g.lineStyle(2,0xe8ad75,.55);g.lineBetween(e.x,e.y,e.x+Math.cos(e.aim)*135,e.y+Math.sin(e.aim)*135);}}const v=this.actorVisual.get(e);const face=facing(enemyWindup(e)||enemyAttacking(e)?e.aim:v?.angle??0);const windup=enemyWindup(e);const attack=enemyAttacking(e)||t-(v?.attackAt??-1000)<180;const hurt=t-(v?.hurtAt??-1000)<195;const pose:Pose=hurt?'hurt':attack?'attack':windup?'windup':v?.moving?'walk':'idle';const elapsed=pose==='hurt'?t-(v?.hurtAt??t):pose==='attack'?Math.max(0,t-(v?.attackAt??t)):pose==='windup'?Math.max(0,650-e.stateTime*1000):t;this.drawEnemy(e,pose,elapsed,face.direction,face.flip,e.kind==='friend'&&e.state==='recover'?.75:1);const img=this.enemySprites.get(e);if(img){if(t-(v?.hurtAt??-1000)<70)img.setTintFill(0xffe2d5);else img.clearTint();}if(e.boss){g.fillStyle(0x241c2d);g.fillRect(330,86,300,8);g.fillStyle(0xb94e76);g.fillRect(330,86,300*Math.max(0,e.hp/e.maxHp),8);g.fillStyle(0x241c2d);g.fillRect(429,86,2,8);g.fillRect(529,86,2,8);if(e.state==='recover'){g.lineStyle(2,0xd7aa65,.65);g.strokeCircle(e.x,e.y,42);}}}
     for(const d of this.dying){const age=t-d.at;if(age>=450){this.enemySprites.get(d.actor)?.destroy();this.enemySprites.delete(d.actor);}else{const face=facing(this.actorVisual.get(d.actor)?.angle??0);this.drawEnemy(d.actor,'death',age,face.direction,face.flip,1-age/500);}}this.dying=this.dying.filter(d=>t-d.at<450);
@@ -248,7 +261,7 @@ class Museum extends Phaser.Scene {
 
     this.lighting.setVisible(settings.lighting);if(settings.lighting&&t-this.lastLight>=50){this.lastLight=t;this.lighting.clear();const lights=collectLights(this.room,this.atmosphere,this.x,this.y,t,this.effects,!!this.room.reward&&this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved));lightingArt(this.lighting,this.room.kind,lights,this.room.obstacles);}
     this.hudGraphics.clear();hudArt(this.hudGraphics,this.hp,this.rooms,this.room);
-    this.hud.setText('INFANTIA  /  '+this.room.kind.toUpperCase()+'\n'+(this.room.encounter&&!this.room.cleared?this.room.encounter.name+' · '+this.enemies.length:'SEED '+this.seed));
+    this.hud.setText('INFANTIA '+this.floor+'/'+FLOOR_COUNT+' / '+this.room.kind.toUpperCase()+'\n'+(this.room.encounter&&!this.room.cleared?this.room.encounter.name+' · '+this.enemies.length:'SEED '+this.runSeed));
     [this.keyCount,this.coins,this.bombs].forEach((n,i)=>this.resourceText[i].setText(String(n).padStart(2,'0')));
     const stats=statText(this.attack);['DMG ','RATE ','SPD '].forEach((label,i)=>this.statLabels[i].setText(label+stats[i]));
     for(const image of this.inventoryIcons)image.setVisible(false);
