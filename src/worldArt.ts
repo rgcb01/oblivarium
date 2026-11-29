@@ -56,7 +56,7 @@ export function worldFloor(g:G,seed:number,kind:Room['kind'],textured=false,text
 export function doorArt(g:G,x:number,y:number,w:number,h:number,neighbor:Room,cleared:boolean,animated=false){
  if(neighbor.hidden)return;
  const horizontal=w>h,top=horizontal&&y<300;
- const c=neighbor.kind==='exchange'||neighbor.kind==='restoration'||neighbor.kind==='trial'?accents[neighbor.kind]:neighbor.kind==='boss'?0xa35065:neighbor.kind==='treasure'?0xd7aa65:neighbor.kind==='shop'?0x79a58e:neighbor.kind==='puzzle'?0xa58abf:0x987050;
+ const c=neighbor.kind==='combat'||neighbor.kind==='start'?0x987050:accents[neighbor.kind];
  const open=cleared&&!neighbor.locked;
  const l=horizontal?x:x-18,t=horizontal?(top?76:550):y,W=horizontal?w:40,H=horizontal?44:h;
  pixel(g,l-4,t-4,W+8,H+8,ink);
@@ -115,13 +115,16 @@ const emblems:Record<Room['kind'],string[]>={
  treasure:['1.1.1','11111','.111.','.111.','11111'],
  shop:['.111.','1.1.1','11111','1.1.1','.111.'],
  boss:['.111.','11111','1.1.1','11111','.1.1.'],
+ archive:['11111','1...1','1.1.1','1...1','11111'],
+ donation:['.111.','1.1.1','11111','1.1.1','.111.'],
+ shrine:['..1..','.111.','11111','.111.','..1..'],
  exchange:['.111.','1....','11111','....1','.111.'],
  restoration:['..1..','..1..','11111','..1..','..1..'],
  trial:['1...1','.1.1.','..1..','.1.1.','1...1'],
  secret:['.111.','1...1','...1.','..1..','..1..'],
  puzzle:['111..','1.111','111.1','..111','..111']
 };
-const accents:Record<Room['kind'],number>={start:0xb08a64,combat:0x947579,treasure:0xd7aa65,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf,exchange:0x79aeb2,restoration:0x9ab38a,trial:0xc28e63};
+const accents:Record<Room['kind'],number>={start:0xb08a64,combat:0x947579,treasure:0xd7aa65,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf,exchange:0x79aeb2,restoration:0x9ab38a,trial:0xc28e63,archive:0xb5a2cc,donation:0xd1b66e,shrine:0xc27f98};
 export function roomIdentityArt(g:G,kind:Room['kind'],seed:number,t:number){
  const c=accents[kind];
  // Wall displays sit outside the walkable area, away from the central doors.
@@ -165,6 +168,8 @@ export function specialRoomArt(g:G,kind:Room['kind']){
   for(const x of [150,810]){pixel(g,x-26,132,52,22,ink);pixel(g,x-23,134,46,15,wood);pixel(g,x-19,136,38,3,light);}
  }else if(kind==='boss'){
   g.lineStyle(3,0xa35065,.3);g.strokeCircle(480,330,155);g.lineStyle(1,0xd69a91,.32);g.strokeCircle(480,330,145);for(let i=0;i<8;i++){const a=i*Math.PI/4,x=480+Math.cos(a)*155,y=330+Math.sin(a)*155;pixel(g,x-4,y-4,8,8,0x69505d);}
+ }else if(kind==='archive'){
+  for(const x of [230,730])for(const y of [180,450]){pixel(g,x-45,y-18,90,36,ink);pixel(g,x-42,y-15,84,30,0x51455c);for(let i=0;i<7;i++)pixel(g,x-38+i*11,y-12,8,24,i%2?0x77688a:0x987050);}g.lineStyle(2,0xb5a2cc,.55);g.strokeRect(365,286,230,88);
  }else if(kind==='secret'){
   for(const x of [220,740])for(const y of [190,470]){g.fillStyle(0x29202c,.6);g.fillRect(x-30,y-12,60,24);pixel(g,x-23,y-7,18,3,0x77688a);pixel(g,x+6,y+3,15,3,0x513845);}
   g.lineStyle(2,0x77688a,.42);g.strokeRect(380,292,200,76);
