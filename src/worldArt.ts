@@ -9,11 +9,12 @@ function pixel(g:G,x:number,y:number,w:number,h:number,c:number){g.fillStyle(c);
 function stamp(g:G,x:number,y:number,rows:readonly string[],p:number,colors:Record<string,number>){rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')pixel(g,x+i*p,y+j*p,p,p,colors[c]??ink);}));}
 const roomPalettes:Partial<Record<Room['kind'],number[]>>={start:[0x4c3b45,0x503e48,0x493843,0x54414a],treasure:[0x51433d,0x594a40,0x55463d,0x4d4039],secret:[0x35313f,0x393442,0x3c3746,0x342e3b],puzzle:[0x393b4b,0x3e4050,0x424253,0x373847],boss:[0x42303c,0x47313d,0x493440,0x45313b],shop:[0x3b393b,0x403d3d,0x44403f,0x3e3a3c]};
 const stones=[0x40313e,0x443440,0x483642,0x42323f];
-export function worldFloor(g:G,seed:number,kind:Room['kind']){
- pixel(g,40,80,880,500,shadow);
+export function worldFloor(g:G,seed:number,kind:Room['kind'],textured=false){
+ if(!textured)pixel(g,40,80,880,500,shadow);
+ else{pixel(g,40,80,880,40,shadow);pixel(g,40,540,880,40,shadow);pixel(g,40,120,50,420,shadow);pixel(g,870,120,50,420,shadow);}
  const colors=roomPalettes[kind]??stones;
  // The floor uses exactly the same origin, pitch and extents as room content.
- for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){
+ if(!textured)for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){
  const center=cell(col,row),x=center.x-TILE/2,y=center.y-TILE/2,n=hash(col,row,seed);
  pixel(g,x,y,TILE,TILE,0x332833);
  pixel(g,x+2,y+2,TILE-4,TILE-4,colors[n%4]);
@@ -52,7 +53,7 @@ export function worldFloor(g:G,seed:number,kind:Room['kind']){
  g.fillStyle(0x120e18,.24);g.fillRect(50,118,860,8);g.fillRect(50,126,860,4);
  g.fillStyle(0x120e18,.16);g.fillRect(50,130,9,440);g.fillRect(901,130,9,440);
 }
-export function doorArt(g:G,x:number,y:number,w:number,h:number,neighbor:Room,cleared:boolean){
+export function doorArt(g:G,x:number,y:number,w:number,h:number,neighbor:Room,cleared:boolean,animated=false){
  if(neighbor.hidden)return;
  const horizontal=w>h,top=horizontal&&y<300;
  const c=neighbor.kind==='boss'?0xa35065:neighbor.kind==='treasure'?0xd7aa65:neighbor.kind==='shop'?0x79a58e:neighbor.kind==='puzzle'?0xa58abf:0x987050;
@@ -61,15 +62,15 @@ export function doorArt(g:G,x:number,y:number,w:number,h:number,neighbor:Room,cl
  pixel(g,l-4,t-4,W+8,H+8,ink);
  pixel(g,l,t,W,H,0x513845);pixel(g,l+3,t+3,W-6,H-6,c);
  pixel(g,l+7,t+7,W-14,H-14,0x29202c);
- pixel(g,l+10,t+10,W-20,H-20,open?0x15111d:0x604650);
+ pixel(g,l+10,t+10,W-20,H-20,open||animated?0x15111d:0x604650);
  if(horizontal){
   pixel(g,l+8,t+4,W-16,3,0xd0b39c);
   for(const dx of [3,W-9]){pixel(g,l+dx,t+8,6,H-12,c);pixel(g,l+dx,t+8,2,H-12,0xd0b39c);}
-  if(!open)for(let i=13;i<W-10;i+=12){pixel(g,l+i,t+10,3,H-20,0x29202c);pixel(g,l+i+3,t+10,2,H-20,c);}
+  if(!open&&!animated)for(let i=13;i<W-10;i+=12){pixel(g,l+i,t+10,3,H-20,0x29202c);pixel(g,l+i+3,t+10,2,H-20,c);}
  }else{
   pixel(g,l+4,t+8,3,H-16,0xd0b39c);
   for(const dy of [3,H-9])pixel(g,l+8,t+dy,W-16,6,c);
-  if(!open)for(let i=13;i<H-10;i+=12){pixel(g,l+10,t+i,W-20,3,0x29202c);pixel(g,l+10,t+i+3,W-20,2,c);}
+  if(!open&&!animated)for(let i=13;i<H-10;i+=12){pixel(g,l+10,t+i,W-20,3,0x29202c);pixel(g,l+10,t+i+3,W-20,2,c);}
  }
  if(neighbor.kind!=='combat'&&neighbor.kind!=='start'){
  const ex=horizontal?l+W/2-5:l+W/2-5,ey=horizontal?t+3:t+H/2-5;
