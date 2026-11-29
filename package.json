@@ -1,12 +1,13 @@
 {
   "name": "oblivarium",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "test": "vitest run"
+    "dev": "npm run art && vite",
+    "build": "npm run art && tsc --noEmit && vite build",
+    "test": "vitest run",
+    "art": "node scripts/generate-art.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"
