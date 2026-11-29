@@ -1,9 +1,17 @@
 import {emitPattern,sequence,stepSequence,type Bullet,type Pattern,type Sequence} from './bulletHell';
-export type BossAttack='embrace'|'lullaby'|'carousel'|'curtain'|'fracture'|'farewell';
+export type BossKind='nurseryWarden'|'clockworkKing'|'lastFriend';
+export const bossNames:Record<BossKind,string>={nurseryWarden:'The Nursery Warden',clockworkKing:'The Clockwork King',lastFriend:'The Last Friend'};
+export const floorBoss=(floor:number):BossKind=>floor===1?'nurseryWarden':floor===2?'clockworkKing':'lastFriend';
+export type BossAttack='embrace'|'lullaby'|'carousel'|'curtain'|'fracture'|'farewell'|'rattleStorm'|'rockingCharge'|'clockHands'|'gearStorm';
 export const bossAttacks:Record<number,readonly BossAttack[]>={1:['embrace','lullaby'],2:['carousel','curtain'],3:['fracture','farewell','carousel']};
+export function bossPatterns(kind:BossKind,phase:number):readonly BossAttack[]{if(kind==='nurseryWarden')return phase===1?['embrace']:phase===2?['rattleStorm','embrace']:['rockingCharge','rattleStorm'];if(kind==='clockworkKing')return phase===1?['clockHands','carousel']:phase===2?['gearStorm','clockHands']:['curtain','gearStorm','clockHands'];return bossAttacks[phase];}
 export type BossMove={name:string;windup:number;duration:number;recover:number;pattern:Pattern;waves:number;interval:number;charge?:number;edge?:boolean};
 export function bossMove(id:BossAttack,angle:number):BossMove{
  switch(id){
+ case 'rattleStorm':return {name:'Rattle Storm',windup:.8,duration:.8,recover:1.3,pattern:{kind:'ring',count:8,speed:105,angle,rotation:.3},waves:2,interval:.4};
+ case 'rockingCharge':return {name:'Rocking Charge',windup:.9,duration:.65,recover:1.45,pattern:{kind:'fan',count:3,spread:.65,speed:130,angle},waves:2,interval:.28,charge:190};
+ case 'clockHands':return {name:'Clock Hands',windup:.7,duration:1.25,recover:1.0,pattern:{kind:'spiral',count:4,speed:150,angle,rotation:.43},waves:7,interval:.18};
+ case 'gearStorm':return {name:'Gear Storm',windup:.8,duration:1.1,recover:1.15,pattern:{kind:'gap',count:16,gap:4,speed:115,angle,rotation:.28,accel:45},waves:3,interval:.4};
  case 'embrace':return {name:'Broken Embrace',windup:.65,duration:.65,recover:1.1,pattern:{kind:'fan',count:5,spread:1.05,speed:145,angle},waves:3,interval:.22};
  case 'lullaby':return {name:'Lost Lullaby',windup:.7,duration:.85,recover:1.2,pattern:{kind:'gap',count:12,gap:3,speed:115,angle:angle-.5,rotation:.25},waves:3,interval:.32};
  case 'carousel':return {name:'Broken Carousel',windup:.75,duration:1.4,recover:1.05,pattern:{kind:'spiral',count:5,speed:125,angle,rotation:.32},waves:8,interval:.16};
