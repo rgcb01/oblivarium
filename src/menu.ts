@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {audio} from './audio';
 export function parseSeed(value:string):number|null {
  const s=value.trim();if(!/^\d{1,10}$/.test(s))return null;
  const n=Number(s);return Number.isSafeInteger(n)&&n>=0&&n<=4294967295?n:null;
@@ -8,6 +9,7 @@ export class TitleScene extends Phaser.Scene {
  private options:Phaser.GameObjects.Text[]=[];
  constructor(){super('title');}
  create(){
+ audio.setMusic('title');
  this.digits='';this.mode=false;this.focusIndex=0;this.options=[];
  const g=this.add.graphics();g.fillStyle(0x17131e);g.fillRect(0,0,960,640);
  // Museum entrance, with carved display cases and a recessed central arch.
@@ -35,6 +37,6 @@ export class TitleScene extends Phaser.Scene {
  this.cameras.main.fadeIn(320,17,14,24);
  }
  private refresh(){this.options.forEach((o,i)=>o.setColor(i===this.focusIndex?'#ffefc3':'#a99590').setText((i===this.focusIndex?'›  ':'')+['NEW EXPEDITION','CUSTOM SEED','CONTROLS'][i]));this.field.setText(this.mode?'SEED: '+this.digits+'_':'');this.hint.setText(this.mode?'Type digits · Enter to begin · Esc to cancel':'↑ ↓ Select   ·   Enter / Click Confirm');}
- private choose(i:number){if(i===0)this.startRun(Date.now()>>>0);else if(i===1){this.mode=true;this.digits='';this.refresh();}else{this.mode=false;this.refresh();this.field.setText('WASD move · Arrows / Mouse attack');this.hint.setText('E bomb · F buy · Esc pause · R restart after defeat');}}
+ private choose(i:number){audio.play('select');if(i===0)this.startRun(Date.now()>>>0);else if(i===1){this.mode=true;this.digits='';this.refresh();}else{this.mode=false;this.refresh();this.field.setText('WASD move · Arrows / Mouse attack');this.hint.setText('E bomb · F buy · Esc pause · R restart after defeat');}}
  private startRun(seed:number){this.scene.start('museum',{seed});}
 }
