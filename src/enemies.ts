@@ -1,9 +1,10 @@
 import {moveWithWalls,blocked,type Obstacle} from './dungeon';
 import type {Enemy} from './projectiles';
 import {emitPattern,advanceBullet,splitBullet,segmentDistance,MAX_BULLETS,sequence,stepSequence,type Sequence,type Bullet} from './bulletHell';
+import {bossAttacks,bossMove,bossSequence,stepBossSequence,type BossAttack} from './boss';
 export type {Bullet} from './bulletHell';
 export type Kind='doll'|'soldier'|'jack'|'friend'|'lastFriend';
-export type Actor=Enemy & {kind:Kind;maxHp:number;age:number;cooldown:number;phase:number;pattern?:Sequence;state:'approach'|'windup'|'attack'|'recover';stateTime:number;aim:number;cycle:number};
+export type Actor=Enemy & {kind:Kind;maxHp:number;age:number;cooldown:number;phase:number;pattern?:Sequence;state:'approach'|'windup'|'attack'|'recover';stateTime:number;aim:number;cycle:number;bossAttack?:BossAttack};
 export const kinds:Kind[]=['doll','soldier','jack','friend'];
 export const stats:Record<Kind,{hp:number;color:number}>={doll:{hp:3,color:0xb77d88},soldier:{hp:3,color:0x859b75},jack:{hp:4,color:0xc39a5c},friend:{hp:3,color:0xaaa0d2},lastFriend:{hp:48,color:0x923a65}};
 export function spawn(kind:Kind,x:number,y:number):Actor{const hp=stats[kind].hp;return {kind,x,y,hp,maxHp:hp,boss:kind==='lastFriend',age:0,cooldown:1.2,phase:1,state:'approach',stateTime:0,aim:0,cycle:0};}
@@ -12,7 +13,7 @@ export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle
  if(e.hp<=0)return;
  e.age+=dt;e.cooldown-=dt;
  const dx=x-e.x,dy=y-e.y,d=Math.hypot(dx,dy)||1,angle=Math.atan2(dy,dx);
- if(e.pattern&&stepSequence(e.pattern,dt,bullets,e.x,e.y))delete e.pattern;
+ if(!e.boss&&e.pattern&&stepSequence(e.pattern,dt,bullets,e.x,e.y))delete e.pattern;
  const fan=(count:number,spread:number,speed:number)=>emitPattern(bullets,e.x,e.y,{kind:'fan',count,spread,speed,angle:e.boss?angle:e.aim});
  const ring=(count:number,speed:number,rotation:number)=>emitPattern(bullets,e.x,e.y,{kind:'ring',count,speed,angle:rotation});
  let speed=0,moveAngle=angle;
@@ -31,10 +32,14 @@ export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle
    if(e.kind==='doll'||e.kind==='jack'){speed=e.kind==='jack'?270:210;moveAngle=e.aim;}
    if(e.stateTime<=0){e.state='recover';e.stateTime=e.kind==='jack'?.95:e.kind==='doll'?.65:.85;speed=0;}
   }else if(e.stateTime<=0){e.state='approach';e.cooldown=e.kind==='soldier'?.65:e.kind==='friend'?1.0:e.kind==='jack'?.75:.5;}
- }else switch(e.kind){
- case 'lastFriend':
-  e.phase=bossPhase(e.hp,e.maxHp);speed=e.phase===1?70:e.phase===2?95:135;
-  if(e.cooldown<=0){if(e.phase===1){fan(5,.96,180);}else if(e.phase===2){ring(14,145,e.age);}else{ring(20,160,e.age);fan(3,.32,235);}e.cooldown=e.phase===1?2:e.phase===2?1.8:1.45;}break;
+ }else{
+  const phase=bossPhase(e.hp,e.maxHp);
+  if(phase!==e.phase){e.phase=phase;e.cycle=0;e.state='recover';e.stateTime=.9;delete e.pattern;delete e.bossAttack;bullets.length=0;}
+  e.stateTime=Math.max(0,e.stateTime-dt);
+  if(e.state==='approach'){speed=d>230?65:0;if(e.cooldown<=0){const ids=bossAttacks[e.phase];e.bossAttack=ids[e.cycle%ids.length];e.aim=angle;e.state='windup';e.stateTime=bossMove(e.bossAttack,e.aim).windup;speed=0;}}
+  else if(e.state==='windup'&&e.stateTime<=0&&e.bossAttack){const move=bossMove(e.bossAttack,e.aim);e.state='attack';e.stateTime=move.duration;e.pattern=bossSequence(move);stepBossSequence(e.pattern,move,0,bullets,e.x,e.y);}
+  else if(e.state==='attack'&&e.bossAttack){const move=bossMove(e.bossAttack,e.aim);if(e.pattern&&stepBossSequence(e.pattern,move,dt,bullets,e.x,e.y))delete e.pattern;if(move.charge){speed=move.charge;moveAngle=e.aim;}if(e.stateTime<=0){e.state='recover';e.stateTime=move.recover;e.cycle++;delete e.pattern;speed=0;}}
+  else if(e.state==='recover'&&e.stateTime<=0){e.state='approach';e.cooldown=.2;delete e.bossAttack;}
  }
  const p=moveWithWalls(e.x,e.y,Math.cos(moveAngle)*speed*dt,Math.sin(moveAngle)*speed*dt,e.boss?32:16,obstacles);
  e.x=Math.max(57,Math.min(903,p.x));e.y=Math.max(97,Math.min(563,p.y));
@@ -45,6 +50,6 @@ export function stepBullets(bullets:Bullet[],dt:number,obstacles:Obstacle[],x:nu
  return {bullets:alive.concat(children).slice(0,MAX_BULLETS),hit};
 }
 
-export function enemyWindup(e:Actor){return e.boss?e.cooldown<.35:e.state==='windup';}
-export function enemyAttacking(e:Actor){return !e.boss&&e.state==='attack';}
-export function enemyContact(e:Actor){return e.boss||((e.kind==='doll'||e.kind==='jack')&&e.state==='attack');}
+export function enemyWindup(e:Actor){return e.state==='windup';}
+export function enemyAttacking(e:Actor){return e.state==='attack';}
+export function enemyContact(e:Actor){return e.state==='attack'&&(e.kind==='doll'||e.kind==='jack'||(e.boss&&e.bossAttack==='farewell'));}
