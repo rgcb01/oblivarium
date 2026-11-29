@@ -1,8 +1,9 @@
+import {chooseEncounter,type Encounter} from './encounters';
 import type {Environment} from './environment';
 import {roomLibrary,materializeRoom,type Fire} from './roomGrid';
 import {rollRelic,type Item} from './items';
 export type Obstacle={x:number;y:number;w:number;h:number;breakable:boolean;destroyed?:boolean;movable?:boolean};
-export type Room={x:number;y:number;cleared:boolean;reward?:Item;consumable?:'heart'|'bomb'|'key';boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'puzzle';locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;fires?:Fire[]};
+export type Room={x:number;y:number;cleared:boolean;reward?:Item;consumable?:'heart'|'bomb'|'key';boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'puzzle';locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[]};
 export function random(seed:number){let n=seed>>>0;return()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 export function layout(index:number):Obstacle[]{
@@ -29,8 +30,14 @@ export function generateDungeon(seed:number,items:readonly Item[]):Room[]{
  for(const r of rooms){if(r.kind==='puzzle'){r.puzzle={x:600,y:330,solved:false};r.obstacles=[{x:420,y:330,w:48,h:48,breakable:false,movable:true}];}if(r.kind==='combat'&&rng()<.55)r.trap={x:480,y:210,phase:rng()*3};}
  for(const r of ordered)if(r.kind==='combat'){r.coins=2;const roll=rng();if(roll<.18)r.consumable='heart';else if(roll<.32)r.consumable='bomb';}
  combat[combat.length-1].key=true;
- const available=[...roomLibrary];
- for(const r of combat){const i=Math.floor(rng()*available.length),template=available.splice(i,1)[0];const built=materializeRoom(template);r.templateId=template.id;r.environment=built.environment;r.fires=built.fires;r.obstacles=built.environment.rocks;}
+ const available=[...roomLibrary],used=new Set<string>(),maxDepth=distances.get(boss)??3;
+ for(const r of [...combat].reverse()){
+  r.depth=distances.get(r)??1;
+  const i=Math.floor(rng()*available.length),template=available.splice(i,1)[0];
+  const built=materializeRoom(template);r.templateId=template.id;r.environment=built.environment;r.fires=built.fires;r.obstacles=built.environment.rocks;
+  r.encounter=chooseEncounter(r.depth,maxDepth,template.rows,used,rng);used.add(r.encounter.id);
+  if(r.depth===1||r.encounter.enemies.length>=4||r.encounter.enemies.filter(k=>k==='friend').length>=2)delete r.trap;
+ }
  return rooms;
 }
 export function blocked(x:number,y:number,radius:number,obstacles:readonly Obstacle[]){return obstacles.some(o=>!o.destroyed&&Math.hypot(x-Math.max(o.x-o.w/2,Math.min(o.x+o.w/2,x)),y-Math.max(o.y-o.h/2,Math.min(o.y+o.h/2,y)))<radius);}
