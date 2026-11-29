@@ -1,0 +1,14 @@
+import {generateDungeon,type Room} from './dungeon';
+import {itemOrder,type Item} from './items';
+export const FLOOR_COUNT=3;
+export const floorNames=['Forgotten Nursery','Abandoned Playroom','The Last Gallery'] as const;
+export function floorSeed(runSeed:number,floor:number):number{
+ if(floor===1)return runSeed>>>0;
+ let n=(runSeed+Math.imul(floor-1,0x9e3779b9))>>>0;
+ n=Math.imul(n^(n>>>16),0x85ebca6b);n=Math.imul(n^(n>>>13),0xc2b2ae35);return (n^(n>>>16))>>>0;
+}
+export function createFloor(runSeed:number,floor:number,owned:Iterable<Item>):Room[]{
+ const collected=new Set(owned);return generateDungeon(floorSeed(runSeed,floor),itemOrder.filter(id=>!collected.has(id)));
+}
+export function floorProgress(rooms:readonly Room[]){return {visited:rooms.filter(r=>r.visited).length,total:rooms.length,cleared:rooms.filter(r=>r.cleared&&r.visited&&r.kind!=='start').length};}
+export function canDescend(room:Room,floor:number){return !!room.boss&&room.cleared&&floor<FLOOR_COUNT;}
