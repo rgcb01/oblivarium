@@ -11,7 +11,7 @@ export function spawn(kind:Kind,x:number,y:number):Actor{const hp=stats[kind].hp
 export function bossPhase(hp:number,maxHp:number){return hp/maxHp>2/3?1:hp/maxHp>1/3?2:3;}
 export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle[],bullets:Bullet[]){
  if(e.hp<=0)return;
- e.age+=dt;e.cooldown-=dt;
+ e.age+=dt;e.cooldown-=dt;const slowed=(e.slowUntil??0)>0;e.slowUntil=Math.max(0,(e.slowUntil??0)-dt);
  const dx=x-e.x,dy=y-e.y,d=Math.hypot(dx,dy)||1,angle=Math.atan2(dy,dx);
  if(!e.boss&&e.pattern&&stepSequence(e.pattern,dt,bullets,e.x,e.y))delete e.pattern;
  const fan=(count:number,spread:number,speed:number)=>emitPattern(bullets,e.x,e.y,{kind:'fan',count,spread,speed,angle:e.boss?angle:e.aim});
@@ -41,6 +41,7 @@ export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle
   else if(e.state==='attack'&&e.bossAttack){const move=bossMove(e.bossAttack,e.aim);if(e.pattern&&stepBossSequence(e.pattern,move,dt,bullets,e.x,e.y))delete e.pattern;if(move.charge){speed=move.charge;moveAngle=e.aim;}if(e.stateTime<=0){e.state='recover';e.stateTime=move.recover;e.cycle++;delete e.pattern;speed=0;}}
   else if(e.state==='recover'&&e.stateTime<=0){e.state='approach';e.cooldown=.2;delete e.bossAttack;}
  }
+ if(slowed)speed*=.6;
  const p=moveWithWalls(e.x,e.y,Math.cos(moveAngle)*speed*dt,Math.sin(moveAngle)*speed*dt,e.boss?32:16,obstacles);
  e.x=Math.max(57,Math.min(903,p.x));e.y=Math.max(97,Math.min(563,p.y));
 }
