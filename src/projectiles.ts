@@ -2,7 +2,7 @@ import {applyHit,type Attack,type Target} from './items';
 export type Enemy=Target & {boss:boolean};
 export type Shot={x:number;y:number;vx:number;vy:number;life:number;attack:Attack;bounces:number;pierce:number;depth:number;hit:Set<Enemy>};
 export function makeShot(x:number,y:number,angle:number,attack:Attack,depth=0,hit=new Set<Enemy>()):Shot{
- return {x,y,vx:Math.cos(angle)*attack.speed,vy:Math.sin(angle)*attack.speed,life:1.3,attack,bounces:attack.bounces,pierce:attack.pierce,depth,hit};
+ return {x,y,vx:Math.cos(angle)*attack.speed,vy:Math.sin(angle)*attack.speed,life:attack.lifetime,attack,bounces:attack.bounces,pierce:attack.pierce,depth,hit};
 }
 export function stepShots(shots:Shot[],enemies:Enemy[],dt:number):Shot[]{
  const children:Shot[]=[];
@@ -16,7 +16,9 @@ export function stepShots(shots:Shot[],enemies:Enemy[],dt:number):Shot[]{
    for(const e of enemies){const d=Math.hypot(e.x-s.x,e.y-s.y);if(e.hp>0&&!s.hit.has(e)&&d<distance){nearest=e;distance=d;}}
    if(nearest){const angle=Math.atan2(s.vy,s.vx),desired=Math.atan2(nearest.y-s.y,nearest.x-s.x),diff=Math.atan2(Math.sin(desired-angle),Math.cos(desired-angle)),next=angle+Math.max(-a.homing*dt,Math.min(a.homing*dt,diff));s.vx=Math.cos(next)*a.speed;s.vy=Math.sin(next)*a.speed;}
   }
+  if(a.wave){const angle=Math.atan2(s.vy,s.vx)+Math.sin((a.lifetime-s.life)*12)*a.wave*dt;s.vx=Math.cos(angle)*a.speed;s.vy=Math.sin(angle)*a.speed;}
   const ox=s.x,oy=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;
+  if(a.gravity)for(const e of enemies){const dx=e.x-s.x,dy=e.y-s.y,d=Math.hypot(dx,dy);if(e.hp>0&&d>5&&d<a.gravity){const angle=Math.atan2(s.vy,s.vx),desired=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(desired-angle),Math.cos(desired-angle));const next=angle+diff*Math.min(1,dt*2);s.vx=Math.cos(next)*a.speed;s.vy=Math.sin(next)*a.speed;break;}}
   const wx=s.x<45||s.x>915,wy=s.y<85||s.y>575;
   if(wx||wy){if(s.bounces<=0){s.life=0;continue;}s.bounces--;if(wx)s.vx*=-1;if(wy)s.vy*=-1;s.x=Math.max(45,Math.min(915,s.x));s.y=Math.max(85,Math.min(575,s.y));}
   const dx=s.x-ox,dy=s.y-oy,len=dx*dx+dy*dy;
