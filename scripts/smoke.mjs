@@ -71,6 +71,7 @@ try{
  await until(async()=>!(await raw()),'completed expedition save removed');
  const archive=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)??'{}'),archiveKey);assert.equal(archive.victories,1);assert.equal(archive.expeditions,1);
  await page.screenshot({path:'smoke-artifacts/victory.png'});
+ await title();await click(480,414);await ready('museum');await until(async()=>!!await raw()&&(await state()).chapter==='domestica','Domestica preview starts');const domestic=await checkpoint();assert.equal(domestic.floor,1);assert.equal(domestic.wallet.hp,6);await page.screenshot({path:'smoke-artifacts/domestica.png'});await leave();await title();await continueRun();await until(async()=>(await diag()).run?.chapter==='domestica','Domestica resume');
  assert.deepEqual(errors,[]);console.log('BROWSER_SMOKE_PASS '+JSON.stringify({title:true,movement:true,saveAndExit:true,continue:true,combatEntry:true,descents:2,victory:true,errors:errors.length}));
 }catch(e){console.error('SMOKE_DIAGNOSTICS',JSON.stringify(await diag()),'PAGE_ERRORS',errors);await page.screenshot({path:'smoke-artifacts/failure.png'}).catch(()=>{});throw e;}
 finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

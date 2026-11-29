@@ -1,5 +1,5 @@
 import type {Kind} from './enemies';
-export type CombatKind=Extract<Kind,'doll'|'soldier'|'jack'|'friend'>;
+export type CombatKind=Extract<Kind,'doll'|'soldier'|'jack'|'friend'|'dustMite'|'kettle'>;
 export type Encounter={id:string;name:string;tier:1|2|3;enemies:readonly CombatKind[];arena:'any'|'open'|'cover';budget:number};
 export const encounters:readonly Encounter[]=[
  {id:'lost-pair',name:'Lost Playmates',tier:1,enemies:['doll','doll'],arena:'any',budget:2},
@@ -15,16 +15,26 @@ export const encounters:readonly Encounter[]=[
  {id:'choir',name:'Invisible Choir',tier:3,enemies:['friend','friend','soldier'],arena:'open',budget:6},
  {id:'stampede',name:'Broken Playroom',tier:3,enemies:['jack','jack','doll','doll'],arena:'open',budget:6},
 ];
+export const domesticEncounters:readonly Encounter[]=[
+ {id:'dust-pair',name:'Under the Cupboard',tier:1,enemies:['dustMite','dustMite'],arena:'any',budget:2},
+ {id:'kettle-alone',name:'Forgotten Kettle',tier:1,enemies:['kettle'],arena:'any',budget:2},
+ {id:'dust-kettle',name:'Cold Breakfast',tier:1,enemies:['dustMite','kettle'],arena:'open',budget:3},
+ {id:'dust-nest',name:'Dust Nest',tier:2,enemies:['dustMite','dustMite','dustMite'],arena:'any',budget:3},
+ {id:'boiling-duet',name:'Boiling Duet',tier:2,enemies:['kettle','kettle'],arena:'open',budget:4},
+ {id:'dirty-dishes',name:'Dirty Dishes',tier:2,enemies:['kettle','dustMite','dustMite'],arena:'cover',budget:4},
+ {id:'kitchen-chaos',name:'Kitchen Chaos',tier:3,enemies:['kettle','kettle','dustMite'],arena:'open',budget:5},
+ {id:'pantry-swarm',name:'Pantry Swarm',tier:3,enemies:['dustMite','dustMite','dustMite','kettle'],arena:'any',budget:5}
+];
 export function encounterTier(depth:number,maxDepth:number):1|2|3{
  if(depth<=1)return 1;
  return depth/Math.max(3,maxDepth)<.65?2:3;
 }
-export function chooseEncounter(depth:number,maxDepth:number,rows:readonly string[],used:ReadonlySet<string>,rng:()=>number,floor=1):Encounter{
+export function chooseEncounter(depth:number,maxDepth:number,rows:readonly string[],used:ReadonlySet<string>,rng:()=>number,floor=1,library:readonly Encounter[]=encounters):Encounter{
  const tier=Math.min(3,encounterTier(depth,maxDepth)+Math.max(0,floor-1)),tiles=rows.join(''),pits=(tiles.match(/P/g)??[]).length,rocks=(tiles.match(/[Rr]/g)??[]).length,fires=(tiles.match(/F/g)??[]).length;
  const fits=(e:Encounter)=>e.arena==='any'||(e.arena==='open'?pits<=2&&rocks<=4&&fires<=2:rocks>=2&&pits<=4);
- const options=encounters.filter(e=>e.tier===tier&&fits(e));
- const fallback=encounters.filter(e=>e.tier<=tier&&fits(e));
- const pool=options.length?options:fallback.length?fallback:encounters.filter(e=>e.tier===1);
+ const options=library.filter(e=>e.tier===tier&&fits(e));
+ const fallback=library.filter(e=>e.tier<=tier&&fits(e));
+ const pool=options.length?options:fallback.length?fallback:library.filter(e=>e.tier===1);
  const unique=pool.filter(e=>!used.has(e.id)),candidates=unique.length?unique:pool;
  return candidates[Math.floor(rng()*candidates.length)];
 }

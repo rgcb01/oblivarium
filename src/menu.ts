@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {audio} from './audio';
+import {chapterOf,type ChapterId} from './chapters';
 import {loadRun,clearRun,type RunSave} from './runSave';
 export function parseSeed(value:string):number|null {
  const s=value.trim();if(!/^\d{1,10}$/.test(s))return null;
@@ -8,8 +9,8 @@ export function parseSeed(value:string):number|null {
 export class TitleScene extends Phaser.Scene {
  private digits='';private mode=false;private field!:Phaser.GameObjects.Text;private hint!:Phaser.GameObjects.Text;private focusIndex=0;
  private options:Phaser.GameObjects.Text[]=[];
- private saved:RunSave|null=null;private pendingSeed:number|null=null;
- private labels(){return this.saved?['CONTINUE EXPEDITION','NEW EXPEDITION','CUSTOM SEED','MUSEUM ARCHIVE','CONTROLS']:['NEW EXPEDITION','CUSTOM SEED','MUSEUM ARCHIVE','CONTROLS'];}
+ private saved:RunSave|null=null;private pendingSeed:number|null=null;private pendingChapter:ChapterId='infantia';
+ private labels(){return this.saved?['CONTINUE EXPEDITION','NEW EXPEDITION','CUSTOM SEED','MUSEUM ARCHIVE','CONTROLS','DOMESTICA — PREVIEW']:['NEW EXPEDITION','CUSTOM SEED','MUSEUM ARCHIVE','CONTROLS','DOMESTICA — PREVIEW'];}
  constructor(){super('title');}
  create(){
  audio.setMusic('title');
@@ -29,7 +30,7 @@ export class TitleScene extends Phaser.Scene {
  center(142,'OBLIVARIUM','54px','#e6d8b7');center(193,'THE MUSEUM OF FORGOTTEN THINGS','15px','#b08a64');
  center(245,'Every forgotten thing finds its way here.','17px','#b9a7a1');
  const labels=this.labels();
- labels.forEach((label,i)=>{const o=center(286+i*36,label,'23px','#d0b39c').setInteractive({useHandCursor:true});o.on('pointerover',()=>{this.focusIndex=i;this.refresh();});o.on('pointerdown',()=>this.choose(i));this.options.push(o);});
+ labels.forEach((label,i)=>{const o=center(286+i*32,label,'23px','#d0b39c').setInteractive({useHandCursor:true});o.on('pointerover',()=>{this.focusIndex=i;this.refresh();});o.on('pointerdown',()=>this.choose(i));this.options.push(o);});
  this.field=center(475,'','18px','#e8c477').setInteractive({useHandCursor:true});this.field.on('pointerdown',()=>{if(this.pendingSeed!==null)this.confirmNew();});this.hint=center(509,'','13px','#b9a7a1');
  center(595,'SPECIMEN 000  /  COLLECTION I: INFANTIA','13px','#947579');
  this.refresh();
@@ -39,8 +40,8 @@ export class TitleScene extends Phaser.Scene {
  this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>keyboard.removeAllListeners('keydown'));
  this.cameras.main.fadeIn(320,17,14,24);
  }
- private refresh(){const labels=this.labels();this.options.forEach((o,i)=>o.setColor(i===this.focusIndex?'#ffefc3':'#a99590').setText((i===this.focusIndex?'›  ':'')+labels[i]));this.field.setText(this.pendingSeed!==null?'Replace saved expedition? Click to confirm':this.mode?'SEED: '+this.digits+'_':this.saved?'Saved: Infantia '+this.saved.floor+'/3 · '+this.saved.items.length+' relics · '+this.saved.wallet.hp+'/6 HP':'');this.hint.setText(this.pendingSeed!==null?'Enter confirm · Esc cancel':this.mode?'Type digits · Enter to begin · Esc to cancel':'↑ ↓ Select   ·   Enter / Click Confirm');}
- private choose(i:number){if(this.pendingSeed!==null){this.pendingSeed=null;this.refresh();return;}audio.play('select');const label=this.labels()[i];if(label==='CONTINUE EXPEDITION'){if(loadRun())this.scene.start('museum',{resume:true});else this.scene.restart();}else if(label==='NEW EXPEDITION')this.startRun(Date.now()>>>0);else if(label==='CUSTOM SEED'){this.mode=true;this.digits='';this.refresh();}else if(label==='MUSEUM ARCHIVE')this.scene.start('collection');else{this.mode=false;this.refresh();this.field.setText('WASD move · Arrows / Mouse attack');this.hint.setText('E bomb · F buy · Esc pause · R restart');}}
- private startRun(seed:number){if(this.saved){this.mode=false;this.pendingSeed=seed;this.refresh();}else this.scene.start('museum',{seed});}
- private confirmNew(){if(this.pendingSeed===null)return;const seed=this.pendingSeed;if(!clearRun()){this.hint.setText('Cannot replace save: browser storage unavailable');return;}this.pendingSeed=null;this.scene.start('museum',{seed});}
+ private refresh(){const labels=this.labels();this.options.forEach((o,i)=>o.setColor(i===this.focusIndex?'#ffefc3':'#a99590').setText((i===this.focusIndex?'›  ':'')+labels[i]));this.field.setText(this.pendingSeed!==null?'Replace saved expedition? Click to confirm':this.mode?'SEED: '+this.digits+'_':this.saved?'Saved: '+chapterOf(this.saved.chapter).name+' '+this.saved.floor+'/'+chapterOf(this.saved.chapter).floors.length+' · '+this.saved.items.length+' relics · '+this.saved.wallet.hp+'/6 HP':'');this.hint.setText(this.pendingSeed!==null?'Enter confirm · Esc cancel':this.mode?'Type digits · Enter to begin · Esc to cancel':'↑ ↓ Select   ·   Enter / Click Confirm');}
+ private choose(i:number){if(this.pendingSeed!==null){this.pendingSeed=null;this.refresh();return;}audio.play('select');const label=this.labels()[i];if(label==='CONTINUE EXPEDITION'){if(loadRun())this.scene.start('museum',{resume:true});else this.scene.restart();}else if(label==='NEW EXPEDITION')this.startRun(Date.now()>>>0);else if(label==='CUSTOM SEED'){this.mode=true;this.digits='';this.refresh();}else if(label==='DOMESTICA — PREVIEW')this.startRun(Date.now()>>>0,'domestica');else if(label==='MUSEUM ARCHIVE')this.scene.start('collection');else{this.mode=false;this.refresh();this.field.setText('WASD move · Arrows / Mouse attack');this.hint.setText('E bomb · F buy · Esc pause · R restart');}}
+ private startRun(seed:number,chapter:ChapterId='infantia'){this.pendingChapter=chapter;if(this.saved){this.mode=false;this.pendingSeed=seed;this.refresh();}else this.scene.start('museum',{seed,chapter:this.pendingChapter});}
+ private confirmNew(){if(this.pendingSeed===null)return;const seed=this.pendingSeed;if(!clearRun()){this.hint.setText('Cannot replace save: browser storage unavailable');return;}this.pendingSeed=null;this.scene.start('museum',{seed,chapter:this.pendingChapter});}
 }

@@ -1,5 +1,5 @@
 import {rollReward,shopStock,type Drop,type Chest} from './economy';
-import {chooseEncounter,type Encounter} from './encounters';
+import {chooseEncounter,encounters,type Encounter} from './encounters';
 import type {Environment} from './environment';
 import {roomLibrary,materializeRoom,type Fire} from './roomGrid';
 import {rollRelic,type Item} from './items';
@@ -11,7 +11,7 @@ export function layout(index:number):Obstacle[]{
  const blocks=[[],[[310,230],[650,430]],[[310,430],[650,230]],[[300,330],[660,330]],[[350,200],[610,460],[350,460],[610,200]],[[240,220],[720,440]],[[240,440],[720,220]],[[320,180],[640,180]],[[320,480],[640,480]],[[240,330],[720,330]],[[360,230],[600,430]],[[360,430],[600,230]],[[220,190],[740,190],[220,470],[740,470]],[[380,180],[580,480]],[[580,180],[380,480]],[[280,250],[680,250],[480,440]],[[280,410],[680,410],[480,210]],[[230,270],[730,390],[480,180]],[[230,390],[730,270],[480,480]],[[320,220],[640,220],[320,440],[640,440]]];
  return blocks[index%blocks.length].map(([x,y],i)=>({x,y,w:48,h:48,breakable:i%2===0}));
 }
-export function generateDungeon(seed:number,items:readonly Item[],floor=1):Room[]{
+export function generateDungeon(seed:number,items:readonly Item[],floor=1,library:readonly Encounter[]=encounters):Room[]{
  const rng=random(seed),rooms:Room[]=[{x:0,y:0,kind:'start',cleared:true,visited:true,obstacles:[]}];
  const pick=<T>(xs:readonly T[])=>xs[Math.floor(rng()*xs.length)];
  const free=(x:number,y:number)=>!rooms.some(r=>r.x===x&&r.y===y);
@@ -36,7 +36,7 @@ export function generateDungeon(seed:number,items:readonly Item[],floor=1):Room[
   r.depth=distances.get(r)??1;
   const i=Math.floor(rng()*available.length),template=available.splice(i,1)[0];
   const built=materializeRoom(template);r.templateId=template.id;r.environment=built.environment;r.fires=built.fires;r.obstacles=built.environment.rocks;
-  r.encounter=chooseEncounter(r.depth,maxDepth,template.rows,used,rng,floor);used.add(r.encounter.id);
+  r.encounter=chooseEncounter(r.depth,maxDepth,template.rows,used,rng,floor,library);used.add(r.encounter.id);
   if(r.depth===1||r.encounter.enemies.length>=4||r.encounter.enemies.filter(k=>k==='friend').length>=2)delete r.trap;
  }
  return rooms;
