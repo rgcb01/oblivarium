@@ -12,6 +12,8 @@ const characters:Record<Kind|'player',{head:string;light:string;shade:string;bod
  soldier:{head:'3',light:'4',shade:'2',body:'6',accent:'a',ears:false},
  jack:{head:'4',light:'4',shade:'3',body:'a',accent:'9',ears:false},
  friend:{head:'8',light:'4',shade:'8',body:'8',accent:'b',ears:false},
+ nurseryWarden:{head:'3',light:'4',shade:'2',body:'9',accent:'a',ears:false},
+ clockworkKing:{head:'b',light:'4',shade:'2',body:'a',accent:'9',ears:false},
  lastFriend:{head:'3',light:'4',shade:'2',body:'2',accent:'9',ears:true}
 };
 export function sprite(g:G,kind:Kind|'player',x:number,y:number,scale:number,t:number,alpha=1,flip=false,pose:Pose='idle',direction:Direction='front',items:Iterable<Item>=[]){
