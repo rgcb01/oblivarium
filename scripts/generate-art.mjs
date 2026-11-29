@@ -161,3 +161,26 @@ png('specimen.png',W*N,H,buf);
  for(const [x,y,c] of solid)pixel(x,y,c);
  png('item-'+id+'.png',32,32,data);
  }
+
+ // Environment atlas: 28 floor variants, four wall materials, six door frames.
+ function tileAtlas(name,w,h,count,draw){
+ const data=new Uint8Array(w*h*count*4);
+ for(let f=0;f<count;f++){const box=(x,y,ww,hh,c)=>{const rgb=[c>>>16&255,c>>>8&255,c&255,255];for(let j=Math.max(0,y);j<Math.min(h,y+hh);j++)for(let i=Math.max(0,x);i<Math.min(w,x+ww);i++)data.set(rgb,(j*w*count+f*w+i)*4);};draw(f,box);}
+ png(name,w*count,h,data);
+ }
+ const floors=[0x40313e,0x443440,0x483642,0x42323f,0x4c3b45,0x503e48,0x493843,0x54414a,0x51433d,0x594a40,0x55463d,0x4d4039,0x3b393b,0x403d3d,0x44403f,0x3e3a3c,0x42303c,0x47313d,0x493440,0x45313b,0x35313f,0x393442,0x3c3746,0x342e3b,0x393b4b,0x3e4050,0x424253,0x373847];
+ tileAtlas('floor-tiles.png',30,30,28,(f,b)=>{
+ b(0,0,30,30,0x332833);b(1,1,28,28,floors[f]);b(2,2,26,1,0x64505a);b(2,3,1,25,0x594550);b(2,28,26,1,0x302633);b(28,3,1,25,0x352932);
+ for(let j=0;j<6;j++){const x=4+(f*7+j*11)%22,y=5+(f*13+j*7)%20;b(x,y,2+j%2,1,0x50404b);}
+ if(f%4===1){b(9,8,3,1,0x302633);b(11,9,1,4,0x302633);b(12,12,4,1,0x302633);}
+ if(f%4===3){b(20,18,1,4,0x594550);b(17,22,4,1,0x594550);}
+ });
+ tileAtlas('wall-tiles.png',30,22,4,(f,b)=>{
+ const wall=[0x66505a,0x65404b,0x5e5144,0x554b60][f],panel=[0x50404b,0x50303e,0x49433c,0x42394e][f];
+ b(0,0,30,22,0x29202c);b(0,1,30,3,0x947579);b(0,4,30,13,wall);b(1,5,28,10,panel);b(2,6,26,1,0x81626b);b(2,14,26,1,0x392a36);b(0,17,30,3,0x987050);b(0,20,30,2,0x392a36);
+ for(let i=0;i<3;i++)b(5+i*9,9+(i+f)%3,3,1,wall);
+ });
+ tileAtlas('door-shutter.png',40,12,6,(f,b)=>{
+ const width=Math.round(20*(1-f/5));
+ for(const x of [0,40-width])if(width>0){b(x,0,width,12,0x29202c);b(x+1,1,Math.max(0,width-2),10,0x604650);for(let i=2;i<width-1;i+=4){b(x+i,1,1,10,0x987050);b(x+i+1,1,1,10,0x392a36);}}
+ });
