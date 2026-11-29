@@ -6,7 +6,7 @@ export type {Bullet} from './bulletHell';
 export type Kind='doll'|'soldier'|'jack'|'friend'|BossKind;
 export type Actor=Enemy & {kind:Kind;maxHp:number;age:number;cooldown:number;phase:number;pattern?:Sequence;state:'approach'|'windup'|'attack'|'recover';stateTime:number;aim:number;cycle:number;bossAttack?:BossAttack;elite:boolean;floor:number};
 export const kinds:Kind[]=['doll','soldier','jack','friend'];
-export const stats:Record<Kind,{hp:number;color:number}>={doll:{hp:3,color:0xb77d88},soldier:{hp:3,color:0x859b75},jack:{hp:4,color:0xc39a5c},friend:{hp:3,color:0xaaa0d2},nurseryWarden:{hp:26,color:0xb77d88},clockworkKing:{hp:40,color:0xc39a5c},lastFriend:{hp:48,color:0x923a65}};
+export const stats:Record<Kind,{hp:number;color:number}>={doll:{hp:3,color:0xb77d88},soldier:{hp:3,color:0x859b75},jack:{hp:4,color:0xc39a5c},friend:{hp:3,color:0xaaa0d2},nurseryWarden:{hp:26,color:0xb77d88},clockworkKing:{hp:40,color:0xc39a5c},lastFriend:{hp:66,color:0x923a65}};
 export function spawn(kind:Kind,x:number,y:number,floor=1,elite=false):Actor{const boss=!kinds.includes(kind),hp=stats[kind].hp+(elite&&!boss?1:0);return {kind,x,y,hp,maxHp:hp,boss,elite:elite&&!boss,floor,age:0,cooldown:1.2,phase:1,state:'approach',stateTime:0,aim:0,cycle:0};}
 export function bossPhase(hp:number,maxHp:number){return hp/maxHp>2/3?1:hp/maxHp>1/3?2:3;}
 export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle[],bullets:Bullet[]){
