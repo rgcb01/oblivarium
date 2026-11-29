@@ -12,14 +12,17 @@ import {makeAtmosphere,floorDetails,ambientArt,type Atmosphere} from './atmosphe
 import {shotArt,hostileArt,effectArt,bombArt,type Effect} from './combatArt';
 import {visualLayers} from './mutations';
 const partIds=['metal','organic','growth','wings','horns','toy','fractured','glassEye','claw','fang'] as const;
+const enemySizes={doll:32,soldier:32,jack:32,friend:48,lastFriend:96} as const;
 const W=960,H=640;
 type Particle={x:number;y:number;vx:number;vy:number;life:number;color:number};
 
 class Museum extends Phaser.Scene {
   atmosphere!:Atmosphere;
   specimen!:Phaser.GameObjects.Sprite;
+  enemySprites=new Map<Actor,Phaser.GameObjects.Sprite>();
+  dying:{actor:Actor;at:number}[]=[];
   mutationSprites=new Map<string,Phaser.GameObjects.Image>();
-  preload(){this.load.spritesheet('specimen',import.meta.env.BASE_URL+'art/specimen.png',{frameWidth:32,frameHeight:32});for(const id of itemOrder)this.load.image('relic-'+id,import.meta.env.BASE_URL+'art/relic-'+id+'.png');for(const id of partIds)this.load.image('part-'+id,import.meta.env.BASE_URL+'art/part-'+id+'.png');}
+  preload(){for(const [id,size] of Object.entries(enemySizes))this.load.spritesheet('enemy-'+id,import.meta.env.BASE_URL+'art/enemy-'+id+'.png',{frameWidth:size,frameHeight:size});this.load.spritesheet('specimen',import.meta.env.BASE_URL+'art/specimen.png',{frameWidth:32,frameHeight:32});for(const id of itemOrder)this.load.image('relic-'+id,import.meta.env.BASE_URL+'art/relic-'+id+'.png');for(const id of partIds)this.load.image('part-'+id,import.meta.env.BASE_URL+'art/part-'+id+'.png');}
   effects:Effect[]=[]; planted:{x:number;y:number;at:number}[]=[];
   keys!:Record<string,Phaser.Input.Keyboard.Key>;
   art!:Phaser.GameObjects.Graphics;
@@ -28,7 +31,7 @@ class Museum extends Phaser.Scene {
   rooms:Room[]=[]; room!:Room; enemies:Actor[]=[]; shots:Shot[]=[]; bullets:Bullet[]=[]; particles:Particle[]=[]; moving=false; lastAim=0; moveAim=0; shotAt=-1000; hurtAt=-1000; actorVisual=new WeakMap<Actor,{moving:boolean;angle:number;attackAt:number;hurtAt:number}>(); recoilUntil=0; notice!:Phaser.GameObjects.Text; noticeUntil=0;
   items=new Set<Item>(); attack=compileAttack([]); x=480;y=330;hp=6;nextShot=0;hurtUntil=0; ended=false; seed=0; keyCount=0; coins=0; bombs=3; blastUntil=0; blastX=0; blastY=0;
   create(){
-    this.rooms=[];this.effects=[];this.planted=[];this.actorVisual=new WeakMap();this.shotAt=-1000;this.hurtAt=-1000;this.moveAim=0;this.lastAim=0;this.particles=[];this.noticeUntil=0;this.recoilUntil=0;this.keyCount=0;this.coins=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
+    this.rooms=[];this.enemySprites=new Map();this.dying=[];this.effects=[];this.planted=[];this.actorVisual=new WeakMap();this.shotAt=-1000;this.hurtAt=-1000;this.moveAim=0;this.lastAim=0;this.particles=[];this.noticeUntil=0;this.recoilUntil=0;this.keyCount=0;this.coins=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
     this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E,F') as Record<string,Phaser.Input.Keyboard.Key>;
     this.mutationSprites=new Map();this.art=this.add.graphics();this.specimen=this.add.sprite(480,330,'specimen',0).setDepth(.5).setVisible(false);this.hud=this.add.text(24,18,'',{fontFamily:'monospace',fontSize:'18px',color:'#e6d8b7'});
     this.banner=this.add.text(W/2,H/2,'',{fontFamily:'monospace',fontSize:'27px',color:'#fff1d0',align:'center',backgroundColor:'#241c2d'}).setOrigin(.5).setDepth(2);
@@ -37,7 +40,7 @@ class Museum extends Phaser.Scene {
     this.rooms=generateDungeon(this.seed,itemOrder);
     this.enter(this.rooms[0],480,330);
   }
-  enter(room:Room,x:number,y:number){this.room=room;this.atmosphere=makeAtmosphere(this.seed+room.x*31+room.y*97,room.kind);room.visited=true;this.particles=[];this.effects=[];this.planted=[];this.blastUntil=0;this.cameras.main.fadeIn(140,24,18,28);this.x=x;this.y=y;this.shots=[];this.bullets=[];this.enemies=[];
+  enter(room:Room,x:number,y:number){for(const image of this.enemySprites.values())image.destroy();this.enemySprites.clear();this.dying=[];this.room=room;this.atmosphere=makeAtmosphere(this.seed+room.x*31+room.y*97,room.kind);room.visited=true;this.particles=[];this.effects=[];this.planted=[];this.blastUntil=0;this.cameras.main.fadeIn(140,24,18,28);this.x=x;this.y=y;this.shots=[];this.bullets=[];this.enemies=[];
     if(!room.cleared){const rng=new Phaser.Math.RandomDataGenerator([this.seed+':'+room.x+':'+room.y]);for(let i=0;i<(room.boss?1:4);i++){let x=480,y=330;for(let j=0;j<40;j++){const px=rng.between(230,730),py=rng.between(180,480);if(!blocked(px,py,room.boss?32:16,this.walkObstacles)){x=px;y=py;break;}}this.enemies.push(spawn(room.boss?'lastFriend':rng.pick(kinds),x,y));}}
   }
   get walkObstacles(){return [...this.room.obstacles,...(this.room.environment?.pits??[])];}
@@ -67,6 +70,7 @@ class Museum extends Phaser.Scene {
     for(const fire of this.room.fires??[])if(fire.hp>0&&Math.hypot(this.x-fire.x,this.y-fire.y)<24)this.hurt(t);
     const before=this.enemies.map(e=>({e,hp:e.hp}));this.shots=stepShots(this.shots,this.enemies,dt,(shot,target,affected)=>{const a=shot.attack;this.fx('spark',target.x,target.y,t,18,a.color,180);if(a.blast)this.fx('blast',target.x,target.y,t,a.blast,0xe9a45d);if(a.gravity)this.fx('gravity',target.x,target.y,t,Math.min(80,a.gravity),0x89769f);if(a.splashRadius)for(const q of affected.slice(0,6))this.fx('chain',target.x,target.y,t,0,0x8deaff,200,q.x,q.y);});
     for(const {e,hp} of before)if(e.hp<hp){if(e.hp<=0)this.fx('death',e.x,e.y,t,e.boss?65:36,e.kind==='friend'?0xbca5d5:e.kind==='soldier'?0x859b75:0xd69a91,480);this.burst(e.x,e.y,e.hp<=0?0xd69a91:this.attack.color,e.hp<=0?18:6);const v=this.actorVisual.get(e)??{moving:false,angle:0,attackAt:-1000,hurtAt:-1000};v.hurtAt=t;this.actorVisual.set(e,v);}
+    for(const e of this.enemies)if(e.hp<=0)this.dying.push({actor:e,at:t});
     this.enemies=this.enemies.filter(e=>e.hp>0);
     for(const e of this.enemies){const ox=e.x,oy=e.y,count=this.bullets.length;stepActor(e,this.x,this.y,dt,this.walkObstacles,this.bullets);const v=this.actorVisual.get(e)??{moving:false,angle:0,attackAt:-1000,hurtAt:-1000};v.moving=Math.hypot(e.x-ox,e.y-oy)>.01;v.angle=Math.atan2(this.y-e.y,this.x-e.x);if(this.bullets.length>count)v.attackAt=t;this.actorVisual.set(e,v);if(Math.hypot(this.x-e.x,this.y-e.y)<(e.boss?43:27)&&t>this.hurtUntil){this.hurt(t);}}
     const hostile=stepBullets(this.bullets,dt,this.room.obstacles,this.x,this.y);this.bullets=hostile.bullets;if(hostile.hit&&t>this.hurtUntil){this.hurt(t);}
@@ -78,6 +82,7 @@ class Museum extends Phaser.Scene {
     if(this.hp<=0){this.ended=true;this.banner.setText('SPECIMEN LOST\nPress R to restart');}
     else if(this.room.boss&&this.room.cleared){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
   }
+  drawEnemy(e:Actor,pose:Pose|'death',elapsed:number,direction:'front'|'back'|'side',flip:boolean,alpha:number){const key='enemy-'+e.kind;if(!this.textures.exists(key)){if(pose!=='death')sprite(this.art,e.kind,e.x,e.y,e.boss?6:3,elapsed,alpha,flip,pose,direction);return;}let image=this.enemySprites.get(e);if(!image){image=this.add.sprite(e.x,e.y,key);this.enemySprites.set(e,image);}const d=direction==='front'?0:direction==='back'?1:2,p=['idle','walk','windup','attack','hurt','death'].indexOf(pose),frame=pose==='death'?Math.min(5,Math.floor(elapsed/75)):poseFrame(pose,elapsed);const size=e.boss?76:e.kind==='friend'?38:34;image.setPosition(Math.round(e.x),Math.round(e.y)).setFrame((d*6+p)*6+frame).setDisplaySize(size,size).setFlipX(flip).setAlpha(alpha).setDepth(.2).setVisible(true);}
   draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);worldFloor(g,this.seed+this.room.x*31+this.room.y*97,this.room.kind);floorDetails(g,this.atmosphere);ambientArt(g,this.atmosphere,t);
     const env=this.room.environment;
     if(env){pitClusterArt(g,env.pits);for(const b of env.bridges)bridgeArt(g,b.x,b.y,b.w,b.h);for(const d of env.decor)decorArt(g,d);}
@@ -90,7 +95,8 @@ class Museum extends Phaser.Scene {
     if(this.room.cleared&&this.room.key){g.fillStyle(0x29202c);g.fillRect(470,271,17,17);g.fillRect(480,277,21,8);g.fillStyle(0xd7aa65);g.fillRect(472,273,13,13);g.fillRect(482,279,17,4);g.fillRect(495,283,4,4);g.fillStyle(0x29202c);g.fillRect(476,277,5,5);}
     if(t<this.blastUntil){g.fillStyle(0xe9a45d,.3);g.fillCircle(this.blastX,this.blastY,110);}
     if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)&&this.room.reward){g.fillStyle(this.room.kind==='shop'?0x54a691:0xe8c477);g.fillRect(464,342,32,6);itemSprite(g,this.room.reward,480,330+Math.round(Math.sin(t/180)*3));}
-    for(const e of this.enemies){pixelShadow(g,e.x,e.y+(e.boss?25:13),e.boss?68:34,12);if((e.kind==='soldier'||e.boss)&&e.cooldown<.35){g.lineStyle(2,0xe8ad75,.75);g.strokeCircle(e.x,e.y,e.boss?40:23);}if(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8){g.lineStyle(2,0xe8ad75,.8);g.strokeCircle(e.x,e.y,24);}const v=this.actorVisual.get(e);const face=facing(v?.angle??0);const windup=((e.kind==='soldier'||e.boss)&&e.cooldown<.35)||(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8);const attack=t-(v?.attackAt??-1000)<180||(e.kind==='jack'&&e.age%3>=1.8&&e.age%3<2.05);const hurt=t-(v?.hurtAt??-1000)<195;const pose:Pose=hurt?'hurt':attack?'attack':windup?'windup':v?.moving?'walk':'idle';const elapsed=pose==='hurt'?t-(v?.hurtAt??t):pose==='attack'?(e.kind==='jack'?(e.age%3-1.8)*1000:t-(v?.attackAt??t)):pose==='windup'?Math.max(0,350-e.cooldown*1000):t;sprite(g,e.kind,e.x,e.y,e.boss?6:3,elapsed,e.kind==='friend'&&e.age%2.8<1.1?.35:1,face.flip,pose,face.direction);if(e.boss){g.fillStyle(0x241c2d);g.fillRect(330,86,300,8);g.fillStyle(0xb94e76);g.fillRect(330,86,300*Math.max(0,e.hp/e.maxHp),8);}}
+    for(const e of this.enemies){pixelShadow(g,e.x,e.y+(e.boss?25:13),e.boss?68:34,12);if((e.kind==='soldier'||e.boss)&&e.cooldown<.35){g.lineStyle(2,0xe8ad75,.75);g.strokeCircle(e.x,e.y,e.boss?40:23);}if(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8){g.lineStyle(2,0xe8ad75,.8);g.strokeCircle(e.x,e.y,24);}const v=this.actorVisual.get(e);const face=facing(v?.angle??0);const windup=((e.kind==='soldier'||e.boss)&&e.cooldown<.35)||(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8);const attack=t-(v?.attackAt??-1000)<180||(e.kind==='jack'&&e.age%3>=1.8&&e.age%3<2.05);const hurt=t-(v?.hurtAt??-1000)<195;const pose:Pose=hurt?'hurt':attack?'attack':windup?'windup':v?.moving?'walk':'idle';const elapsed=pose==='hurt'?t-(v?.hurtAt??t):pose==='attack'?(e.kind==='jack'?(e.age%3-1.8)*1000:t-(v?.attackAt??t)):pose==='windup'?Math.max(0,350-e.cooldown*1000):t;this.drawEnemy(e,pose,elapsed,face.direction,face.flip,e.kind==='friend'&&e.age%2.8<1.1?.35:1);if(e.boss){g.fillStyle(0x241c2d);g.fillRect(330,86,300,8);g.fillStyle(0xb94e76);g.fillRect(330,86,300*Math.max(0,e.hp/e.maxHp),8);}}
+    for(const d of this.dying){const age=t-d.at;if(age>=450){this.enemySprites.get(d.actor)?.destroy();this.enemySprites.delete(d.actor);}else{const face=facing(this.actorVisual.get(d.actor)?.angle??0);this.drawEnemy(d.actor,'death',age,face.direction,face.flip,1-age/500);}}this.dying=this.dying.filter(d=>t-d.at<450);
     for(const b of this.bullets)hostileArt(g,b.x,b.y);
     for(const s of this.shots)shotArt(g,s,t);
     for(const b of this.planted)bombArt(g,b.x,b.y,b.at-t);
