@@ -49,3 +49,13 @@ export function pushBlock(room:Room,x:number,y:number,dx:number,dy:number,dt:num
  return true;
 }
 export function trapState(time:number,phase:number):'idle'|'warning'|'active'{const p=((time/1000+phase)%3+3)%3;return p<1.8?'idle':p<2.4?'warning':'active';}
+
+export function enemySpawnPoints(room:Room,seed:number,playerX:number,playerY:number,count:number){
+ const rng=random(seed),obs=[...room.obstacles,...(room.environment?.pits??[])],radius=room.boss?32:16;
+ const candidates:{x:number;y:number}[]=[];
+ for(let y=150;y<=510;y+=30)for(let x=150;x<=810;x+=30)if(!blocked(x,y,radius,obs)&&Math.hypot(x-playerX,y-playerY)>100&&!(room.fires??[]).some(f=>f.hp>0&&Math.hypot(x-f.x,y-f.y)<40))candidates.push({x,y});
+ for(let i=candidates.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
+ const points:{x:number;y:number}[]=[];
+ for(const p of candidates){if(points.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>64))points.push(p);if(points.length===count)break;}
+ return points;
+}
