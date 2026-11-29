@@ -27,8 +27,12 @@ const state=async()=>JSON.parse(JSON.parse(await raw()).payload);
 async function until(fn,label,timeout=20000){const start=Date.now();while(Date.now()-start<timeout){if(errors.length)throw Error(errors.join('\n'));if(await fn())return;await page.waitForTimeout(100);}throw Error('Timeout: '+label);}
 async function click(x,y){const box=await page.locator('canvas').boundingBox();assert.ok(box);await page.mouse.click(box.x+x/960*box.width,box.y+y/640*box.height);}
 async function title(){await page.goto(url);await page.locator('canvas').waitFor({state:'visible'});await page.waitForTimeout(750);}
-async function continueRun(){await click(480,286);await page.waitForTimeout(600);}
-async function fixture(s){const payload=JSON.stringify(s);let h=2166136261;for(let i=0;i<payload.length;i++)h=Math.imul(h^payload.charCodeAt(i),16777619);await page.evaluate(({key,value})=>localStorage.setItem(key,value),{key:saveKey,value:JSON.stringify({version:1,payload,checksum:(h>>>0).toString(16)})});}
+async function continueRun(){await click(480,286);await page.waitForTimeout(1500);}
+async function fixture(s){
+ // Leave the paused scene through its real save-and-return action before injecting a fixture.
+ // Otherwise pagehide would overwrite our fixture with the previous live expedition.
+ await click(480,343);await page.waitForTimeout(500);
+ const payload=JSON.stringify(s);let h=2166136261;for(let i=0;i<payload.length;i++)h=Math.imul(h^payload.charCodeAt(i),16777619);await page.evaluate(({key,value})=>localStorage.setItem(key,value),{key:saveKey,value:JSON.stringify({version:1,payload,checksum:(h>>>0).toString(16)})});}
 async function checkpoint(){await page.keyboard.press('Escape');await page.waitForTimeout(300);return state();}
 async function bossCheckpoint(s){const next=structuredClone(s);next.roomIndex=next.rooms.findIndex(r=>r.boss);next.rooms[next.roomIndex].cleared=true;next.rooms[next.roomIndex].visited=true;next.enemies=[];next.shots=[];next.bullets=[];next.echoes=[];next.planted=[];next.x=480;next.y=330;next.knockX=0;next.knockY=0;return next;}
 try{
