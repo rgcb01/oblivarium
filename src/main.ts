@@ -19,10 +19,13 @@ type Particle={x:number;y:number;vx:number;vy:number;life:number;color:number};
 class Museum extends Phaser.Scene {
   atmosphere!:Atmosphere;
   specimen!:Phaser.GameObjects.Sprite;
+  pickup!:Phaser.GameObjects.Image;
+  inventoryIcons:Phaser.GameObjects.Image[]=[];
+  pickupLabel!:Phaser.GameObjects.Text;
   enemySprites=new Map<Actor,Phaser.GameObjects.Sprite>();
   dying:{actor:Actor;at:number}[]=[];
   mutationSprites=new Map<string,Phaser.GameObjects.Image>();
-  preload(){for(const [id,size] of Object.entries(enemySizes))this.load.spritesheet('enemy-'+id,import.meta.env.BASE_URL+'art/enemy-'+id+'.png',{frameWidth:size,frameHeight:size});this.load.spritesheet('specimen',import.meta.env.BASE_URL+'art/specimen.png',{frameWidth:32,frameHeight:32});for(const id of itemOrder)this.load.image('relic-'+id,import.meta.env.BASE_URL+'art/relic-'+id+'.png');for(const id of partIds)this.load.image('part-'+id,import.meta.env.BASE_URL+'art/part-'+id+'.png');}
+  preload(){for(const [id,size] of Object.entries(enemySizes))this.load.spritesheet('enemy-'+id,import.meta.env.BASE_URL+'art/enemy-'+id+'.png',{frameWidth:size,frameHeight:size});this.load.spritesheet('specimen',import.meta.env.BASE_URL+'art/specimen.png',{frameWidth:32,frameHeight:32});for(const id of itemOrder){this.load.image('relic-'+id,import.meta.env.BASE_URL+'art/relic-'+id+'.png');this.load.image('item-'+id,import.meta.env.BASE_URL+'art/item-'+id+'.png');}for(const id of partIds)this.load.image('part-'+id,import.meta.env.BASE_URL+'art/part-'+id+'.png');}
   effects:Effect[]=[]; planted:{x:number;y:number;at:number}[]=[];
   keys!:Record<string,Phaser.Input.Keyboard.Key>;
   art!:Phaser.GameObjects.Graphics;
@@ -33,7 +36,7 @@ class Museum extends Phaser.Scene {
   create(){
     this.rooms=[];this.enemySprites=new Map();this.dying=[];this.effects=[];this.planted=[];this.actorVisual=new WeakMap();this.shotAt=-1000;this.hurtAt=-1000;this.moveAim=0;this.lastAim=0;this.particles=[];this.noticeUntil=0;this.recoilUntil=0;this.keyCount=0;this.coins=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
     this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E,F') as Record<string,Phaser.Input.Keyboard.Key>;
-    this.mutationSprites=new Map();this.art=this.add.graphics();this.specimen=this.add.sprite(480,330,'specimen',0).setDepth(.5).setVisible(false);this.hud=this.add.text(24,18,'',{fontFamily:'monospace',fontSize:'18px',color:'#e6d8b7'});
+    this.mutationSprites=new Map();this.inventoryIcons=[];this.art=this.add.graphics();this.pickup=this.add.image(480,330,'item-'+itemOrder[0]).setDepth(.1).setVisible(false);this.pickupLabel=this.add.text(480,372,'',{fontFamily:'monospace',fontSize:'12px',color:'#e6d8b7',backgroundColor:'#29202c',padding:{x:5,y:3}}).setOrigin(.5).setDepth(.15).setVisible(false);this.specimen=this.add.sprite(480,330,'specimen',0).setDepth(.5).setVisible(false);this.hud=this.add.text(24,18,'',{fontFamily:'monospace',fontSize:'18px',color:'#e6d8b7'});
     this.banner=this.add.text(W/2,H/2,'',{fontFamily:'monospace',fontSize:'27px',color:'#fff1d0',align:'center',backgroundColor:'#241c2d'}).setOrigin(.5).setDepth(2);
     this.notice=this.add.text(480,555,'',{fontFamily:'monospace',fontSize:'18px',color:'#f0d7a0',backgroundColor:'#241c2d',padding:{x:8,y:4}}).setOrigin(.5).setDepth(1);
     this.seed=Number(new URLSearchParams(location.search).get('seed') ?? Date.now())>>>0;
@@ -94,7 +97,18 @@ class Museum extends Phaser.Scene {
     for(const o of this.room.obstacles)if(!o.destroyed){if(env?.rocks.includes(o))rockArt(g,o.x,o.y,o.w,o.h,o.breakable);else crateArt(g,o.x,o.y,o.w,o.h,o.breakable,!!o.movable);}
     if(this.room.cleared&&this.room.key){g.fillStyle(0x29202c);g.fillRect(470,271,17,17);g.fillRect(480,277,21,8);g.fillStyle(0xd7aa65);g.fillRect(472,273,13,13);g.fillRect(482,279,17,4);g.fillRect(495,283,4,4);g.fillStyle(0x29202c);g.fillRect(476,277,5,5);}
     if(t<this.blastUntil){g.fillStyle(0xe9a45d,.3);g.fillCircle(this.blastX,this.blastY,110);}
-    if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)&&this.room.reward){g.fillStyle(this.room.kind==='shop'?0x54a691:0xe8c477);g.fillRect(464,342,32,6);itemSprite(g,this.room.reward,480,330+Math.round(Math.sin(t/180)*3));}
+    this.pickup.setVisible(false);this.pickupLabel.setVisible(false);
+    if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)&&this.room.reward){
+      const id=this.room.reward,shop=this.room.kind==='shop',c=shop?0x54a691:this.room.kind==='treasure'?0xd7aa65:0x947579;
+      pixelShadow(g,480,352,54,12);
+      g.fillStyle(0x29202c);g.fillRect(458,338,44,17);g.fillRect(462,332,36,8);
+      g.fillStyle(0x513845);g.fillRect(460,340,40,12);g.fillStyle(c);g.fillRect(460,340,40,3);g.fillRect(474,345,12,4);
+      g.fillStyle(0x817685);g.fillRect(466,333,28,5);g.fillStyle(0xd0b39c);g.fillRect(468,334,24,2);
+      const y=318+Math.round(Math.sin(t/180)*3);
+      for(let i=0;i<4;i++){const a=t/900+i*Math.PI/2;g.fillStyle(c,.4+.3*Math.sin(t/220+i));g.fillRect(Math.round(478+Math.cos(a)*22),Math.round(320+Math.sin(a)*14),3,3);}
+      if(this.textures.exists('item-'+id))this.pickup.setTexture('item-'+id).setPosition(480,y).setDisplaySize(40,40).setVisible(true);else itemSprite(g,id,480,y);
+      if(shop||Math.hypot(this.x-480,this.y-330)<100)this.pickupLabel.setText(catalog[id].name+(shop?'  |  4 coins [F]':'')).setVisible(true);
+    }
     for(const e of this.enemies){pixelShadow(g,e.x,e.y+(e.boss?25:13),e.boss?68:34,12);if((e.kind==='soldier'||e.boss)&&e.cooldown<.35){g.lineStyle(2,0xe8ad75,.75);g.strokeCircle(e.x,e.y,e.boss?40:23);}if(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8){g.lineStyle(2,0xe8ad75,.8);g.strokeCircle(e.x,e.y,24);}const v=this.actorVisual.get(e);const face=facing(v?.angle??0);const windup=((e.kind==='soldier'||e.boss)&&e.cooldown<.35)||(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8);const attack=t-(v?.attackAt??-1000)<180||(e.kind==='jack'&&e.age%3>=1.8&&e.age%3<2.05);const hurt=t-(v?.hurtAt??-1000)<195;const pose:Pose=hurt?'hurt':attack?'attack':windup?'windup':v?.moving?'walk':'idle';const elapsed=pose==='hurt'?t-(v?.hurtAt??t):pose==='attack'?(e.kind==='jack'?(e.age%3-1.8)*1000:t-(v?.attackAt??t)):pose==='windup'?Math.max(0,350-e.cooldown*1000):t;this.drawEnemy(e,pose,elapsed,face.direction,face.flip,e.kind==='friend'&&e.age%2.8<1.1?.35:1);if(e.boss){g.fillStyle(0x241c2d);g.fillRect(330,86,300,8);g.fillStyle(0xb94e76);g.fillRect(330,86,300*Math.max(0,e.hp/e.maxHp),8);}}
     for(const d of this.dying){const age=t-d.at;if(age>=450){this.enemySprites.get(d.actor)?.destroy();this.enemySprites.delete(d.actor);}else{const face=facing(this.actorVisual.get(d.actor)?.angle??0);this.drawEnemy(d.actor,'death',age,face.direction,face.flip,1-age/500);}}this.dying=this.dying.filter(d=>t-d.at<450);
     for(const b of this.bullets)hostileArt(g,b.x,b.y);
@@ -122,7 +136,8 @@ class Museum extends Phaser.Scene {
     this.hud.setText('INFANTIA   |   '+this.room.kind.toUpperCase()+'     Seed '+this.seed+'\n                              K '+this.keyCount+'     $ '+this.coins+'     B '+this.bombs);
     for(let i=0;i<6;i++){const x=30+i*24,y=52;g.fillStyle(i<this.hp?0xc45c77:0x51404d);g.fillCircle(x-4,y-3,5);g.fillCircle(x+4,y-3,5);g.fillTriangle(x-9,y-1,x+9,y-1,x,y+9);}
     g.fillStyle(0x211b29);g.fillRect(0,590,W,50);
-    [...this.items].forEach((id,i)=>itemSprite(g,id,500+i*28,55));
+    for(const image of this.inventoryIcons)image.setVisible(false);
+    [...this.items].forEach((id,i)=>{const x=500+(i%15)*28,y=42+Math.floor(i/15)*24;if(!this.textures.exists('item-'+id)){itemSprite(g,id,x,y);return;}let image=this.inventoryIcons[i];if(!image){image=this.add.image(x,y,'item-'+id).setDepth(.9);this.inventoryIcons[i]=image;}image.setTexture('item-'+id).setPosition(x,y).setDisplaySize(24,24).setVisible(true);});
     if(!this.children.getByName('controls'))this.add.text(24,603,'WASD Move   Arrows / Mouse Attack   E Bomb   F Buy (4 coins)   R Restart',{fontFamily:'monospace',fontSize:'15px',color:'#b9a7a1'}).setName('controls');
   }
 }
