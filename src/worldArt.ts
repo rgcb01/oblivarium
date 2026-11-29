@@ -7,10 +7,11 @@ const ink=0x29202c,shadow=0x302633,wood=0x987050,light=0xd0b39c;
 const hash=(x:number,y:number,seed:number)=>((Math.imul(x+seed,73856093)^Math.imul(y,19349663))>>>0);
 function pixel(g:G,x:number,y:number,w:number,h:number,c:number){g.fillStyle(c);g.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));}
 function stamp(g:G,x:number,y:number,rows:readonly string[],p:number,colors:Record<string,number>){rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')pixel(g,x+i*p,y+j*p,p,p,colors[c]??ink);}));}
+const roomPalettes:Partial<Record<Room['kind'],number[]>>={start:[0x4c3b45,0x503e48,0x493843,0x54414a],treasure:[0x51433d,0x594a40,0x55463d,0x4d4039],secret:[0x35313f,0x393442,0x3c3746,0x342e3b],puzzle:[0x393b4b,0x3e4050,0x424253,0x373847],boss:[0x42303c,0x47313d,0x493440,0x45313b],shop:[0x3b393b,0x403d3d,0x44403f,0x3e3a3c]};
 const stones=[0x40313e,0x443440,0x483642,0x42323f];
 export function worldFloor(g:G,seed:number,kind:Room['kind']){
  pixel(g,40,80,880,500,shadow);
- const colors=kind==='boss'?[0x42303c,0x47313d,0x493440,0x45313b]:kind==='shop'?[0x3b393b,0x403d3d,0x44403f,0x3e3a3c]:stones;
+ const colors=roomPalettes[kind]??stones;
  // The floor uses exactly the same origin, pitch and extents as room content.
  for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){
  const center=cell(col,row),x=center.x-TILE/2,y=center.y-TILE/2,n=hash(col,row,seed);
@@ -70,6 +71,10 @@ export function doorArt(g:G,x:number,y:number,w:number,h:number,neighbor:Room,cl
   for(const dy of [3,H-9])pixel(g,l+8,t+dy,W-16,6,c);
   if(!open)for(let i=13;i<H-10;i+=12){pixel(g,l+10,t+i,W-20,3,0x29202c);pixel(g,l+10,t+i+3,W-20,2,c);}
  }
+ if(neighbor.kind!=='combat'&&neighbor.kind!=='start'){
+ const ex=horizontal?l+W/2-5:l+W/2-5,ey=horizontal?t+3:t+H/2-5;
+ pixel(g,ex-2,ey-2,14,14,ink);stamp(g,ex,ey,emblems[neighbor.kind],2,{'1':c});
+ }
  if(neighbor.locked){pixel(g,l+W/2-5,t+H/2-5,10,12,ink);pixel(g,l+W/2-3,t+H/2-3,6,8,light);}
 }
 export function pitArt(g:G,x:number,y:number,w:number,h:number){const l=x-w/2,t=y-h/2;pixel(g,l,t,w,h,ink);pixel(g,l+3,t+3,w-6,h-6,0x15111d);pixel(g,l+3,t+3,w-6,8,0x594352);pixel(g,l+5,t+11,w-10,4,0x38283b);for(let i=6;i<w-8;i+=16){pixel(g,l+i,t+3,8,3,0x81626b);pixel(g,l+i,t+h-6,10,3,0x493645);}for(let j=16;j<h-8;j+=16){pixel(g,l+3,t+j,3,8,0x493645);pixel(g,l+w-6,t+j,3,8,0x493645);}}
@@ -102,3 +107,34 @@ export function fireArt(g:G,x:number,y:number,hp:number,t:number){
  const h=Math.floor(t/90+x)%7;pixel(g,x+4-h,y-30-h*2,2,2,0xd7aa65);
 }
 export function pixelShadow(g:G,x:number,y:number,w:number,h:number){g.fillStyle(0x120e18,.45);g.fillRect(Math.round(x-w*.4),Math.round(y-h/2),Math.round(w*.8),h);g.fillRect(Math.round(x-w/2),Math.round(y-h*.25),w,Math.round(h*.5));}
+
+const emblems:Record<Room['kind'],string[]>={
+ start:['..1..','.111.','11111','11.11','11.11'],
+ combat:['1...1','.1.1.','..1..','.1.1.','1...1'],
+ treasure:['1.1.1','11111','.111.','.111.','11111'],
+ shop:['.111.','1.1.1','11111','1.1.1','.111.'],
+ boss:['.111.','11111','1.1.1','11111','.1.1.'],
+ secret:['.111.','1...1','...1.','..1..','..1..'],
+ puzzle:['111..','1.111','111.1','..111','..111']
+};
+const accents:Record<Room['kind'],number>={start:0xb08a64,combat:0x947579,treasure:0xd7aa65,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf};
+export function roomIdentityArt(g:G,kind:Room['kind'],seed:number,t:number){
+ const c=accents[kind];
+ // Wall displays sit outside the walkable area, away from the central doors.
+ for(const x of [280,680]){
+  if(kind==='combat'&&hash(x,0,seed)%3===0){pixel(g,x-12,86,24,18,ink);pixel(g,x-10,88,20,14,0x443440);pixel(g,x-8,90,8,2,0x69505d);continue;}
+  pixel(g,x-17,78,34,32,ink);pixel(g,x-14,81,28,26,c);pixel(g,x-11,84,22,20,0x392a36);
+  stamp(g,x-7,86,emblems[kind],3,{'1':c});
+  pixel(g,x-14,81,28,2,light);
+ }
+ if(kind==='boss'||kind==='treasure'||kind==='shop'){
+  for(const x of [230,730]){
+   pixel(g,x-12,84,24,22,ink);pixel(g,x-9,86,18,18,c);pixel(g,x-7,88,14,12,0x513845);
+   pixel(g,x-2,90,4,8,c);
+   g.fillStyle(c,.045);g.fillRect(x-52,118,104,55);g.fillStyle(c,.035);g.fillRect(x-32,118,64,35);
+   pixel(g,x-2,104,4,2+Math.floor(t/180+x)%3,c);
+  }
+ }
+ if(kind==='secret'){for(let i=0;i<12;i++){const x=100+i*65,y=88+hash(i,3,seed)%12;pixel(g,x,y,2,8,0x302633);pixel(g,x+2,y+6,6,2,0x302633);}}
+ if(kind==='puzzle'){for(const x of [110,850]){pixel(g,x-12,86,24,18,ink);pixel(g,x-9,89,18,12,0x514b59);pixel(g,x-3,92,6,6,c);}}
+}
