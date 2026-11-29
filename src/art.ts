@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type {Kind} from './enemies';
 import type {Item} from './items';
 import {motion,type Pose,type Direction} from './animation';
+import {visualLayers} from './mutations';
 type G=Phaser.GameObjects.Graphics;
 const palette:Record<string,number>={'1':0x29202c,'2':0x947579,'3':0xd0b39c,'4':0xf1dfc3,'5':0x513845,'6':0x859b75,'7':0x68704c,'8':0xbca5d5,'9':0xa35065,'a':0xd7aa65,'b':0x83cde0};
 const characters:Record<Kind|'player',{head:string;light:string;shade:string;body:string;accent:string;ears:boolean}>={
@@ -12,9 +13,14 @@ const characters:Record<Kind|'player',{head:string;light:string;shade:string;bod
  friend:{head:'8',light:'4',shade:'8',body:'8',accent:'b',ears:false},
  lastFriend:{head:'3',light:'4',shade:'2',body:'2',accent:'9',ears:true}
 };
-export function sprite(g:G,kind:Kind|'player',x:number,y:number,scale:number,t:number,alpha=1,flip=false,pose:Pose='idle',direction:Direction='front'){
+export function sprite(g:G,kind:Kind|'player',x:number,y:number,scale:number,t:number,alpha=1,flip=false,pose:Pose='idle',direction:Direction='front',items:Iterable<Item>=[]){
  const c=characters[kind],m=motion(pose,t),p=scale*.625,ox=Math.round(x-8*p),oy=Math.round(y-8*p);
- const rect=(i:number,j:number,w:number,h:number,col:string)=>{g.fillStyle(palette[col],alpha);g.fillRect(Math.round(ox+(flip?16-i-w:i)*p),Math.round(oy+j*p),Math.ceil(w*p),Math.ceil(h*p));};
+ const unit=p/2;
+ const px=(i:number,j:number,w:number,h:number,col:string)=>{g.fillStyle(palette[col],alpha);const left=ox+(flip?32-i-w:i)*unit,top=oy+j*unit;g.fillRect(Math.round(left),Math.round(top),Math.max(1,Math.round(left+w*unit)-Math.round(left)),Math.max(1,Math.round(top+h*unit)-Math.round(top)));};
+ const rect=(i:number,j:number,w:number,h:number,col:string)=>px(Math.round(i*2),Math.round(j*2),Math.round(w*2),Math.round(h*2),col);
+ const layers=kind==='player'?visualLayers(items):[];
+ const paint=(behind:boolean)=>{for(const m of layers){if((m.layer==='back'||m.layer==='aura')!==behind)continue;if(direction==='back'&&m.layer==='face')continue;const dy=m.layer==='aura'?0:Math.round(motion(pose,t).bob*2);m.pixels.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')px(m.x+i,m.y+j+dy,1,1,c);}));}};
+ paint(true);
  const b=m.bob, stride=m.stride;
  // Separate articulated feet and arms, then torso, head and face.
  if(kind!=='friend'){
@@ -40,11 +46,22 @@ export function sprite(g:G,kind:Kind|'player',x:number,y:number,scale:number,t:n
  }else{rect(6,3+b,4,3,c.shade);rect(7,3+b,1,3,c.accent);}
  if(pose==='windup'){rect(6,8+b,4,1,'a');}
  if(pose==='hurt'){rect(4,3+b,8,1,'9');}
+ // Half-cell highlights add native 32-grid details without enlarging the collision footprint.
+ px(10,5+b*2,7,1,c.light);px(8,7+b*2,1,3,c.light);px(23,12+b*2,1,3,c.shade);px(10,19+b*2,1,3,c.light);px(13,25+b*2,4,1,c.shade);
+ paint(false);
 }
 const icons:Record<Item,string[]> = {
  prism:['..8..','.8b8.','8b4b8','.888.','..8..'],battery:['.111.','1bb11','1b4b1','1bbb1','.111.'],mushroom:['.666.','66466','66666','..3..','.333.'],spring:['.bbb.','...b.','.bbb.','.b...','.bbb.'],metronome:['..a..','.aaa.','.a4a.','a44aa','11111'],needle:['....b','...b.','..b..','.b...','a....'],mirror:['.aaa.','ab4ba','ab4ba','abbba','.aaa.'],fang:['.444.','4444.','.444.','..44.','..4..'],eye:['.333.','34443','34b43','34443','.333.'],firecracker:['...a.','..a..','.999.','.949.','.999.'],kaleidoscope:['.888.','.8b8.','.8a8.','.8b8.','.888.'],bell:['..a..','.aaa.','.aaa.','aaaaa','..a..'],apple:['..6..','.696.','99999','99999','.999.'],ribbon:['9...9','99.99','.999.','9...9','9...9'],clock:['.aaa.','a444a','a414a','a441a','.aaa.'],marble:['.bbb.','b44bb','b4b8b','bb88b','.bbb.'],scissors:['b...b','.b.b.','..b..','.9.9.','.9.9.'],compass:['.aaa.','a444a','a9b4a','a4b4a','.aaa.'],dice:['.333.','34443','34143','34443','.333.'],candle:['..a..','..9..','..4..','..4..','.aaa.'],tooth:['.444.','44444','44444','.4.4.','.4.4.'],magnet:['9...9','9...9','9...9','b999b','.999.'],spool:['aaaaa','.999.','.999.','.999.','aaaaa'],feather:['...44','..443','.443.','443..','3....'],radio:['..b..','.111.','1aab1','1bbb1','11111'],shell:['..33.','.343.','34343','33433','.333.'],mask:['.444.','41414','44444','.414.','..4..'],hourglass:['aaaaa','.4a4.','..a..','.a4a.','aaaaa'],rose:['.999.','99999','.999.','..6..','.66..'],star:['..a..','a.a.a','.aaa.','aaaaa','.a.a.']
 };
-export function itemSprite(g:G,id:Item,x:number,y:number){icons[id].forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.'){g.fillStyle(palette[c]);g.fillRect(x-10+i*4,y-10+j*4,4,4);}}));}
+export function itemSprite(g:G,id:Item,x:number,y:number){
+ const rows=icons[id];if(!rows)return;
+ // A 16-unit icon canvas with a beveled, outlined silhouette and one-pixel highlights.
+ const u=1.5,ox=x-12,oy=y-12;
+ const at=(i:number,j:number)=>rows[j]?.[i]??'.';
+ const draw=(i:number,j:number,w:number,h:number,color:number)=>{g.fillStyle(color);g.fillRect(Math.round(ox+i*u),Math.round(oy+j*u),Math.max(1,Math.round((i+w)*u)-Math.round(i*u)),Math.max(1,Math.round((j+h)*u)-Math.round(j*u)));};
+ rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='.')return;const a=1+i*3,b=1+j*3;draw(a-1,b-1,5,5,0x29202c);}));
+ rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='.')return;const a=1+i*3,b=1+j*3;draw(a,b,3,3,palette[c]);if(at(i,j-1)==='.')draw(a,b,2,1,0xf1dfc3);if(at(i+1,j)==='.')draw(a+2,b+1,1,2,0x513845);}));
+}
 export function floor(g:G,seed:number){
  g.fillStyle(0x302633);g.fillRect(40,80,880,500);
  for(let y=80;y<580;y+=20)for(let x=40;x<920;x+=40){const hash=Math.abs(Math.imul(x+seed,73856093)^Math.imul(y,19349663));g.fillStyle([0x3b303a,0x40333c,0x392e38][hash%3]);g.fillRect(x+(y%40?0:2),y,38,18);g.fillStyle(0x55434a,.35);g.fillRect(x+4,y+2,28,2);}
