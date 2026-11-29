@@ -7,7 +7,7 @@ describe('Infantia enemies',()=>{
  it('friend releases two staggered radial waves',()=>{const e=spawn('friend',200,200),b:Bullet[]=[];e.cooldown=0;stepActor(e,400,200,.1,[],b);expect(b).toHaveLength(0);stepActor(e,400,200,.65,[],b);expect(b).toHaveLength(8);stepActor(e,400,200,.33,[],b);expect(b).toHaveLength(16);expect(enemyContact(e)).toBe(false);});
  it('doll lunges only after a warning and stops to recover',()=>{const e=spawn('doll',200,200);e.cooldown=0;stepActor(e,300,200,.1,[],[]);expect(e.state).toBe('windup');stepActor(e,300,200,.5,[],[]);expect(enemyContact(e)).toBe(true);stepActor(e,300,200,.4,[],[]);expect(e.state).toBe('recover');});
  it('uses three boss health phases',()=>{expect([bossPhase(48,48),bossPhase(32,48),bossPhase(16,48)]).toEqual([1,2,3]);});
- it('changes boss bullet patterns by phase',()=>{for(const [hp,count] of [[48,5],[30,14],[10,23]]){const e=spawn('lastFriend',200,200),b:Bullet[]=[];e.hp=hp;e.cooldown=0;stepActor(e,400,200,.1,[],b);expect(b).toHaveLength(count);}});
+ it('telegraphs each boss phase before emitting and resets old patterns',()=>{for(const [hp,phase,count] of [[48,1,5],[30,2,5],[10,3,10]]){const e=spawn('lastFriend',200,200),b:Bullet[]=[];e.hp=hp;e.phase=phase;e.cooldown=0;stepActor(e,400,200,.1,[],b);expect(e.state).toBe('windup');expect(b).toHaveLength(0);stepActor(e,400,200,1,[],b);expect(e.state).toBe('attack');expect(b).toHaveLength(count);}});
  it('consumes hostile bullets on contact',()=>{const result=stepBullets([{x:100,y:200,vx:100,vy:0,life:1}],.1,[],110,200);expect(result.hit).toBe(true);expect(result.bullets).toHaveLength(0);});
  it('removes bullets outside the arena',()=>{expect(stepBullets([{x:919,y:200,vx:100,vy:0,life:1}],.1,[],200,200).bullets).toHaveLength(0);});
 });
