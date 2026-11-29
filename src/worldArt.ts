@@ -23,20 +23,54 @@ export function worldFloor(g:G,seed:number,kind:Room['kind']){
  if(n%3===0){pixel(g,x+14,y+16,8,2,0x55434a);pixel(g,x+20,y+18,2,6,0x55434a);}
  if(n%7===0){pixel(g,x+36,y+24,2,8,0x302633);pixel(g,x+30,y+32,8,2,0x302633);}
  }
- // Continuous perimeter walkway distinguishes the tile field from the walls.
- for(const y of [104,542]){pixel(g,62,y,836,2,0x76565d);pixel(g,62,y+3,836,2,0x29202c);}
- for(const x of [66,892])pixel(g,x,108,3,430,0x76565d);
- // Stepped wooden wainscot and carved corner blocks, entirely on the pixel grid.
- for(let x=40;x<920;x+=40){pixel(g,x,80,Math.min(40,920-x),20,ink);pixel(g,x+2,82,36,14,0x604650);pixel(g,x+4,84,32,2,0x927064);pixel(g,x+4,94,32,2,0x45313b);pixel(g,x,560,40,20,ink);pixel(g,x+2,564,36,10,0x604650);pixel(g,x+4,564,32,2,0x927064);}
- for(let y=100;y<560;y+=40)for(const x of [40,904]){pixel(g,x,y,16,Math.min(40,560-y),ink);pixel(g,x+2,y+2,12,Math.min(36,558-y),0x604650);pixel(g,x+4,y+4,2,Math.min(32,556-y),0x927064);}
- for(const x of [40,896])for(const y of [80,556]){pixel(g,x,y,24,24,ink);pixel(g,x+3,y+3,18,18,0x876653);pixel(g,x+6,y+6,12,12,0x513845);pixel(g,x+8,y+8,8,8,0xb08a64);}
+ // A deep, cutaway room shell: high back wall, tapered side walls and low front lip.
+ const wall=kind==='boss'?0x65404b:kind==='shop'?0x5e5144:0x66505a;
+ const panel=kind==='boss'?0x50303e:kind==='shop'?0x49433c:0x50404b;
+ pixel(g,20,72,920,22,ink);
+ pixel(g,26,76,908,8,0x947579);
+ pixel(g,28,84,904,25,wall);
+ for(let x=38;x<920;x+=60){
+  const w=Math.min(58,920-x);
+  pixel(g,x,87,w,17,panel);pixel(g,x+2,88,w-4,2,0x81626b);
+  pixel(g,x+2,101,w-4,2,0x392a36);
+  if(hash(x,0,seed)%4===0){pixel(g,x+22,92,2,7,0x382a36);pixel(g,x+24,98,6,2,0x382a36);}
+ }
+ pixel(g,28,108,904,6,0x987050);pixel(g,28,114,904,4,ink);
+ // The side walls recede toward the floor and leave the existing collision boundary clear.
+ for(const x of [20,910]){
+  pixel(g,x,94,30,482,ink);pixel(g,x+4,98,22,474,wall);
+  pixel(g,x+6,100,4,470,0x947579);
+  for(let y=120;y<560;y+=60){pixel(g,x+11,y,12,52,panel);pixel(g,x+12,y+1,10,2,0x81626b);pixel(g,x+12,y+48,10,2,0x392a36);}
+  pixel(g,x+(x===20?26:0),118,4,440,0x987050);
+ }
+ // Low foreground rim; do not obscure the playable floor.
+ pixel(g,20,570,920,22,ink);pixel(g,26,574,908,11,wall);pixel(g,30,574,900,3,0x987050);pixel(g,30,585,900,3,0x392a36);
+ for(const x of [20,908])for(const y of [72,568]){
+  pixel(g,x,y,32,24,ink);pixel(g,x+4,y+4,24,16,wall);pixel(g,x+6,y+5,20,3,0x947579);pixel(g,x+10,y+10,12,8,0x987050);
+ }
+ g.fillStyle(0x120e18,.24);g.fillRect(50,118,860,8);g.fillRect(50,126,860,4);
+ g.fillStyle(0x120e18,.16);g.fillRect(50,130,9,440);g.fillRect(901,130,9,440);
 }
 export function doorArt(g:G,x:number,y:number,w:number,h:number,neighbor:Room,cleared:boolean){
- if(neighbor.hidden){pixel(g,x,y,w,h,0x604650);for(let i=4;i<Math.max(w,h)-4;i+=12)pixel(g,x+(w>h?i:4),y+(w>h?4:i),w>h?6:2,w>h?2:6,0x45313b);return;}
- const c=neighbor.locked?0x718eb0:!cleared?0x9f5268:neighbor.kind==='shop'?0x79a58e:neighbor.kind==='puzzle'?0xa58abf:0xb99460;
- pixel(g,x,y,w,h,ink);pixel(g,x+2,y+2,w-4,h-4,0x513845);pixel(g,x+4,y+4,w-8,h-8,c);pixel(g,x+7,y+7,w-14,h-14,cleared&&!neighbor.locked?0x1c1722:0x604650);
- if(!cleared||neighbor.locked){for(let i=8;i<Math.max(w,h)-6;i+=10)pixel(g,x+(w>h?i:6),y+(w>h?6:i),w>h?3:w-12,w>h?h-12:3,c);}
- if(neighbor.locked){pixel(g,x+w/2-5,y+h/2-5,10,12,ink);pixel(g,x+w/2-3,y+h/2-3,6,8,light);}
+ if(neighbor.hidden)return;
+ const horizontal=w>h,top=horizontal&&y<300;
+ const c=neighbor.kind==='boss'?0xa35065:neighbor.kind==='treasure'?0xd7aa65:neighbor.kind==='shop'?0x79a58e:neighbor.kind==='puzzle'?0xa58abf:0x987050;
+ const open=cleared&&!neighbor.locked;
+ const l=horizontal?x:x-18,t=horizontal?(top?76:550):y,W=horizontal?w:40,H=horizontal?44:h;
+ pixel(g,l-4,t-4,W+8,H+8,ink);
+ pixel(g,l,t,W,H,0x513845);pixel(g,l+3,t+3,W-6,H-6,c);
+ pixel(g,l+7,t+7,W-14,H-14,0x29202c);
+ pixel(g,l+10,t+10,W-20,H-20,open?0x15111d:0x604650);
+ if(horizontal){
+  pixel(g,l+8,t+4,W-16,3,0xd0b39c);
+  for(const dx of [3,W-9]){pixel(g,l+dx,t+8,6,H-12,c);pixel(g,l+dx,t+8,2,H-12,0xd0b39c);}
+  if(!open)for(let i=13;i<W-10;i+=12){pixel(g,l+i,t+10,3,H-20,0x29202c);pixel(g,l+i+3,t+10,2,H-20,c);}
+ }else{
+  pixel(g,l+4,t+8,3,H-16,0xd0b39c);
+  for(const dy of [3,H-9])pixel(g,l+8,t+dy,W-16,6,c);
+  if(!open)for(let i=13;i<H-10;i+=12){pixel(g,l+10,t+i,W-20,3,0x29202c);pixel(g,l+10,t+i+3,W-20,2,c);}
+ }
+ if(neighbor.locked){pixel(g,l+W/2-5,t+H/2-5,10,12,ink);pixel(g,l+W/2-3,t+H/2-3,6,8,light);}
 }
 export function pitArt(g:G,x:number,y:number,w:number,h:number){const l=x-w/2,t=y-h/2;pixel(g,l,t,w,h,ink);pixel(g,l+3,t+3,w-6,h-6,0x15111d);pixel(g,l+3,t+3,w-6,8,0x594352);pixel(g,l+5,t+11,w-10,4,0x38283b);for(let i=6;i<w-8;i+=16){pixel(g,l+i,t+3,8,3,0x81626b);pixel(g,l+i,t+h-6,10,3,0x493645);}for(let j=16;j<h-8;j+=16){pixel(g,l+3,t+j,3,8,0x493645);pixel(g,l+w-6,t+j,3,8,0x493645);}}
 export function bridgeArt(g:G,x:number,y:number,w:number,h:number){const l=x-w/2,t=y-h/2;pixel(g,l,t,w,h,ink);for(let j=2;j<h-2;j+=12){const size=Math.min(10,h-j-2);pixel(g,l+3,t+j,w-6,size,wood);pixel(g,l+5,t+j,w-10,2,0xb18b61);pixel(g,l+7,t+j+5,w-14,2,0x765140);}for(const a of [l+2,l+w-6]){pixel(g,a,t,4,h,0x513845);for(let j=5;j<h;j+=24)pixel(g,a,t+j,4,3,light);}}
