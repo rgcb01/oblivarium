@@ -138,3 +138,16 @@ export function roomIdentityArt(g:G,kind:Room['kind'],seed:number,t:number){
  if(kind==='secret'){for(let i=0;i<12;i++){const x=100+i*65,y=88+hash(i,3,seed)%12;pixel(g,x,y,2,8,0x302633);pixel(g,x+2,y+6,6,2,0x302633);}}
  if(kind==='puzzle'){for(const x of [110,850]){pixel(g,x-12,86,24,18,ink);pixel(g,x-9,89,18,12,0x514b59);pixel(g,x-3,92,6,6,c);}}
 }
+
+export function remainsArt(g:G,x:number,y:number,kind:string){
+ const c=kind==='soldier'?0x68704c:kind==='friend'?0x77688a:kind==='jack'?0x987050:0x947579;
+ const n=kind==='lastFriend'?14:8;
+ g.fillStyle(0x120e18,.25);g.fillRect(Math.round(x-n),Math.round(y-3),n*2,10);
+ for(let i=0;i<6;i++){const dx=((i*17+Math.floor(x))%23)-11,dy=((i*13+Math.floor(y))%11)-5;pixel(g,x+dx,y+dy,3+i%3,2+i%2,c);if(i%2===0)pixel(g,x+dx,y+dy,2,1,0xd0b39c);}
+ if(kind==='doll'||kind==='lastFriend'){pixel(g,x-3,y+4,6,4,0xd0b39c);pixel(g,x+4,y-2,3,3,0xa35065);}
+}
+export function rubbleArt(g:G,x:number,y:number,w:number){
+ const n=Math.min(20,w/2);
+ g.fillStyle(0x120e18,.22);g.fillRect(x-n,y-5,n*2,13);
+ for(let i=0;i<7;i++){const dx=(i*19%37)-18,dy=(i*11%19)-9;pixel(g,x+dx,y+dy,5+i%3,4,0x514b59);pixel(g,x+dx+1,y+dy,3,1,0x817685);}
+}
