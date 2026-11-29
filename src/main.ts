@@ -78,9 +78,7 @@ class Museum extends Phaser.Scene {
     for(const s of this.shots){g.fillStyle(s.attack.color);g.fillCircle(s.x,s.y,5);}
     for(const p of this.particles){g.fillStyle(p.color,Math.min(1,p.life*4));g.fillRect(p.x,p.y,4,4);}
     g.fillStyle(0x120e18,.5);g.fillEllipse(this.x,this.y+12,30,10);const bob=this.moving?Math.sin(t/65)*2:0;const recoil=t<this.recoilUntil?3:0;const px=this.x-Math.cos(this.lastAim)*recoil,py=this.y+bob-Math.sin(this.lastAim)*recoil;
-    const attacking=t-this.shotAt<180;const injured=t-this.hurtAt<195;const face=facing(attacking?this.lastAim:this.moveAim);const pose:Pose=injured?'hurt':attacking?'attack':this.moving?'walk':'idle';sprite(g,'player',px,py,3,injured?t-this.hurtAt:attacking?t-this.shotAt:t,t<this.hurtUntil&&Math.floor(t/80)%2?.45:1,face.flip,pose,face.direction);
-    if(this.items.has('mushroom')){g.fillStyle(0x79a55c);g.fillCircle(this.x,this.y-13,8);}
-    if(this.items.has('battery')){g.lineStyle(2,0x8deaff);g.strokeCircle(this.x,this.y,17);}
+    const attacking=t-this.shotAt<180;const injured=t-this.hurtAt<195;const face=facing(attacking?this.lastAim:this.moveAim);const pose:Pose=injured?'hurt':attacking?'attack':this.moving?'walk':'idle';sprite(g,'player',px,py,3,injured?t-this.hurtAt:attacking?t-this.shotAt:t,t<this.hurtUntil&&Math.floor(t/80)%2?.45:1,face.flip,pose,face.direction,this.items);
     for(const r of this.rooms){if(r.hidden||(!r.visited&&r.kind==='secret'))continue;g.fillStyle(r===this.room?0xe8c477:r.kind==='treasure'?0x718eb0:r.kind==='shop'?0x54a691:r.kind==='puzzle'?0xa58abf:r.kind==='boss'?0x923a65:r.cleared?0x827366:0x514657);g.fillRect(790+r.x*15,40+r.y*12,12,10);}
     this.hud.setText('INFANTIA   |   '+this.room.kind.toUpperCase()+'     Seed '+this.seed+'\n                              K '+this.keyCount+'     $ '+this.coins+'     B '+this.bombs);
     for(let i=0;i<6;i++){const x=30+i*24,y=52;g.fillStyle(i<this.hp?0xc45c77:0x51404d);g.fillCircle(x-4,y-3,5);g.fillCircle(x+4,y-3,5);g.fillTriangle(x-9,y-1,x+9,y-1,x,y+9);}
