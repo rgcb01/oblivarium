@@ -1,5 +1,5 @@
 import type {Kind} from './enemies';
-export type CombatKind=Exclude<Kind,'lastFriend'>;
+export type CombatKind=Extract<Kind,'doll'|'soldier'|'jack'|'friend'>;
 export type Encounter={id:string;name:string;tier:1|2|3;enemies:readonly CombatKind[];arena:'any'|'open'|'cover';budget:number};
 export const encounters:readonly Encounter[]=[
  {id:'lost-pair',name:'Lost Playmates',tier:1,enemies:['doll','doll'],arena:'any',budget:2},
@@ -19,8 +19,8 @@ export function encounterTier(depth:number,maxDepth:number):1|2|3{
  if(depth<=1)return 1;
  return depth/Math.max(3,maxDepth)<.65?2:3;
 }
-export function chooseEncounter(depth:number,maxDepth:number,rows:readonly string[],used:ReadonlySet<string>,rng:()=>number):Encounter{
- const tier=encounterTier(depth,maxDepth),tiles=rows.join(''),pits=(tiles.match(/P/g)??[]).length,rocks=(tiles.match(/[Rr]/g)??[]).length,fires=(tiles.match(/F/g)??[]).length;
+export function chooseEncounter(depth:number,maxDepth:number,rows:readonly string[],used:ReadonlySet<string>,rng:()=>number,floor=1):Encounter{
+ const tier=Math.min(3,encounterTier(depth,maxDepth)+Math.max(0,floor-1)),tiles=rows.join(''),pits=(tiles.match(/P/g)??[]).length,rocks=(tiles.match(/[Rr]/g)??[]).length,fires=(tiles.match(/F/g)??[]).length;
  const fits=(e:Encounter)=>e.arena==='any'||(e.arena==='open'?pits<=2&&rocks<=4&&fires<=2:rocks>=2&&pits<=4);
  const options=encounters.filter(e=>e.tier===tier&&fits(e));
  const fallback=encounters.filter(e=>e.tier<=tier&&fits(e));
