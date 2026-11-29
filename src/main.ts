@@ -6,7 +6,7 @@ import {settings} from './settings';
 import {audio} from './audio';
 
 import { catalog, compileAttack, itemOrder, type Item } from './items';
-import {generateDungeon,moveWithWalls,blocked,blastObstacles,pushBlock,trapState,type Room} from './dungeon';
+import {generateDungeon,enemySpawnPoints,moveWithWalls,blocked,blastObstacles,pushBlock,trapState,type Room} from './dungeon';
 import {makeShot,stepShots,type Shot} from './projectiles';
 import {spawn,stepActor,stepBullets,kinds,type Actor,type Bullet} from './enemies';
 import {sprite,itemSprite} from './art';
@@ -76,7 +76,7 @@ class Museum extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.removeAllListeners(Phaser.Scenes.Events.RESUME));
   }
   enter(room:Room,x:number,y:number,fade=true){this.lastLight=-Infinity;this.doorProgress=[];this.doorTick=0;for(const image of this.enemySprites.values())image.destroy();this.enemySprites.clear();this.dying=[];this.room=room;audio.setMusic(room.boss&&!room.cleared?'boss':room.cleared?'explore':'combat');this.atmosphere=makeAtmosphere(this.seed+room.x*31+room.y*97,room.kind);room.visited=true;this.particles=[];this.effects=[];this.planted=[];this.blastUntil=0;if(fade)this.cameras.main.fadeIn(140,24,18,28);this.x=x;this.y=y;this.shots=[];this.bullets=[];this.enemies=[];
-    if(!room.cleared){const rng=new Phaser.Math.RandomDataGenerator([this.seed+':'+room.x+':'+room.y]);for(let i=0;i<(room.boss?1:4);i++){let x=480,y=330;for(let j=0;j<160;j++){const px=rng.between(230,730),py=rng.between(180,480);if(!blocked(px,py,room.boss?32:16,this.walkObstacles)&&Math.hypot(px-this.x,py-this.y)>100&&this.enemies.every(e=>Math.hypot(px-e.x,py-e.y)>64)&&!(room.fires??[]).some(f=>f.hp>0&&Math.hypot(px-f.x,py-f.y)<40)){x=px;y=py;break;}}this.enemies.push(spawn(room.boss?'lastFriend':rng.pick(kinds),x,y));}}
+    if(!room.cleared){const rng=new Phaser.Math.RandomDataGenerator([this.seed+':'+room.x+':'+room.y]);for(const p of enemySpawnPoints(room,(this.seed+Math.imul(room.x,73856093)+Math.imul(room.y,19349663))>>>0,x,y,room.boss?1:4))this.enemies.push(spawn(room.boss?'lastFriend':rng.pick(kinds),p.x,p.y));}
   }
   get walkObstacles(){return [...this.room.obstacles,...(this.room.environment?.pits??[])];}
   burst(x:number,y:number,color:number,count=8){for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=40+Math.random()*110;this.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.2+Math.random()*.25,color});}this.particles=this.particles.slice(-300);}
@@ -88,7 +88,7 @@ class Museum extends Phaser.Scene {
     const t=this.runClock+=this.transition?0:Math.min(delta,40);
     if(this.transition){this.advanceTransition(delta);return;}
     if(Phaser.Input.Keyboard.JustDown(this.keys.ESC)){audio.setMusic('silent');this.scene.pause();this.scene.launch('pause',{seed:this.seed});return;}
-    if(Phaser.Input.Keyboard.JustDown(this.keys.R)){if(this.ended)this.scene.restart({seed:this.seed});else{this.scene.pause();this.scene.launch('pause',{seed:this.seed});}return;}
+    if(Phaser.Input.Keyboard.JustDown(this.keys.R)){if(this.ended)this.scene.restart({seed:this.seed});else{audio.setMusic('silent');this.scene.pause();this.scene.launch('pause',{seed:this.seed});}return;}
     if(this.ended){this.draw(t);return;}
     const dt=Math.min(delta,40)/1000;
     const mx=Number(this.keys.D.isDown)-Number(this.keys.A.isDown),my=Number(this.keys.S.isDown)-Number(this.keys.W.isDown);
