@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {TitleScene,parseSeed} from './menu';
 
 import { catalog, compileAttack, itemOrder, type Item } from './items';
 import {generateDungeon,moveWithWalls,blocked,blastObstacles,pushBlock,trapState,type Room} from './dungeon';
@@ -21,6 +22,9 @@ const worldDepth=(footY:number,offset=0)=>100+footY*10+offset;
 type Particle={x:number;y:number;vx:number;vy:number;life:number;color:number};
 
 class Museum extends Phaser.Scene {
+  constructor(){super('museum');}
+  runSeed=0;
+  init(data:{seed?:number}){this.runSeed=data.seed??(Date.now()>>>0);}
   atmosphere!:Atmosphere;
   specimen!:Phaser.GameObjects.Sprite;
   tiles:Phaser.GameObjects.Image[]=[];
@@ -53,11 +57,11 @@ class Museum extends Phaser.Scene {
   items=new Set<Item>(); attack=compileAttack([]); x=480;y=330;hp=6;nextShot=0;hurtUntil=0; ended=false; seed=0; keyCount=0; coins=0; bombs=3; blastUntil=0; blastX=0; blastY=0;
   create(){
     this.rooms=[];this.lastLight=-Infinity;this.tiles=[];this.wallTiles=[];this.doorSprites=[];this.doorProgress=[];this.doorTick=0;this.remains=new Map();this.obstacleGraphics=[];this.fireGraphics=[];this.enemySprites=new Map();this.dying=[];this.effects=[];this.planted=[];this.actorVisual=new WeakMap();this.shotAt=-1000;this.hurtAt=-1000;this.moveAim=0;this.lastAim=0;this.particles=[];this.noticeUntil=0;this.recoilUntil=0;this.keyCount=0;this.coins=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
-    this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E,F') as Record<string,Phaser.Input.Keyboard.Key>;
+    this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E,F,ESC') as Record<string,Phaser.Input.Keyboard.Key>;
     this.mutationSprites=new Map();this.inventoryIcons=[];this.art=this.add.graphics().setDepth(-1);this.overlay=this.add.graphics().setDepth(9000);this.lighting=this.add.graphics().setDepth(8000);this.pickup=this.add.image(480,330,'item-'+itemOrder[0]).setDepth(.1).setVisible(false);this.pickupLabel=this.add.text(480,372,'',{fontFamily:'monospace',fontSize:'12px',color:'#e6d8b7',backgroundColor:'#29202c',padding:{x:5,y:3}}).setOrigin(.5).setDepth(9100).setVisible(false);this.specimen=this.add.sprite(480,330,'specimen',0).setDepth(.5).setVisible(false);this.hudGraphics=this.add.graphics().setDepth(9150);this.hud=this.add.text(250,12,'',{fontFamily:'monospace',fontSize:'14px',color:'#e6d8b7'}).setDepth(9200);this.resourceText=[42,112,182].map(x=>this.add.text(x,40,'',{fontFamily:'monospace',fontSize:'16px',color:'#e6d8b7'}).setDepth(9200));this.statLabels=[36,144,259].map(x=>this.add.text(x,605,'',{fontFamily:'monospace',fontSize:'13px',color:'#e6d8b7'}).setDepth(9200));
     this.banner=this.add.text(W/2,H/2,'',{fontFamily:'monospace',fontSize:'27px',color:'#fff1d0',align:'center',backgroundColor:'#241c2d'}).setOrigin(.5).setDepth(10000);
     this.notice=this.add.text(480,555,'',{fontFamily:'monospace',fontSize:'18px',color:'#f0d7a0',backgroundColor:'#241c2d',padding:{x:8,y:4}}).setOrigin(.5).setDepth(9300);
-    this.seed=Number(new URLSearchParams(location.search).get('seed') ?? Date.now())>>>0;
+    this.seed=this.runSeed;
     this.rooms=generateDungeon(this.seed,itemOrder);
     this.enter(this.rooms[0],480,330);
   }
@@ -70,7 +74,8 @@ class Museum extends Phaser.Scene {
   hurt(t:number){if(t<=this.hurtUntil)return;this.hp--;this.hurtAt=t;this.hurtUntil=t+1000;this.burst(this.x,this.y,0xe88087,16);this.cameras.main.shake(100,.006);}
   neighbor(dx:number,dy:number){return this.rooms.find(r=>r.x===this.room.x+dx&&r.y===this.room.y+dy);}
   update(t:number,delta:number){
-    if(Phaser.Input.Keyboard.JustDown(this.keys.R)){this.scene.restart();return;}
+    if(Phaser.Input.Keyboard.JustDown(this.keys.ESC)){this.scene.start('title');return;}
+    if(Phaser.Input.Keyboard.JustDown(this.keys.R)){this.scene.restart({seed:this.seed});return;}
     if(this.ended){this.draw(t);return;}
     const dt=Math.min(delta,40)/1000;
     const mx=Number(this.keys.D.isDown)-Number(this.keys.A.isDown),my=Number(this.keys.S.isDown)-Number(this.keys.W.isDown);
@@ -171,4 +176,4 @@ class Museum extends Phaser.Scene {
     if(!this.children.getByName('controls'))this.add.text(402,606,'WASD Move  /  Arrows or Mouse Attack  /  E Bomb  /  F Buy  /  R Restart',{fontFamily:'monospace',fontSize:'12px',color:'#b9a7a1'}).setName('controls').setDepth(9200);
   }
 }
-new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',backgroundColor:'#211b29',pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:Museum});
+new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',backgroundColor:'#211b29',pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[TitleScene,Museum],callbacks:{postBoot:game=>{const raw=new URLSearchParams(location.search).get('seed');const seed=raw===null?null:parseSeed(raw);if(seed!==null){game.scene.stop('title');game.scene.start('museum',{seed});}}}});
