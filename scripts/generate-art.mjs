@@ -152,14 +152,30 @@ png('specimen.png',W*N,H,buf);
  star:['.......a........','......aha.......','......aha.......','.....ahhha......','aaaaaaaaaaaaaa..','.aahhhhhhhhaa...','...ahhhhha......','....ahhha.......','...aha.aha......','...aa...aa......']
  };
  const pickColors={...ep,p:[84,66,118,255]};
+ // Material-aware 48px icons: retain silhouettes, but render directional highlights,
+ // beveled edges, shadows and small surface details at individual pixel resolution.
  for(const [id,design] of Object.entries(pickupDesigns)){
- const data=new Uint8Array(32*32*4),width=Math.max(...design.map(s=>s.length)),left=Math.floor((32-width*2)/2),top=Math.floor((32-design.length*2)/2);
- const pixel=(x,y,c)=>{if(x>=0&&x<32&&y>=0&&y<32)data.set(c,(y*32+x)*4);};
- const solid=[];
- design.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.'&&pickColors[c])for(let j=0;j<2;j++)for(let i=0;i<2;i++)solid.push([left+x*2+i,top+y*2+j,pickColors[c]]);}));
- for(const [x,y] of solid)for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])pixel(x+dx,y+dy,pal.o);
- for(const [x,y,c] of solid)pixel(x,y,c);
- png('item-'+id+'.png',32,32,data);
+ const size=48,unit=3,data=new Uint8Array(size*size*4),mask=new Map(),width=Math.max(...design.map(s=>s.length)),left=Math.floor((size-width*unit)/2),top=Math.floor((size-design.length*unit)/2);
+ const pixel=(x,y,c)=>{if(x>=0&&x<size&&y>=0&&y<size)data.set(c,(y*size+x)*4);};
+ const key=(x,y)=>y*64+x;
+ design.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.'&&pickColors[c])for(let j=0;j<unit;j++)for(let i=0;i<unit;i++)mask.set(key(left+x*unit+i,top+y*unit+j),{x:left+x*unit+i,y:top+y*unit+j,c:pickColors[c],material:c});}));
+ const has=(x,y)=>mask.has(key(x,y));
+ const shade=(c,k)=>[...c.slice(0,3).map(v=>Math.max(0,Math.min(255,Math.round(v*k)))),255];
+ for(const {x,y} of mask.values())for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1]])if(!has(x+dx,y+dy))pixel(x+dx,y+dy,pal.o);
+ for(const {x,y,c,material} of mask.values()){
+ const topEdge=!has(x,y-1),leftEdge=!has(x-1,y),bottomEdge=!has(x,y+1),rightEdge=!has(x+1,y);
+ let light=1.12-y/size*.24-x/size*.08;
+ if(topEdge||leftEdge)light+=.19;
+ if(bottomEdge||rightEdge)light-=.17;
+ if(material==='o')light=.86;
+ const metal=['needle','mirror','spring','scissors','magnet','compass','clock','bell'].includes(id);
+ const glass=['prism','marble','eye','kaleidoscope','hourglass'].includes(id);
+ if(metal&&material!=='o'&&(x+y*2)%13===0)light+=.18;
+ if(glass&&material!=='o'&&x<20&&y<22&&(x-y+48)%12===0)light+=.28;
+ if(['rose','ribbon','spool','mask','mushroom','feather'].includes(id)&&material!=='o'&&(x*7+y*11)%19===0)light-=.1;
+ pixel(x,y,shade(c,light));
+ }
+ png('item-'+id+'.png',size,size,data);
  }
 
  // Environment atlas: 28 floor variants, four wall materials, six door frames.
