@@ -117,3 +117,47 @@ png('specimen.png',W*N,H,buf);
  }
  png('enemy-'+kind+'.png',size*cols,size*rows,data);
  }
+
+ // Original pickup silhouettes, authored on 16-unit grids with 32px output.
+ const pickupDesigns={
+ prism:['.......p........','......pvp.......','.....pvvbp......','....pvvbbbp.....','...pvvbbbbbp....','..pvvbbbbbbbp...','..pvvvvbbbbbp...','...pvvvbbbbp....','....pvvbbbp.....','.....pvbbp......','......pbp.......','.......p........'],
+ battery:['.....aaa........','.....aaa........','...ooooooo......','...obbbboo......','...obahboo......','...obahboo......','...obabboo......','...obbaboo......','...obbahoo......','...obbbboo......','...ossssso......','...ooooooo......'],
+ mushroom:['.....gggg.......','...gggkgggg.....','..ggglgggggg....','.ggggggkggggg...','.ggkggggggggg...','..oooooooooo....','.....lmm........','.....lmm........','....llmmm.......','....ooooo.......'],
+ spring:['...bbbbbbb......','...b.....b......','...bbbbbbb......','.........b......','...bbbbbbb......','...b............','...bbbbbbb......','.........b......','...bbbbbbb......','...b............','...bbbbbbb......'],
+ metronome:['.......a........','......aaa.......','......awa.......','.....awwwa......','.....awawa......','....awawwwa.....','....awawwwa.....','...awwawwwwa....','...awwwwwwwa....','..aaaaaaaaaaa...','..ooooooooooo...'],
+ needle:['...........bb...','..........bhb...','.........bhb....','........bhb.....','.......bhb......','......bhb.......','.....bhb........','....bhb.........','...bhb..........','..bhb...........','..bb............','..a.............'],
+ mirror:['....aaaaaa......','...abbbbbba.....','..abhlbbbbba....','..ablbbbbbb a....'.replace(' ',''),'..abbbbbbbba....','..abbbbbbbba....','...abbbbbba.....','....aaaaaa......','......aa........','......aa........','.....aaaa.......'],
+ fang:['...lllllll......','..llhhhhlll.....','..llmllllll.....','...lllllllm.....','....llllllm.....','.....llllm......','......lllm......','.......llm......','........lm......','........m.......'],
+ eye:['....ssssss......','..ssllllllss....','.slllllllllls...','.sllbbbbbblls...','sllbbboobbllls..','sllbboohbbllls..','sllbbboobbllls..','.sllbbbbbblls...','.slllllllllls...','..ssllllllss....','....ssssss......'],
+ firecracker:['.........a......','........aa......','.......a........','......a.........','....rrrrrr......','...rrtrrrrr.....','...rrlrrrrr.....','...rrlrrrrr.....','...rrtrrrrr.....','...rrrrrrrr.....','...aaaaaaaa.....'],
+ kaleidoscope:['.........vvv....','........vbbv....','.......vavv.....','......vvbv......','.....vbvv.......','....vvav........','...vbbv.........','..vvvv..........','..aaaa..........','...aa...........'],
+ bell:['......aaa.......','.....aaaaa......','....aahaaa......','....aahaaa......','...aahaaaaa.....','...aaaaaaaa.....','..aaaaaaaaaa....','.aaaaaaaaaaaa...','.oooooooooooo...','......aa........','.....aaaa.......'],
+ apple:['.......gg.......','......wggg......','....rrwrrrr.....','..rrrrrrrrrr....','.rrhrrrrrrrrr...','.rrhrrrrrrrrr...','.rrrrrrrrrrrr...','..rrrrrrrrrr....','...rrrrrrrr.....','....rr..rr......'],
+ ribbon:['..rr.....rr.....','..rrrr.rrrr.....','..rrrrrrrrr.....','...rrrrrrr......','.....rrr........','....rrrrr.......','...rrr.rrr......','..rrr...rrr.....','..rr.....rr.....'],
+ clock:['.....aaaaaa.....','...aaalllaaa....','..aalllllllaa...','..allloll lla...'.replace(' ',''),'..allloll lla...'.replace(' ',''),'..alllooolla...','..alllllllla...','...aallllaa....','.....aaaa......'],
+ marble:['.....bbbbbb.....','...bbhhhhbbb....','..bbhhvvvvbbb...','..bhvvvvvvvbb...','.bbvvvvvvvvbbb..','.bbvvbbvvvbbb...','.bbvbbbbvvbbb...','..bbbbbbbbbb....','...bbbbbbbb.....','.....bbbb.......'],
+ scissors:['..bb.......bb...','...bb.....bb....','....bb...bb.....','.....bb.bb......','......bbb.......','.......a........','.....rr.rr......','....rr...rr.....','...rrr...rrr....','...rr.....rr....','....rr...rr.....','.....rr.rr......'],
+ compass:['.....aaaaaa.....','...aaalllaaa....','..aalllllllaa...','..alllrllllla...','..allrrrlllla...','..alllallllla...','..allbbblllla...','..alllbllllla...','...aallllaaa....','.....aaaaaa.....'],
+ dice:['....lllllll.....','...lhllllll.....','..lhloollllm....','..llllllollm....','..lloolllllm....','..llllloollm....','..lollollllm....','..mmmmmmmmmm....','...ssssssss.....'],
+ candle:['.......a........','......aha.......','......aha.......','.......a........','.......o........','.....lllll......','.....lhmll......','.....lhmll......','.....llmll......','.....lllll......','....aaaaaaa.....'],
+ tooth:['...llllllll.....','..lhllllllll....','..lhlllllllm....','..lllllllllm....','..lllllllllm....','...lllllllm.....','...lll.lllm.....','...lll.lllm.....','....ll..ll......','....m...m.......'],
+ magnet:['..rr....rr......','..rr....rr......','..rr....rr......','..rr....rr......','..rr....rr......','..rr....rr......','..bb....bb......','..brrrrrrb......','...rrrrrr.......','....rrrr........'],
+ spool:['...aaaaaaaaa....','...aaaaaaaaa....','.....rrrrr......','.....rtrrr......','.....rrtrr......','.....rrrtr......','.....rrrrr......','...aaaaaaaaa....','...aaaaaaaaa....','..........rr....','............r...'],
+ feather:['..........ll....','.........lhh....','.......lhhhl....','......lhhhll....','.....lhhhll.....','....lhhhll......','...lhhhll.......','..lhhhll........','..lhhll.........','..lll...........','.mm.............'],
+ radio:['..........b.....','.........b......','........b.......','..ooooooooooo...','..ossssssssso...','..osaaaabbbo....','..osaaaabbbo....','..ossssooo o....'.replace(' ',''),'..ossssooo o....'.replace(' ',''),'..ooooooooooo...'],
+ shell:['......mmmm......','....mmllmmmm....','...mllmlmlmmm...','..mllmlmlmlmmm..','..mlmlmlmlmlmm..','..mmmmmmmmmmmm..','...mmmmmmmmmm...','....mmmmmmmm....','......mmmm......'],
+ mask:['...lllllllll....','..lhlllllllm....','..lloollooll....','..lloollooll....','..llllllllll....','..lll oollll....'.replace(' ',''),'...llllllll.....','....llllll......','.....llll.......'],
+ hourglass:['...aaaaaaaaa....','...aaaaaaaaa....','....lllllll.....','.....l aa l.....'.replaceAll(' ',''),'......aal.......','.......a........','......lal.......','.....laaal......','....laaaaal.....','...aaaaaaaaa....','...aaaaaaaaa....'],
+ rose:['.....rrrrr......','...rrtrrrrr.....','..rrrrtrrrrr....','..rrtrrrrrrr....','...rrrrrrrr.....','.....rrr........','......g.........','...gggg.........','......ggg.......','......g.........','......g.........'],
+ star:['.......a........','......aha.......','......aha.......','.....ahhha......','aaaaaaaaaaaaaa..','.aahhhhhhhhaa...','...ahhhhha......','....ahhha.......','...aha.aha......','...aa...aa......']
+ };
+ const pickColors={...ep,p:[84,66,118,255]};
+ for(const [id,design] of Object.entries(pickupDesigns)){
+ const data=new Uint8Array(32*32*4),width=Math.max(...design.map(s=>s.length)),left=Math.floor((32-width*2)/2),top=Math.floor((32-design.length*2)/2);
+ const pixel=(x,y,c)=>{if(x>=0&&x<32&&y>=0&&y<32)data.set(c,(y*32+x)*4);};
+ const solid=[];
+ design.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.'&&pickColors[c])for(let j=0;j<2;j++)for(let i=0;i<2;i++)solid.push([left+x*2+i,top+y*2+j,pickColors[c]]);}));
+ for(const [x,y] of solid)for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])pixel(x+dx,y+dy,pal.o);
+ for(const [x,y,c] of solid)pixel(x,y,c);
+ png('item-'+id+'.png',32,32,data);
+ }
