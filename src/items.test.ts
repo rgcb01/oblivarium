@@ -7,5 +7,8 @@ describe('item engine',()=>{
  it('ignores duplicate unique items',()=>{expect(compileAttack(['prism','prism'])).toEqual(compileAttack(['prism']));});
  it('does not mutate previously compiled attacks',()=>{const base=compileAttack([]);compileAttack(itemOrder);expect(base.offsets).toEqual([0]);});
  it('damages nearby living enemies once',()=>{const a={x:0,y:0,hp:5},b={x:50,y:0,hp:5},c={x:130,y:0,hp:5};applyHit(compileAttack(['battery','mushroom']),a,[a,b,c]);expect([a.hp,b.hp,c.hp]).toEqual([3,4,5]);});
- it('combines all six modifiers',()=>{const a=compileAttack(itemOrder);expect(a.damage).toBe(3);expect(a.speed).toBeCloseTo(594);expect(a.cooldown).toBe(180);});
+ it('combines all six modifiers',()=>{const a=compileAttack(['prism','battery','mushroom','spring','metronome','needle']);expect(a.damage).toBe(3);expect(a.speed).toBeCloseTo(594);expect(a.cooldown).toBe(180);});
+ it('contains thirty unique relics',()=>{expect(itemOrder).toHaveLength(30);expect(new Set(itemOrder).size).toBe(30);});
+ it('combines duplicate spread and rear fire',()=>{expect(compileAttack(['prism','dice','star']).offsets).toHaveLength(7);});
+ it('combines lifetime modifiers',()=>{expect(compileAttack(['clock','spool','hourglass']).lifetime).toBeCloseTo(3.6);});
 });
