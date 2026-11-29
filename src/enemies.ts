@@ -15,18 +15,18 @@ export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle
  let speed=100;
  switch(e.kind){
  case 'doll':speed=110;break;
- case 'soldier':speed=d>260?75:d<150?-60:0;if(e.cooldown<=0){fire(angle);e.cooldown=1.7;}break;
+ case 'soldier':speed=d>260?75:d<150?-60:0;if(e.cooldown<=0){for(const off of [-.20,0,.20])fire(angle+off,155);e.cooldown=2.1;}break;
  case 'jack':speed=e.age%3<1.8?0:240;break;
- case 'friend':speed=e.age%2.8<1.1?0:165;break;
+ case 'friend':speed=e.age%2.8<1.1?0:135;if(e.cooldown<=0){for(let i=0;i<6;i++)fire(i*Math.PI/3+e.age*.6,110);e.cooldown=3.2;}break;
  case 'lastFriend':
   e.phase=bossPhase(e.hp,e.maxHp);speed=e.phase===1?70:e.phase===2?95:135;
-  if(e.cooldown<=0){if(e.phase===1){for(const off of [-.3,0,.3])fire(angle+off);}else if(e.phase===2){for(let i=0;i<8;i++)fire(i*Math.PI/4+e.age);}else{for(let i=0;i<12;i++)fire(i*Math.PI/6+e.age,210);fire(angle,270);}e.cooldown=e.phase===1?2:e.phase===2?1.6:1.15;}break;
+  if(e.cooldown<=0){if(e.phase===1){for(const off of [-.48,-.24,0,.24,.48])fire(angle+off);}else if(e.phase===2){for(let i=0;i<14;i++)fire(i*Math.PI/7+e.age,145);}else{for(let i=0;i<20;i++)fire(i*Math.PI/10+e.age,160);for(const off of [-.16,0,.16])fire(angle+off,235);}e.cooldown=e.phase===1?2:e.phase===2?1.8:1.45;}break;
  }
  const p=moveWithWalls(e.x,e.y,dx/d*speed*dt,dy/d*speed*dt,e.boss?32:16,obstacles);
  e.x=Math.max(57,Math.min(903,p.x));e.y=Math.max(97,Math.min(563,p.y));
 }
 export function stepBullets(bullets:Bullet[],dt:number,obstacles:Obstacle[],x:number,y:number){
  let hit=false;
- const alive=bullets.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(b.life<=0||b.x<40||b.x>920||b.y<80||b.y>580||blocked(b.x,b.y,5,obstacles))return false;if(Math.hypot(b.x-x,b.y-y)<18){hit=true;return false;}return true;});
+ const alive=bullets.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(b.life<=0||b.x<40||b.x>920||b.y<80||b.y>580||blocked(b.x,b.y,5,obstacles))return false;if(Math.hypot(b.x-x,b.y-y)<11){hit=true;return false;}return true;});
  return {bullets:alive.slice(0,256),hit};
 }
