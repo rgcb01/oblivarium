@@ -56,7 +56,7 @@ export function worldFloor(g:G,seed:number,kind:Room['kind'],textured=false,text
 export function doorArt(g:G,x:number,y:number,w:number,h:number,neighbor:Room,cleared:boolean,animated=false){
  if(neighbor.hidden)return;
  const horizontal=w>h,top=horizontal&&y<300;
- const c=neighbor.kind==='boss'?0xa35065:neighbor.kind==='treasure'?0xd7aa65:neighbor.kind==='shop'?0x79a58e:neighbor.kind==='puzzle'?0xa58abf:0x987050;
+ const c=neighbor.kind==='exchange'||neighbor.kind==='restoration'||neighbor.kind==='trial'?accents[neighbor.kind]:neighbor.kind==='boss'?0xa35065:neighbor.kind==='treasure'?0xd7aa65:neighbor.kind==='shop'?0x79a58e:neighbor.kind==='puzzle'?0xa58abf:0x987050;
  const open=cleared&&!neighbor.locked;
  const l=horizontal?x:x-18,t=horizontal?(top?76:550):y,W=horizontal?w:40,H=horizontal?44:h;
  pixel(g,l-4,t-4,W+8,H+8,ink);
@@ -115,10 +115,13 @@ const emblems:Record<Room['kind'],string[]>={
  treasure:['1.1.1','11111','.111.','.111.','11111'],
  shop:['.111.','1.1.1','11111','1.1.1','.111.'],
  boss:['.111.','11111','1.1.1','11111','.1.1.'],
+ exchange:['.111.','1....','11111','....1','.111.'],
+ restoration:['..1..','..1..','11111','..1..','..1..'],
+ trial:['1...1','.1.1.','..1..','.1.1.','1...1'],
  secret:['.111.','1...1','...1.','..1..','..1..'],
  puzzle:['111..','1.111','111.1','..111','..111']
 };
-const accents:Record<Room['kind'],number>={start:0xb08a64,combat:0x947579,treasure:0xd7aa65,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf};
+const accents:Record<Room['kind'],number>={start:0xb08a64,combat:0x947579,treasure:0xd7aa65,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf,exchange:0x79aeb2,restoration:0x9ab38a,trial:0xc28e63};
 export function roomIdentityArt(g:G,kind:Room['kind'],seed:number,t:number){
  const c=accents[kind];
  // Wall displays sit outside the walkable area, away from the central doors.

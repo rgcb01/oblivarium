@@ -1,3 +1,4 @@
+import type {SpecialState,SpecialKind} from './specialRooms';
 import {rollReward,shopStock,type Drop,type Chest} from './economy';
 import {chooseEncounter,encounters,type Encounter} from './encounters';
 import type {DomesticHazard,Furniture} from './domestic';
@@ -5,7 +6,7 @@ import type {Environment} from './environment';
 import {roomLibrary,materializeRoom,type Fire} from './roomGrid';
 import {rollRelic,type Item} from './items';
 export type Obstacle={x:number;y:number;w:number;h:number;breakable:boolean;destroyed?:boolean;movable?:boolean;furniture?:Furniture;hp?:number};
-export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'puzzle';locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[];secretDoors?:string[]};
+export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'puzzle'|SpecialKind;locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[];secretDoors?:string[];special?:SpecialState};
 export function random(seed:number){let n=seed>>>0;return()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 export const roomKey=(r:{x:number;y:number})=>r.x+','+r.y;
@@ -49,6 +50,11 @@ export function generateDungeon(seed:number,items:readonly Item[],floor=1,librar
   if(r.depth===1||r.encounter.enemies.length>=4||r.encounter.enemies.filter(k=>k==='friend').length>=2)delete r.trap;
  }
  positionSecret(rooms,seed);
+ // Independent RNG keeps the established combat/treasure layouts stable.
+ const specialRng=random(seed^0x53504543),types:SpecialKind[]=['exchange','restoration','trial'];
+ for(let i=types.length-1;i>0;i--){const j=Math.floor(specialRng()*(i+1));[types[i],types[j]]=[types[j],types[i]];}
+ const count=specialRng()<.45?2:1;
+ for(const kind of types.slice(0,count)){const candidates=rooms.filter(r=>r.kind==='combat'&&(r.depth??0)>=2).flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)continue;const p=candidates[Math.floor(specialRng()*candidates.length)];const lineup=library.some(e=>e.enemies.includes('kettle'))?['dustMite','kettle'] as const:['doll','soldier'] as const;rooms.push({...p,kind,cleared:true,obstacles:[],drops:[],special:{used:false,...(kind==='trial'?{wave:0,lineup:[...lineup]}:{})}});}
  return rooms;
 }
 export function blocked(x:number,y:number,radius:number,obstacles:readonly Obstacle[]){return obstacles.some(o=>!o.destroyed&&Math.hypot(x-Math.max(o.x-o.w/2,Math.min(o.x+o.w/2,x)),y-Math.max(o.y-o.h/2,Math.min(o.y+o.h/2,y)))<radius);}
