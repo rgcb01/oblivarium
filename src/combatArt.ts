@@ -1,0 +1,33 @@
+import type Phaser from 'phaser';
+import type {Attack} from './items';
+import type {Shot} from './projectiles';
+type G=Phaser.GameObjects.Graphics;
+export type Effect={kind:'blast'|'spark'|'death'|'transform'|'gravity'|'chain';x:number;y:number;at:number;duration:number;radius:number;color:number;tx?:number;ty?:number};
+export function projectileTraits(a:Attack){return {needle:a.pierce>0,crystal:a.bounces>0,homing:a.homing>0,charged:a.splashRadius>0,explosive:a.blast>0,gravity:a.gravity>0,split:a.split>0,wave:a.wave>0};}
+const p=(g:G,x:number,y:number,w:number,h:number,c:number,a=1)=>{g.fillStyle(c,a);g.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,w,h);};
+function ring(g:G,x:number,y:number,r:number,c:number,a:number,steps=24){for(let i=0;i<steps;i++){const q=i*Math.PI*2/steps;p(g,x+Math.cos(q)*r-2,y+Math.sin(q)*r-2,4,4,c,a);}}
+export function shotArt(g:G,s:Shot,t:number){
+ const a=s.attack,v=projectileTraits(a),ang=Math.atan2(s.vy,s.vx),dx=Math.cos(ang),dy=Math.sin(ang);
+ const size=Math.min(7,4+Math.floor(Math.sqrt(a.damage)));
+ for(let i=3;i>=1;i--)p(g,s.x-dx*i*5-2,s.y-dy*i*5-2,4,4,a.color,.13*(4-i));
+ p(g,s.x-size-2,s.y-size,2*size+4,2*size,0x29202c);
+ p(g,s.x-size,s.y-size-2,size*2,size*2+4,0x29202c);
+ p(g,s.x-size,s.y-size,size*2,size*2,a.color);
+ p(g,s.x-size+2,s.y-size+2,4,4,0xf1dfc3);
+ if(v.needle)for(let i=0;i<5;i++)p(g,s.x+dx*i*3-2,s.y+dy*i*3-2,4,4,i%2?a.color:0xf1dfc3);
+ if(v.crystal){p(g,s.x-2,s.y-size-4,4,4,0xbca5d5);p(g,s.x-2,s.y+size,4,4,0xbca5d5);}
+ if(v.homing)ring(g,s.x,s.y,9,0xbca5d5,.8,6);
+ if(v.charged)for(let i=0;i<4;i++){const q=t/80+i*Math.PI/2;p(g,s.x+Math.cos(q)*10,s.y+Math.sin(q)*10,2,4,0x8deaff);}
+ if(v.explosive)p(g,s.x+dx*8,s.y+dy*8,4,4,0xe9a45d);
+ if(v.gravity)ring(g,s.x,s.y,13,0x89769f,.5,8);
+ if(v.split){p(g,s.x-dy*9,s.y+dx*9,3,3,a.color);p(g,s.x+dy*9,s.y-dx*9,3,3,a.color);}
+ if(v.wave)p(g,s.x-dx*16+dy*Math.sin(t/70)*5,s.y-dy*16-dx*Math.sin(t/70)*5,3,3,a.color,.6);
+}
+export function hostileArt(g:G,x:number,y:number){p(g,x-6,y-4,12,8,0x29202c);p(g,x-4,y-6,8,12,0x29202c);p(g,x-4,y-4,8,8,0xd65c66);p(g,x-2,y-2,4,4,0xffd7ae);}
+export function effectArt(g:G,e:Effect,t:number){
+ const k=Math.max(0,Math.min(1,(t-e.at)/e.duration)),fade=1-k;
+ if(e.kind==='chain'){const tx=e.tx??e.x,ty=e.ty??e.y,dx=tx-e.x,dy=ty-e.y,len=Math.hypot(dx,dy)||1;for(let i=0;i<=20;i++){const f=i/20,j=Math.sin(i*2.7+t/30)*5*Math.sin(f*Math.PI);p(g,e.x+dx*f-dy/len*j,e.y+dy*f+dx/len*j,4,4,e.color,fade);}return;}
+ if(e.kind==='blast'||e.kind==='transform'||e.kind==='gravity'){ring(g,e.x,e.y,e.radius*(.15+.85*k),e.color,fade);ring(g,e.x,e.y,e.radius*(.1+.65*k),0xf1dfc3,fade*.6,16);}
+ for(let i=0;i<12;i++){const a=i*Math.PI/6+(e.kind==='transform'?k*2:0),r=e.radius*k*(.65+(i%3)*.17);p(g,e.x+Math.cos(a)*r,e.y+Math.sin(a)*r,4,4,e.color,fade);}
+}
+export function bombArt(g:G,x:number,y:number,remaining:number){p(g,x-9,y-7,18,14,0x29202c);p(g,x-7,y-9,14,18,0x29202c);p(g,x-6,y-6,12,12,remaining<250?0xa35065:0x514b59);p(g,x-4,y-4,4,3,0x817685);p(g,x+2,y-12,4,6,0xd0b39c);p(g,x+4,y-15,4,4,0xe9a45d);p(g,x+6,y-17,2,2,0xf1dfc3);}
