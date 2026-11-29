@@ -3,6 +3,7 @@ import type {Kind} from './enemies';
 import type {Item} from './items';
 import {motion,type Pose,type Direction} from './animation';
 import {visualLayers} from './mutations';
+import {anatomy} from './transformations';
 type G=Phaser.GameObjects.Graphics;
 const palette:Record<string,number>={'1':0x29202c,'2':0x947579,'3':0xd0b39c,'4':0xf1dfc3,'5':0x513845,'6':0x859b75,'7':0x68704c,'8':0xbca5d5,'9':0xa35065,'a':0xd7aa65,'b':0x83cde0};
 const characters:Record<Kind|'player',{head:string;light:string;shade:string;body:string;accent:string;ears:boolean}>={
@@ -14,13 +15,16 @@ const characters:Record<Kind|'player',{head:string;light:string;shade:string;bod
  lastFriend:{head:'3',light:'4',shade:'2',body:'2',accent:'9',ears:true}
 };
 export function sprite(g:G,kind:Kind|'player',x:number,y:number,scale:number,t:number,alpha=1,flip=false,pose:Pose='idle',direction:Direction='front',items:Iterable<Item>=[]){
- const c=characters[kind],m=motion(pose,t),p=scale*.625,ox=Math.round(x-8*p),oy=Math.round(y-8*p);
- const unit=p/2;
- const px=(i:number,j:number,w:number,h:number,col:string)=>{g.fillStyle(palette[col],alpha);const left=ox+(flip?32-i-w:i)*unit,top=oy+j*unit;g.fillRect(Math.round(left),Math.round(top),Math.max(1,Math.round(left+w*unit)-Math.round(left)),Math.max(1,Math.round(top+h*unit)-Math.round(top)));};
+ const form=anatomy(kind==='player'?items:[]),c={...characters[kind]},m=motion(pose,t),p=scale*.625,ox=Math.round(x-8*p),oy=Math.round(y-8*p);
+ if(form.organic){c.head='2';c.shade='9';c.light='3';}if(form.metal){c.body='b';c.accent='a';}if(form.growth){c.head='6';c.light='4';c.shade='7';}if(form.toy){c.accent='9';}
+ const unit=p/(kind==='lastFriend'?4:2);const grid=kind==='lastFriend'?64:32;const factor=grid/32;
+ const px=(i:number,j:number,w:number,h:number,col:string)=>{g.fillStyle(palette[col],alpha);const left=ox+(flip?grid-i*factor-w*factor:i*factor)*unit,top=oy+j*factor*unit;g.fillRect(Math.round(left),Math.round(top),Math.max(1,Math.round(left+w*factor*unit)-Math.round(left)),Math.max(1,Math.round(top+h*factor*unit)-Math.round(top)));};
  const rect=(i:number,j:number,w:number,h:number,col:string)=>px(Math.round(i*2),Math.round(j*2),Math.round(w*2),Math.round(h*2),col);
  const layers=kind==='player'?visualLayers(items):[];
  const paint=(behind:boolean)=>{for(const m of layers){if((m.layer==='back'||m.layer==='aura')!==behind)continue;if(direction==='back'&&m.layer==='face')continue;const dy=m.layer==='aura'?0:Math.round(motion(pose,t).bob*2);m.pixels.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')px(m.x+i,m.y+j+dy,1,1,c);}));}};
  paint(true);
+ if(form.wings){const flap=m.frame%2;for(const side of [-1,1]){const x=side<0?-5:25;px(x,14+flap,12,8,'1');px(x+1,15+flap,10,5,'4');px(x+2,20+flap,7,3,'3');px(x+3,23+flap,4,2,'4');}}
+ if(form.horns){px(4,-5,3,9,'1');px(5,-4,2,6,'9');px(24,-5,3,9,'1');px(24,-4,2,6,'9');}
  const b=m.bob, stride=m.stride;
  // Separate articulated feet and arms, then torso, head and face.
  if(kind!=='friend'){
@@ -49,6 +53,16 @@ export function sprite(g:G,kind:Kind|'player',x:number,y:number,scale:number,t:n
  // Half-cell highlights add native 32-grid details without enlarging the collision footprint.
  px(10,5+b*2,7,1,c.light);px(8,7+b*2,1,3,c.light);px(23,12+b*2,1,3,c.shade);px(10,19+b*2,1,3,c.light);px(13,25+b*2,4,1,c.shade);
  paint(false);
+ const dy=b*2;
+ if(form.metal){for(const x of [8,19]){px(x,26+Math.round(stride*(x===8?1:-1)),5,6,'1');px(x+1,27+Math.round(stride*(x===8?1:-1)),3,4,'b');}px(13,22+dy,6,3,'1');px(14,23+dy,4,1,'a');}
+ if(form.organic){px(1,17+dy,6,8,'9');px(0,23+dy,3,5,'2');px(2,24+dy,2,4,'3');}
+ if(form.growth){px(5,1+dy,3,7,'7');px(2,-1+dy,9,4,'6');px(23,5+dy,5,3,'6');}
+ if(form.glassEye&&direction!=='back'){px(19,8+dy,7,8,'1');px(20,9+dy,5,6,'4');px(21,10+dy,3,4,'b');px(22,11+dy,1,2,'1');}
+ if(form.fang&&direction!=='back'){px(17,16+dy,3,6,'4');px(18,22+dy,1,1,'3');}
+ if(form.claw){px(26,18+dy,5,5,'1');px(29,17+dy,4,2,'b');px(29,21+dy,4,2,'b');}
+ if(form.toy){px(10,21+dy,2,2,'a');px(20,21+dy,2,2,'a');}
+ if(form.fractured){px(12,3+dy,2,5,'8');px(14,8+dy,3,1,'b');px(16,9+dy,1,5,'8');}
+ if(kind==='lastFriend'){for(let i=0;i<5;i++){px(8+i*2,6,1,1,'4');px(9+i*2,23,1,1,'5');}}
 }
 const icons:Record<Item,string[]> = {
  prism:['..8..','.8b8.','8b4b8','.888.','..8..'],battery:['.111.','1bb11','1b4b1','1bbb1','.111.'],mushroom:['.666.','66466','66666','..3..','.333.'],spring:['.bbb.','...b.','.bbb.','.b...','.bbb.'],metronome:['..a..','.aaa.','.a4a.','a44aa','11111'],needle:['....b','...b.','..b..','.b...','a....'],mirror:['.aaa.','ab4ba','ab4ba','abbba','.aaa.'],fang:['.444.','4444.','.444.','..44.','..4..'],eye:['.333.','34443','34b43','34443','.333.'],firecracker:['...a.','..a..','.999.','.949.','.999.'],kaleidoscope:['.888.','.8b8.','.8a8.','.8b8.','.888.'],bell:['..a..','.aaa.','.aaa.','aaaaa','..a..'],apple:['..6..','.696.','99999','99999','.999.'],ribbon:['9...9','99.99','.999.','9...9','9...9'],clock:['.aaa.','a444a','a414a','a441a','.aaa.'],marble:['.bbb.','b44bb','b4b8b','bb88b','.bbb.'],scissors:['b...b','.b.b.','..b..','.9.9.','.9.9.'],compass:['.aaa.','a444a','a9b4a','a4b4a','.aaa.'],dice:['.333.','34443','34143','34443','.333.'],candle:['..a..','..9..','..4..','..4..','.aaa.'],tooth:['.444.','44444','44444','.4.4.','.4.4.'],magnet:['9...9','9...9','9...9','b999b','.999.'],spool:['aaaaa','.999.','.999.','.999.','aaaaa'],feather:['...44','..443','.443.','443..','3....'],radio:['..b..','.111.','1aab1','1bbb1','11111'],shell:['..33.','.343.','34343','33433','.333.'],mask:['.444.','41414','44444','.414.','..4..'],hourglass:['aaaaa','.4a4.','..a..','.a4a.','aaaaa'],rose:['.999.','99999','.999.','..6..','.66..'],star:['..a..','a.a.a','.aaa.','aaaaa','.a.a.']
