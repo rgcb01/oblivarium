@@ -25,18 +25,18 @@ export class TitleScene extends Phaser.Scene {
  const center=(y:number,text:string,size:string,color:string)=>this.add.text(480,y,text,{fontFamily:'Georgia, serif',fontSize:size,color,align:'center'}).setOrigin(.5);
  center(142,'OBLIVARIUM','54px','#e6d8b7');center(193,'THE MUSEUM OF FORGOTTEN THINGS','15px','#b08a64');
  center(245,'Every forgotten thing finds its way here.','17px','#b9a7a1');
- const labels=['NEW EXPEDITION','CUSTOM SEED','CONTROLS'];
- labels.forEach((label,i)=>{const o=center(316+i*52,label,'23px','#d0b39c').setInteractive({useHandCursor:true});o.on('pointerover',()=>{this.focusIndex=i;this.refresh();});o.on('pointerdown',()=>this.choose(i));this.options.push(o);});
+ const labels=['NEW EXPEDITION','CUSTOM SEED','MUSEUM ARCHIVE','CONTROLS'];
+ labels.forEach((label,i)=>{const o=center(300+i*43,label,'23px','#d0b39c').setInteractive({useHandCursor:true});o.on('pointerover',()=>{this.focusIndex=i;this.refresh();});o.on('pointerdown',()=>this.choose(i));this.options.push(o);});
  this.field=center(475,'','22px','#e8c477');this.hint=center(509,'','13px','#b9a7a1');
  center(595,'SPECIMEN 000  /  COLLECTION I: INFANTIA','13px','#947579');
  this.refresh();
  const keyboard=this.input.keyboard!;
  keyboard.on('keydown',(event:KeyboardEvent)=>{if(this.mode){if(event.key==='Escape'){this.mode=false;this.refresh();}else if(event.key==='Backspace'){this.digits=this.digits.slice(0,-1);this.refresh();}else if(event.key==='Enter'){const n=parseSeed(this.digits);if(n!==null)this.startRun(n);else this.hint.setText('Enter a number from 0 to 4294967295');}else if(/^\d$/.test(event.key)&&this.digits.length<10){this.digits+=event.key;this.refresh();}return;}
- if(event.key==='ArrowUp'||event.key==='ArrowDown'){this.focusIndex=(this.focusIndex+(event.key==='ArrowUp'?2:1))%3;this.refresh();}else if(event.key==='Enter')this.choose(this.focusIndex);});
+ if(event.key==='ArrowUp'||event.key==='ArrowDown'){this.focusIndex=(this.focusIndex+(event.key==='ArrowUp'?3:1))%4;this.refresh();}else if(event.key==='Enter')this.choose(this.focusIndex);});
  this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>keyboard.removeAllListeners('keydown'));
  this.cameras.main.fadeIn(320,17,14,24);
  }
- private refresh(){this.options.forEach((o,i)=>o.setColor(i===this.focusIndex?'#ffefc3':'#a99590').setText((i===this.focusIndex?'›  ':'')+['NEW EXPEDITION','CUSTOM SEED','CONTROLS'][i]));this.field.setText(this.mode?'SEED: '+this.digits+'_':'');this.hint.setText(this.mode?'Type digits · Enter to begin · Esc to cancel':'↑ ↓ Select   ·   Enter / Click Confirm');}
- private choose(i:number){audio.play('select');if(i===0)this.startRun(Date.now()>>>0);else if(i===1){this.mode=true;this.digits='';this.refresh();}else{this.mode=false;this.refresh();this.field.setText('WASD move · Arrows / Mouse attack');this.hint.setText('E bomb · F buy · Esc pause · R restart after defeat');}}
+ private refresh(){this.options.forEach((o,i)=>o.setColor(i===this.focusIndex?'#ffefc3':'#a99590').setText((i===this.focusIndex?'›  ':'')+['NEW EXPEDITION','CUSTOM SEED','MUSEUM ARCHIVE','CONTROLS'][i]));this.field.setText(this.mode?'SEED: '+this.digits+'_':'');this.hint.setText(this.mode?'Type digits · Enter to begin · Esc to cancel':'↑ ↓ Select   ·   Enter / Click Confirm');}
+ private choose(i:number){audio.play('select');if(i===0)this.startRun(Date.now()>>>0);else if(i===1){this.mode=true;this.digits='';this.refresh();}else if(i===2){this.scene.start('collection');}else{this.mode=false;this.refresh();this.field.setText('WASD move · Arrows / Mouse attack');this.hint.setText('E bomb · F buy · Esc pause · R restart after defeat');}}
  private startRun(seed:number){this.scene.start('museum',{seed});}
 }
