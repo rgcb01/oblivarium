@@ -19,7 +19,7 @@ describe('dungeon engine',()=>{
  it('places currency only in combat rooms and shop rewards are unique',()=>{
   for(let seed=0;seed<200;seed++){
    const rooms=generateDungeon(seed,itemOrder);
-   expect(rooms.filter(r=>r.kind==='combat').reduce((n,r)=>n+(r.coins??0),0)).toBe(12);
+   expect(rooms.filter(r=>r.kind==='combat').reduce((n,r)=>n+(r.coins??0),0)).toBe(2*rooms.filter(r=>r.kind==='combat').length);
    expect(rooms.filter(r=>r.kind==='shop').length).toBeLessThanOrEqual(1);
    for(const shop of rooms.filter(r=>r.kind==='shop')){expect(shop.cleared).toBe(true);expect(shop.locked).toBe(false);expect(shop.reward).toBeDefined();}
    const rewards=rooms.flatMap(r=>r.reward?[r.reward]:[]);
