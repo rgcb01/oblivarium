@@ -1,4 +1,4 @@
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {deflateSync} from 'node:zlib';
 const dir=new URL('../public/art/',import.meta.url);mkdirSync(dir,{recursive:true});
 const pal={'.':[0,0,0,0],o:[41,32,44,255],s:[148,117,121,255],m:[208,179,156,255],l:[241,223,195,255],h:[255,239,213,255],b:[131,205,224,255],v:[188,165,213,255],g:[133,155,117,255],r:[163,80,101,255],a:[215,170,101,255]};
@@ -30,18 +30,23 @@ function rect(f,x,y,w,h,c){for(let j=0;j<h;j++)for(let i=0;i<w;i++)put(f,x+i,y+j
 for(let d=0;d<3;d++)for(let pose=0;pose<5;pose++)for(let frame=0;frame<6;frame++){
  const f=(d*5+pose)*6+frame,b=pose===1?[0,-1,-1,0,-1,-1][frame]:pose===0?(frame===2?-1:0):pose===2?1:0,step=pose===1?[0,1,2,0,-1,-2][frame]:0;
  rect(f,9,26+Math.sign(step),6,5,'o');rect(f,10,26+Math.sign(step),4,3,'s');rect(f,18,26-Math.sign(step),6,5,'o');rect(f,19,26-Math.sign(step),4,3,'s');
- rect(f,8,17+b,16,12,'o');rect(f,10,18+b,12,9,'m');rect(f,11,19+b,5,6,'l');rect(f,14,23+b,4,3,'v');
+ rect(f,8,17+b,16,12,'o');rect(f,10,18+b,12,9,'s');rect(f,10,18+b,9,6,'m');rect(f,11,19+b,5,4,'l');rect(f,10,25+b,12,2,'o');rect(f,14,22+b,4,4,'v');rect(f,15,23+b,2,2,'a');
  rect(f,4,19+b+Math.sign(step),6,6,'o');rect(f,5,20+b+Math.sign(step),4,4,'m');const arm=pose===3?[1,3,4,3,1,0][frame]:0;rect(f,23,19+b-Math.sign(step),5+arm,6,'o');rect(f,24,20+b-Math.sign(step),3+arm,4,'m');
- head.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')put(f,x,y+b+1,c);}));
- if(d===1){rect(f,8,11+b,4,4,'l');rect(f,12,10+b,8,6,'m');rect(f,14,11+b,2,5,'s');rect(f,17,17+b,5,2,'m');}
- if(d===2){rect(f,8,11+b,4,4,'l');rect(f,21,11+b,3,4,'o');rect(f,22,11+b,1,1,'h');}
+ head.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.'){const faceInk=d===1&&y>=10&&y<=16&&x>5&&x<27&&c==='o';put(f,x,y+b+1,faceInk?'l':c);}}));
+ if(d===1){rect(f,8,11+b,15,7,'l');rect(f,15,7+b,2,11,'m');rect(f,13,10+b,6,1,'s');rect(f,13,14+b,6,1,'s');rect(f,17,17+b,5,2,'m');}
+ if(d===2){rect(f,7,10+b,13,7,'l');rect(f,21,11+b,3,4,'o');rect(f,22,11+b,1,1,'h');rect(f,26,15+b,2,3,'m');}else if(d===0){rect(f,10,12+b,1,1,'h');rect(f,19,12+b,1,1,'h');}
  if(pose===3&&d!==1){rect(f,15,16+b,4,3,'o');rect(f,16,18+b,2,1,'r');}
  if(pose===4)rect(f,5,7+b,2,7,'r');
 }
 png('specimen.png',W*N,H,buf);
 
  // Modular transparent relic textures share the original 32px coordinate grid.
- const marks=[{"id":"prism","layer":"head","x":12,"y":0,"pixels":["...b...","..b4b..",".8b4b8.","888b888",".88888.","..888.."]},{"id":"battery","layer":"body","x":11,"y":22,"pixels":["111111","1bb1a1","1b41a1","1bbbb1","111111"]},{"id":"mushroom","layer":"head","x":2,"y":1,"pixels":["...666...","..66466..",".6666666.","666666666","..33333..","...333..."]},{"id":"spring","layer":"back","x":2,"y":19,"pixels":["bbb.","..b.","bbb.","b...","bbb.","..b."]},{"id":"metronome","layer":"body","x":20,"y":22,"pixels":["..a..",".aaa.",".a4a.","a44aa","11111"]},{"id":"needle","layer":"hand","x":26,"y":17,"pixels":["...b","..b.",".b..","b...","a..."]},{"id":"mirror","layer":"face","x":4,"y":13,"pixels":["aaaa","ab4a","ab4a","aaaa"]},{"id":"fang","layer":"face","x":18,"y":17,"pixels":["444.",".444","..44","..4."]},{"id":"eye","layer":"face","x":14,"y":9,"pixels":[".333.","34443","34b43","34443",".333."]},{"id":"firecracker","layer":"back","x":24,"y":8,"pixels":["..a.","..9.",".999",".949",".999"]},{"id":"kaleidoscope","layer":"face","x":22,"y":11,"pixels":["8888","8b48","8a88","8888"]},{"id":"bell","layer":"body","x":14,"y":27,"pixels":["..a..",".aaa.","aaaaa","..4.."]},{"id":"apple","layer":"head","x":22,"y":2,"pixels":["..6..",".696.","99999",".999."]},{"id":"ribbon","layer":"head","x":5,"y":5,"pixels":["9...9","99.99",".999.","9...9"]},{"id":"clock","layer":"body","x":6,"y":22,"pixels":[".aaa.","a444a","a414a","a441a",".aaa."]},{"id":"marble","layer":"face","x":7,"y":9,"pixels":[".bbb.","b44bb","bb88b",".bbb."]},{"id":"scissors","layer":"hand","x":25,"y":24,"pixels":["b...b",".b.b.","..b..",".9.9.","9...9"]},{"id":"compass","layer":"body","x":19,"y":27,"pixels":[".aaa.","a9b4a","a4b4a",".aaa."]},{"id":"dice","layer":"head","x":0,"y":8,"pixels":["33333","34143","34443","33333"]},{"id":"candle","layer":"head","x":16,"y":0,"pixels":["..a..","..9..","..4..","..4..",".aaa."]},{"id":"tooth","layer":"face","x":11,"y":17,"pixels":["44444",".4.4."]},{"id":"magnet","layer":"back","x":25,"y":20,"pixels":["9...9","9...9","b999b",".999."]},{"id":"spool","layer":"body","x":2,"y":23,"pixels":["aaaaa",".999.",".999.","aaaaa"]},{"id":"feather","layer":"back","x":0,"y":16,"pixels":["...44","..443",".443.","443..","3...."]},{"id":"radio","layer":"back","x":23,"y":13,"pixels":["..b..",".111.","1aab1","1bbb1","11111"]},{"id":"shell","layer":"back","x":8,"y":19,"pixels":["..333..",".34343.","3434343",".33433.","..333.."]},{"id":"mask","layer":"face","x":9,"y":12,"pixels":[".44444.","4144414","4444444",".41414.","..444.."]},{"id":"hourglass","layer":"body","x":26,"y":26,"pixels":["aaaaa",".4a4.","..a..",".a4a.","aaaaa"]},{"id":"rose","layer":"head","x":26,"y":5,"pixels":[".999.","99999",".999.","..6..","..6.."]},{"id":"star","layer":"aura","x":2,"y":2,"pixels":["..a..","a.a.a",".aaa.","aaaaa",".a.a."]},{"id":"thimble","layer":"hand","x":25,"y":17,"pixels":[".bb.","b4bb","bb4b",".bb."]},{"id":"kite","layer":"back","x":2,"y":15,"pixels":[".99.","9499","9949",".99."]},{"id":"yoYo","layer":"hand","x":25,"y":23,"pixels":[".aa.","a4aa","aa4a",".aa."]},{"id":"crayon","layer":"hand","x":25,"y":17,"pixels":[".88.","8488","8848",".88."]},{"id":"musicbox","layer":"back","x":2,"y":15,"pixels":[".aa.","a4aa","aa4a",".aa."]},{"id":"button","layer":"body","x":12,"y":22,"pixels":[".aa.","a4aa","aa4a",".aa."]},{"id":"rattle","layer":"hand","x":25,"y":17,"pixels":[".aa.","a4aa","aa4a",".aa."]},{"id":"crown","layer":"head","x":7,"y":1,"pixels":[".aa.","a4aa","aa4a",".aa."]},{"id":"lantern","layer":"hand","x":25,"y":23,"pixels":[".aa.","a4aa","aa4a",".aa."]},{"id":"match","layer":"hand","x":25,"y":17,"pixels":[".99.","9499","9949",".99."]},{"id":"snowglobe","layer":"head","x":19,"y":1,"pixels":[".bb.","b4bb","bb4b",".bb."]},{"id":"pocketwatch","layer":"body","x":20,"y":22,"pixels":[".aa.","a4aa","aa4a",".aa."]},{"id":"gear","layer":"head","x":3,"y":1,"pixels":[".bb.","b4bb","bb4b",".bb."]},{"id":"coil","layer":"back","x":2,"y":15,"pixels":[".aa.","a4aa","aa4a",".aa."]},{"id":"plug","layer":"back","x":2,"y":15,"pixels":[".bb.","b4bb","bb4b",".bb."]},{"id":"pendulum","layer":"body","x":20,"y":22,"pixels":[".88.","8488","8848",".88."]},{"id":"blackPearl","layer":"face","x":8,"y":9,"pixels":[".88.","8488","8848",".88."]},{"id":"moth","layer":"back","x":2,"y":15,"pixels":[".33.","3433","3343",".33."]},{"id":"thorn","layer":"hand","x":25,"y":17,"pixels":[".66.","6466","6646",".66."]},{"id":"acorn","layer":"head","x":7,"y":1,"pixels":[".aa.","a4aa","aa4a",".aa."]},{"id":"rib","layer":"body","x":8,"y":22,"pixels":[".44.","4444","4444",".44."]},{"id":"tear","layer":"face","x":12,"y":9,"pixels":[".bb.","b4bb","bb4b",".bb."]},{"id":"finger","layer":"hand","x":25,"y":20,"pixels":[".33.","3433","3343",".33."]},{"id":"tongue","layer":"face","x":20,"y":9,"pixels":[".99.","9499","9949",".99."]},{"id":"halo","layer":"head","x":3,"y":1,"pixels":[".aa.","a4aa","aa4a",".aa."]},{"id":"reliquary","layer":"body","x":12,"y":22,"pixels":[".aa.","a4aa","aa4a",".aa."]},{"id":"tarot","layer":"hand","x":25,"y":23,"pixels":[".88.","8488","8848",".88."]},{"id":"keyhole","layer":"face","x":20,"y":9,"pixels":[".bb.","b4bb","bb4b",".bb."]},{"id":"ink","layer":"body","x":8,"y":22,"pixels":[".88.","8488","8848",".88."]},{"id":"eraser","layer":"hand","x":25,"y":23,"pixels":[".99.","9499","9949",".99."]}];
+ const mutationSource=readFileSync(new URL('../src/mutations.ts',import.meta.url),'utf8');
+ const marks=[...mutationSource.matchAll(/^\s*(\w+):mark\('([^']+)',(-?\d+),(-?\d+),([^\n]+)\),?$/gm)].map(([,id,layer,x,y,body])=>({id,layer,x:Number(x),y:Number(y),pixels:[...body.matchAll(/'([^']*)'/g)].map(m=>m[1])}));
+ const itemSource=readFileSync(new URL('../src/items.ts',import.meta.url),'utf8');
+ const itemIds=[...itemSource.matchAll(/^\s*(\w+):\{name:/gm)].map(m=>m[1]);
+ if(marks.length!==itemIds.length||new Set(marks.map(m=>m.id)).size!==itemIds.length||itemIds.some(id=>!marks.some(m=>m.id===id)))throw new Error('Mutation atlas does not cover the relic catalog');
+
  const colors={'1':'o','2':'s','3':'m','4':'l','5':'o','6':'g','7':'g','8':'v','9':'r','a':'a','b':'b'};
  function overlay(name,draw){const data=new Uint8Array(48*48*4);const px=(x,y,c)=>{x+=8;y+=8;if(x>=0&&x<48&&y>=0&&y<48)data.set(pal[c]??pal['.'],(y*48+x)*4);};const box=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)px(x+i,y+j,c);};draw(px,box);png(name+'.png',48,48,data);}
  for(const m of marks)overlay('relic-'+m.id,(px)=>m.pixels.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')px(m.x+i,m.y+j,colors[c]);})));
@@ -200,16 +205,21 @@ png('specimen.png',W*N,H,buf);
  png(name,w*count,h,data);
  }
  const floors=[0x40313e,0x443440,0x483642,0x42323f,0x4c3b45,0x503e48,0x493843,0x54414a,0x51433d,0x594a40,0x55463d,0x4d4039,0x3b393b,0x403d3d,0x44403f,0x3e3a3c,0x42303c,0x47313d,0x493440,0x45313b,0x35313f,0x393442,0x3c3746,0x342e3b,0x393b4b,0x3e4050,0x424253,0x373847];
- tileAtlas('floor-tiles.png',30,30,28,(f,b)=>{
+ const blend=(c,t,k)=>{const ch=shift=>Math.round((c>>>shift&255)*(1-k)+(t>>>shift&255)*k);return (ch(16)<<16)|(ch(8)<<8)|ch(0);};
+ const floorColors=[0x695054,0x58615c,0x463e61],wallColors=[0x90696a,0x777a62,0x62517a];
+ tileAtlas('floor-tiles.png',30,30,84,(index,draw)=>{const chapter=Math.floor(index/28),f=index%28,b=(x,y,w,h,c)=>draw(x,y,w,h,blend(c,floorColors[chapter],chapter===0?.08:.38));
  b(0,0,30,30,0x332833);b(1,1,28,28,floors[f]);b(2,2,26,1,0x64505a);b(2,3,1,25,0x594550);b(2,28,26,1,0x302633);b(28,3,1,25,0x352932);
  for(let j=0;j<6;j++){const x=4+(f*7+j*11)%22,y=5+(f*13+j*7)%20;b(x,y,2+j%2,1,0x50404b);}
  if(f%4===1){b(9,8,3,1,0x302633);b(11,9,1,4,0x302633);b(12,12,4,1,0x302633);}
  if(f%4===3){b(20,18,1,4,0x594550);b(17,22,4,1,0x594550);}
+ if(chapter===1){b(3,14,24,1,0x302633);b(8,5,1,8,0x594550);b(21,16,1,10,0x594550);}
+ if(chapter===2){for(const x of [4,24])for(const y of [4,24])b(x,y,2,2,0x81626b);if(f%4===0){b(14,9,2,12,0x594550);b(9,14,12,2,0x594550);}}
  });
- tileAtlas('wall-tiles.png',30,22,4,(f,b)=>{
+ tileAtlas('wall-tiles.png',30,22,12,(index,draw)=>{const chapter=Math.floor(index/4),f=index%4,b=(x,y,w,h,c)=>draw(x,y,w,h,blend(c,wallColors[chapter],chapter===0?.08:.32));
  const wall=[0x66505a,0x65404b,0x5e5144,0x554b60][f],panel=[0x50404b,0x50303e,0x49433c,0x42394e][f];
  b(0,0,30,22,0x29202c);b(0,1,30,3,0x947579);b(0,4,30,13,wall);b(1,5,28,10,panel);b(2,6,26,1,0x81626b);b(2,14,26,1,0x392a36);b(0,17,30,3,0x987050);b(0,20,30,2,0x392a36);
  for(let i=0;i<3;i++)b(5+i*9,9+(i+f)%3,3,1,wall);
+ if(chapter===1){for(const x of [3,26]){b(x,7,2,2,0xd7aa65);b(x,12,2,2,0xd7aa65);}}if(chapter===2){b(13,7,4,6,0x77688a);b(14,8,2,4,0xbca5d5);}
  });
  tileAtlas('door-shutter.png',40,12,6,(f,b)=>{
  const width=Math.round(20*(1-f/5));
