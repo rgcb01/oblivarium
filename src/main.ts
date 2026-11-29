@@ -47,7 +47,7 @@ class Museum extends Phaser.Scene {
     const mx=Number(this.keys.D.isDown)-Number(this.keys.A.isDown),my=Number(this.keys.S.isDown)-Number(this.keys.W.isDown);
     if(mx||my)this.moveAim=Math.atan2(my,mx);this.moving=!!(mx||my);if(pushBlock(this.room,this.x,this.y,mx,my,dt)&&this.room.puzzle?.solved){this.notice.setText('Pressure plate activated');this.noticeUntil=t+1800;this.burst(600,330,0xe8c477,16);}const ml=Math.hypot(mx,my)||1;const pos=moveWithWalls(this.x,this.y,mx/ml*220*dt,my/ml*220*dt,13,this.walkObstacles);this.moving=Math.hypot(pos.x-this.x,pos.y-this.y)>.01;this.x=pos.x;this.y=pos.y;
     if(Phaser.Input.Keyboard.JustDown(this.keys.E)&&this.bombs>0){this.bombs--;this.planted.push({x:this.x,y:this.y,at:t+700});}
-    for(const bomb of this.planted){if(t<bomb.at)continue;const {x,y}=bomb;this.fx('blast',x,y,t,110,0xe9a45d,460);this.burst(x,y,0xe9a45d,32);this.cameras.main.shake(110,.004);blastObstacles(x,y,110,this.room.obstacles);for(const e of this.enemies)if(Math.hypot(e.x-x,e.y-y)<110){e.hp-=4;if(e.hp<=0){this.fx('death',e.x,e.y,t,36,0xd69a91);this.burst(e.x,e.y,0xd69a91,18);}}for(const [dx,dy,px,py] of [[-1,0,55,330],[1,0,905,330],[0,-1,480,95],[0,1,480,565]]){const n=this.neighbor(dx,dy);if(n?.hidden&&Math.hypot(x-px,y-py)<110)n.hidden=false;}}
+    for(const bomb of this.planted){if(t<bomb.at)continue;const {x,y}=bomb;this.fx('blast',x,y,t,110,0xe9a45d,460);this.burst(x,y,0xe9a45d,32);this.cameras.main.shake(110,.004);blastObstacles(x,y,110,this.room.obstacles);for(const fire of this.room.fires??[])if(Math.hypot(fire.x-x,fire.y-y)<110)fire.hp=0;for(const e of this.enemies)if(Math.hypot(e.x-x,e.y-y)<110){e.hp-=4;if(e.hp<=0){this.fx('death',e.x,e.y,t,36,0xd69a91);this.burst(e.x,e.y,0xd69a91,18);}}for(const [dx,dy,px,py] of [[-1,0,55,330],[1,0,905,330],[0,-1,480,95],[0,1,480,565]]){const n=this.neighbor(dx,dy);if(n?.hidden&&Math.hypot(x-px,y-py)<110)n.hidden=false;}}
     this.planted=this.planted.filter(b=>t<b.at);
     if(this.room.cleared&&!this.planted.length){
       const exits=[[-1,0, this.x<60&&Math.abs(this.y-330)<55, 880,this.y],[1,0,this.x>900&&Math.abs(this.y-330)<55,80,this.y],[0,-1,this.y<100&&Math.abs(this.x-480)<55,this.x,540],[0,1,this.y>560&&Math.abs(this.x-480)<55,this.x,120]] as const;
@@ -58,7 +58,8 @@ class Museum extends Phaser.Scene {
     let ax=Number(this.keys.RIGHT.isDown)-Number(this.keys.LEFT.isDown),ay=Number(this.keys.DOWN.isDown)-Number(this.keys.UP.isDown);
     if(this.input.activePointer.isDown){ax=this.input.activePointer.worldX-this.x;ay=this.input.activePointer.worldY-this.y;}
     if((ax||ay)&&t>=this.nextShot){this.nextShot=t+this.attack.cooldown;const a=Math.atan2(ay,ax);this.lastAim=a;this.shotAt=t;this.recoilUntil=t+90;for(const off of this.attack.offsets)this.shots.push(makeShot(this.x,this.y,a+off,this.attack));}
-    this.shots=this.shots.filter(s=>!blocked(s.x+s.vx*dt,s.y+s.vy*dt,5,this.room.obstacles));
+    this.shots=this.shots.filter(s=>{const nx=s.x+s.vx*dt,ny=s.y+s.vy*dt;const fire=this.room.fires?.find(f=>f.hp>0&&Math.hypot(f.x-nx,f.y-ny)<20);if(fire){fire.hp-=s.attack.damage;this.burst(fire.x,fire.y,0xe9a45d,6);return false;}return !blocked(nx,ny,5,this.room.obstacles);});
+    for(const fire of this.room.fires??[])if(fire.hp>0&&Math.hypot(this.x-fire.x,this.y-fire.y)<24)this.hurt(t);
     const before=this.enemies.map(e=>({e,hp:e.hp}));this.shots=stepShots(this.shots,this.enemies,dt,(shot,target,affected)=>{const a=shot.attack;this.fx('spark',target.x,target.y,t,18,a.color,180);if(a.blast)this.fx('blast',target.x,target.y,t,a.blast,0xe9a45d);if(a.gravity)this.fx('gravity',target.x,target.y,t,Math.min(80,a.gravity),0x89769f);if(a.splashRadius)for(const q of affected.slice(0,6))this.fx('chain',target.x,target.y,t,0,0x8deaff,200,q.x,q.y);});
     for(const {e,hp} of before)if(e.hp<hp){if(e.hp<=0)this.fx('death',e.x,e.y,t,e.boss?65:36,e.kind==='friend'?0xbca5d5:e.kind==='soldier'?0x859b75:0xd69a91,480);this.burst(e.x,e.y,e.hp<=0?0xd69a91:this.attack.color,e.hp<=0?18:6);const v=this.actorVisual.get(e)??{moving:false,angle:0,attackAt:-1000,hurtAt:-1000};v.hurtAt=t;this.actorVisual.set(e,v);}
     this.enemies=this.enemies.filter(e=>e.hp>0);
@@ -70,10 +71,11 @@ class Museum extends Phaser.Scene {
     for(const p of this.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}this.particles=this.particles.filter(p=>p.life>0);this.notice.setVisible(t<this.noticeUntil);this.effects=this.effects.filter(e=>t-e.at<e.duration);
     this.draw(t);
     if(this.hp<=0){this.ended=true;this.banner.setText('SPECIMEN LOST\nPress R to restart');}
-    else if(this.room.boss&&this.room.cleared&&this.rooms.filter(r=>r.kind==='combat'||r.kind==='boss').every(r=>r.cleared)){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
+    else if(this.room.boss&&this.room.cleared){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
   }
   draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);worldFloor(g,this.seed+this.room.x*31+this.room.y*97,this.room.kind);floorDetails(g,this.atmosphere);ambientArt(g,this.atmosphere,t);
     const env=this.room.environment;
+    for(const fire of this.room.fires??[]){g.fillStyle(0x29202c);g.fillRect(fire.x-12,fire.y+4,24,8);if(fire.hp>0){const h=4*Math.floor(t/120+fire.x)%12;g.fillStyle(0xa35065);g.fillRect(fire.x-8,fire.y-12,16,20);g.fillStyle(0xe9a45d);g.fillRect(fire.x-4,fire.y-16-h,8,22+h);g.fillStyle(0xf1dfc3);g.fillRect(fire.x-2,fire.y-5,4,10);}}
     if(env){for(const p of env.pits)pitArt(g,p.x,p.y,p.w,p.h);for(const b of env.bridges)bridgeArt(g,b.x,b.y,b.w,b.h);for(const d of env.decor)decorArt(g,d);}
     const doors=[[-1,0,40,280,22,100],[1,0,898,280,22,100],[0,-1,430,80,100,22],[0,1,430,558,100,22]];
     for(const [dx,dy,x,y,w,h] of doors){const n=this.neighbor(dx,dy);if(n)doorArt(g,x,y,w,h,n,this.room.cleared);}
