@@ -152,3 +152,18 @@ export function rubbleArt(g:G,x:number,y:number,w:number){
  g.fillStyle(0x120e18,.22);g.fillRect(x-n,y-5,n*2,13);
  for(let i=0;i<7;i++){const dx=(i*19%37)-18,dy=(i*11%19)-9;pixel(g,x+dx,y+dy,5+i%3,4,0x514b59);pixel(g,x+dx+1,y+dy,3,1,0x817685);}
 }
+
+// Distinct non-colliding floor layouts, leaving all entrances and pickups usable.
+export function specialRoomArt(g:G,kind:Room['kind']){
+ if(kind==='treasure'){
+  g.fillStyle(0x6b5039,.35);g.fillRect(420,258,120,144);g.lineStyle(2,0xd7aa65,.65);g.strokeRect(426,264,108,132);g.strokeRect(434,272,92,116);for(const x of [438,522])for(const y of [276,384])pixel(g,x-3,y-3,6,6,0xd7aa65);
+ }else if(kind==='shop'){
+  for(const x of [300,420,540,660]){g.fillStyle(0x302633,.55);g.fillRect(x-43,292,86,76);g.lineStyle(2,0x79a58e,.5);g.strokeRect(x-43,292,86,76);pixel(g,x-38,296,76,3,0x987050);}
+  for(const x of [150,810]){pixel(g,x-26,132,52,22,ink);pixel(g,x-23,134,46,15,wood);pixel(g,x-19,136,38,3,light);}
+ }else if(kind==='boss'){
+  g.lineStyle(3,0xa35065,.3);g.strokeCircle(480,330,155);g.lineStyle(1,0xd69a91,.32);g.strokeCircle(480,330,145);for(let i=0;i<8;i++){const a=i*Math.PI/4,x=480+Math.cos(a)*155,y=330+Math.sin(a)*155;pixel(g,x-4,y-4,8,8,0x69505d);}
+ }else if(kind==='secret'){
+  for(const x of [220,740])for(const y of [190,470]){g.fillStyle(0x29202c,.6);g.fillRect(x-30,y-12,60,24);pixel(g,x-23,y-7,18,3,0x77688a);pixel(g,x+6,y+3,15,3,0x513845);}
+  g.lineStyle(2,0x77688a,.42);g.strokeRect(380,292,200,76);
+ }
+}

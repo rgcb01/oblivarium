@@ -13,7 +13,7 @@ describe('dungeon engine',()=>{
    const visited=new Set([main[0]]);
    for(let i=0;i<main.length;i++)for(const r of main)if([...visited].some(p=>Math.abs(p.x-r.x)+Math.abs(p.y-r.y)===1))visited.add(r);
    expect(visited.size).toBe(main.length);
-   for(const r of rooms.filter(r=>r.kind==='treasure'||r.kind==='secret'||r.kind==='shop'||r.kind==='puzzle'))expect(rooms.filter(p=>Math.abs(p.x-r.x)+Math.abs(p.y-r.y)===1)).toHaveLength(1);
+   for(const r of rooms.filter(r=>r.kind==='treasure'||r.kind==='boss'||r.kind==='shop'||r.kind==='puzzle'))expect(rooms.filter(p=>Math.abs(p.x-r.x)+Math.abs(p.y-r.y)===1)).toHaveLength(1);
   }
  });
  it('places physical resources and keeps relics exclusive to treasures',()=>{

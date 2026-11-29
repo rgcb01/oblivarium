@@ -13,3 +13,5 @@ describe('expedition save',()=>{
 });
 
 it('preserves domestic furniture health and disabled steam, while rejecting invalid hazard data',()=>{const a=fixture();a.chapter='domestica';a.floor=1;const r=a.rooms[a.roomIndex];r.obstacles[0]={x:240,y:210,w:48,h:48,breakable:true,furniture:'pot',hp:1};if(r.environment)r.environment.rocks=r.obstacles;r.hazards=[{kind:'steam',x:660,y:450,radius:36,phase:1,disabled:true}];const b=decodeRun(encodeRun(a))!;expect(b.rooms[b.roomIndex].obstacles[0].hp).toBe(1);expect(b.rooms[b.roomIndex].hazards).toEqual(r.hazards);r.hazards[0].radius=-1;expect(decodeRun(encodeRun(a))).toBeNull();});
+
+it('persists each opened secret wall and rejects impossible connections',()=>{const a=fixture(),secret=a.rooms.find(r=>r.kind==='secret')!,n=a.rooms.find(r=>(r.kind==='start'||r.kind==='combat')&&Math.abs(r.x-secret.x)+Math.abs(r.y-secret.y)===1)!;secret.hidden=false;secret.secretDoors=[n.x+','+n.y];expect(decodeRun(encodeRun(a))?.rooms.find(r=>r.kind==='secret')?.secretDoors).toEqual(secret.secretDoors);secret.secretDoors=['999,999'];expect(decodeRun(encodeRun(a))).toBeNull();});

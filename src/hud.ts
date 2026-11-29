@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import type {Room} from './dungeon';
+import {connected,type Room} from './dungeon';
 import type {Attack} from './items';
 type G=Phaser.GameObjects.Graphics;
 const ink=0x29202c,gold=0xd7aa65;
@@ -8,7 +8,7 @@ const icons={heart:['.11.11.','1111111','1111111','.11111.','..111..','...1...']
 function icon(g:G,id:keyof typeof icons,x:number,y:number,c:number,scale=2){const rows=icons[id];rows.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')p(g,x+i*scale,y+j*scale,scale,scale,c);}));}
 export function visibleMap(rooms:readonly Room[],current:Room){
  const explored=rooms.filter(r=>!r.hidden&&(r.visited||r===current));
- return rooms.filter(r=>!r.hidden&&(explored.includes(r)||explored.some(e=>Math.abs(e.x-r.x)+Math.abs(e.y-r.y)===1)));
+ return rooms.filter(r=>!r.hidden&&(explored.includes(r)||explored.some(e=>connected(e,r))));
 }
 export function mapLayout(rooms:readonly Room[],current:Room){const visible=visibleMap(rooms,current);const minX=Math.min(...visible.map(r=>r.x)),maxX=Math.max(...visible.map(r=>r.x)),minY=Math.min(...visible.map(r=>r.y)),maxY=Math.max(...visible.map(r=>r.y));const step=Math.min(14,Math.floor(132/(maxX-minX+1)),Math.floor(64/(maxY-minY+1)));return {visible,step,x:870-(minX+maxX)*step/2,y:36-(minY+maxY)*step/2};}
 const roomColor:Record<Room['kind'],number>={start:0xb08a64,combat:0x827366,treasure:gold,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf};
@@ -19,7 +19,7 @@ export function hudArt(g:G,hp:number,rooms:readonly Room[],current:Room){
  icon(g,'key',20,42,gold);icon(g,'coin',90,42,gold);icon(g,'bomb',160,42,0xb4a3a4);
  icon(g,'damage',20,607,0xd69a91);icon(g,'rate',127,607,0xe8c477);icon(g,'speed',242,607,0x83cde0);
  const m=mapLayout(rooms,current),size=Math.max(3,m.step-3);
- for(const r of m.visible){const x=m.x+r.x*m.step,y=m.y+r.y*m.step;for(const n of m.visible)if((n.x===r.x+1&&n.y===r.y)||(n.y===r.y+1&&n.x===r.x)){p(g,x,y,n.x===r.x?2:m.step,n.y===r.y?2:m.step,0x69505d);}}
+ for(const r of m.visible){const x=m.x+r.x*m.step,y=m.y+r.y*m.step;for(const n of m.visible)if(connected(r,n)&&((n.x===r.x+1&&n.y===r.y)||(n.y===r.y+1&&n.x===r.x))){p(g,x,y,n.x===r.x?2:m.step,n.y===r.y?2:m.step,0x69505d);}}
  for(const r of m.visible){const x=m.x+r.x*m.step-size/2,y=m.y+r.y*m.step-size/2;const seen=r.visited||r===current;p(g,x,y,size,size,seen?roomColor[r.kind]:0x3d3444);if(r===current){g.lineStyle(1,0xffefc3);g.strokeRect(Math.round(x)-1,Math.round(y)-1,size+2,size+2);}if(r.cleared&&seen&&size>=6)p(g,x+2,y+2,2,2,0xe6d8b7);if(r.locked&&size>=6)p(g,x+size-3,y+1,2,3,gold);}
 }
 export function statText(a:Attack){return [a.damage.toFixed(1),(1000/a.cooldown).toFixed(1)+'/s',Math.round(a.speed).toString()];}

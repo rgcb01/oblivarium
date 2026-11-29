@@ -17,13 +17,13 @@ import {itemInfo,previewStats} from './itemInfo';
 import { catalog, compileAttack, itemOrder, quality, type Item } from './items';
 import {collectResource,openChest,placeChestLoot,resourceNames,type Wallet} from './economy';
 import {FLOOR_COUNT,floorNames,floorSeed,createFloor,floorProgress,canDescend,eliteSlot} from './floors';
-import {enemySpawnPoints,moveWithWalls,blocked,blastObstacles,pushBlock,trapState,type Room} from './dungeon';
+import {connected,blastSecretWalls,enemySpawnPoints,moveWithWalls,blocked,blastObstacles,pushBlock,trapState,type Room} from './dungeon';
 import {makeShot,stepShots,type Shot} from './projectiles';
 import {bossMove,curtainOrigin,floorBoss,bossNames,type BossKind} from './boss';
 import {attackDelay} from './encounters';
 import {spawn,stepActor,stepBullets,enemyWindup,enemyAttacking,enemyContact,type Kind,type Actor,type Bullet} from './enemies';
 import {sprite,itemSprite} from './art';
-import {worldFloor,doorArt,pitClusterArt,bridgeArt,rockArt,crateArt,decorArt,plateArt,trapArt,fireArt,pixelShadow,roomIdentityArt,remainsArt,rubbleArt} from './worldArt';
+import {specialRoomArt,worldFloor,doorArt,pitClusterArt,bridgeArt,rockArt,crateArt,decorArt,plateArt,trapArt,fireArt,pixelShadow,roomIdentityArt,remainsArt,rubbleArt} from './worldArt';
 import {facing,poseFrame,motion,type Pose} from './animation';
 import {transformations,forms,anatomy} from './transformations';
 import {makeAtmosphere,floorDetails,ambientArt,type Atmosphere} from './atmosphere';
@@ -131,7 +131,7 @@ class Museum extends Phaser.Scene {
   burst(x:number,y:number,color:number,count=8){const cap=visualBudget(this.shots.length,this.bullets.length,settings.lowEffects).particleLimit;if(!cap)return;for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=40+Math.random()*110;this.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.2+Math.random()*.25,color});}if(this.particles.length>cap)this.particles.splice(0,this.particles.length-cap);}
   fx(kind:Effect['kind'],x:number,y:number,t:number,radius:number,color:number,duration=360,tx?:number,ty?:number){if(kind==='blast'||kind==='death'||kind==='transform')audio.play(kind);else if(kind==='spark')audio.play('hit');this.effects.push({kind,x,y,at:t,radius,color,duration,tx,ty});if(this.effects.length>limits.effects)this.effects.splice(0,this.effects.length-limits.effects);}
   hurt(t:number,sourceX=this.x,sourceY=this.y){if(t<=this.hurtUntil)return;const dx=this.x-sourceX,dy=this.y-sourceY,d=Math.hypot(dx,dy)||1;this.knockX=dx/d*180;this.knockY=dy/d*180;this.hp--;audio.play('hurt');this.hurtAt=t;this.hurtUntil=t+1000;this.burst(this.x,this.y,0xe88087,16);if(settings.shake&&!settings.reducedMotion)this.cameras.main.shake(100,.006);}
-  neighbor(dx:number,dy:number){return this.rooms.find(r=>r.x===this.room.x+dx&&r.y===this.room.y+dy);}
+  neighbor(dx:number,dy:number){return this.rooms.find(r=>r.x===this.room.x+dx&&r.y===this.room.y+dy&&connected(this.room,r));}
   update(_time:number,delta:number){
     this.restoreWorld();
     const t=this.runClock+=this.transition?0:Math.min(delta,40);
@@ -144,7 +144,7 @@ class Museum extends Phaser.Scene {
     const mx=Number(this.keys.D.isDown)-Number(this.keys.A.isDown),my=Number(this.keys.S.isDown)-Number(this.keys.W.isDown);
     if(mx||my)this.moveAim=Math.atan2(my,mx);this.moving=!!(mx||my);if(pushBlock(this.room,this.x,this.y,mx,my,dt)&&this.room.puzzle?.solved){this.notice.setText('Pressure plate activated');this.noticeUntil=t+1800;this.burst(600,330,0xe8c477,16);}const ml=Math.hypot(mx,my)||1,wet=wetSpeed(this.room.hazards??[],this.x,this.y);const pos=moveWithWalls(this.x,this.y,(mx/ml*220*wet+this.knockX)*dt,(my/ml*220*wet+this.knockY)*dt,13,this.walkObstacles);this.moving=Math.hypot(pos.x-this.x,pos.y-this.y)>.01;this.x=pos.x;this.y=pos.y;this.knockX*=Math.exp(-dt*14);this.knockY*=Math.exp(-dt*14);
     if(Phaser.Input.Keyboard.JustDown(this.keys.E)&&this.bombs>0){this.bombs--;audio.play('bomb');this.planted.push({x:this.x,y:this.y,at:t+700});}
-    for(const bomb of this.planted){if(t<bomb.at)continue;const {x,y}=bomb;this.fx('blast',x,y,t,110,0xe9a45d,460);this.burst(x,y,0xe9a45d,32);if(settings.shake&&!settings.reducedMotion)this.cameras.main.shake(110,.004);blastObstacles(x,y,110,this.room.obstacles);disableSteam(this.room.hazards??[],x,y,110);const chest=this.room.chest;if(chest&&Math.hypot(x-chest.x,y-chest.y)<110&&this.room.cleared){const wallet=this.wallet();const loot=openChest(chest,wallet,true);this.applyWallet(wallet);if(loot.length)(this.room.drops??=[]).push(...placeChestLoot(loot,chest,(x,y)=>blocked(x,y,14,this.walkObstacles)));}for(const fire of this.room.fires??[])if(Math.hypot(fire.x-x,fire.y-y)<110)fire.hp=0;for(const e of this.enemies)if(Math.hypot(e.x-x,e.y-y)<110){e.hp-=4;if(e.hp<=0){this.fx('death',e.x,e.y,t,36,0xd69a91);this.burst(e.x,e.y,0xd69a91,18);}}for(const [dx,dy,px,py] of [[-1,0,55,330],[1,0,905,330],[0,-1,480,95],[0,1,480,565]]){const n=this.neighbor(dx,dy);if(n?.hidden&&Math.hypot(x-px,y-py)<110)n.hidden=false;}}
+    for(const bomb of this.planted){if(t<bomb.at)continue;const {x,y}=bomb;this.fx('blast',x,y,t,110,0xe9a45d,460);this.burst(x,y,0xe9a45d,32);if(settings.shake&&!settings.reducedMotion)this.cameras.main.shake(110,.004);blastObstacles(x,y,110,this.room.obstacles);disableSteam(this.room.hazards??[],x,y,110);const chest=this.room.chest;if(chest&&Math.hypot(x-chest.x,y-chest.y)<110&&this.room.cleared){const wallet=this.wallet();const loot=openChest(chest,wallet,true);this.applyWallet(wallet);if(loot.length)(this.room.drops??=[]).push(...placeChestLoot(loot,chest,(x,y)=>blocked(x,y,14,this.walkObstacles)));}for(const fire of this.room.fires??[])if(Math.hypot(fire.x-x,fire.y-y)<110)fire.hp=0;for(const e of this.enemies)if(Math.hypot(e.x-x,e.y-y)<110){e.hp-=4;if(e.hp<=0){this.fx('death',e.x,e.y,t,36,0xd69a91);this.burst(e.x,e.y,0xd69a91,18);}}if(blastSecretWalls(this.rooms,this.room,x,y,110)){this.notice.setText('A hidden passage opens');this.noticeUntil=t+1800;audio.play('door');}}
     this.planted=this.planted.filter(b=>t<b.at);
     if(this.room.cleared&&!this.planted.length){
       const exits=[[-1,0, mx<0&&this.x<60&&Math.abs(this.y-330)<55, 880,this.y],[1,0,mx>0&&this.x>900&&Math.abs(this.y-330)<55,80,this.y],[0,-1,my<0&&this.y<100&&Math.abs(this.x-480)<55,this.x,540],[0,1,my>0&&this.y>560&&Math.abs(this.x-480)<55,this.x,120]] as const;
@@ -238,7 +238,7 @@ class Museum extends Phaser.Scene {
     if(this.textures.exists('wall-tiles'))for(let i=0;i<14;i++){const frame=wallFrame(this.floorData.style,this.room.kind==='boss'?1:this.room.kind==='shop'||this.room.kind==='treasure'?2:this.room.kind==='secret'||this.room.kind==='puzzle'?3:0);let img=this.wallTiles[i];if(!img){img=this.add.image(60+i*60,96,'wall-tiles',frame).setDepth(-2);this.wallTiles[i]=img;}img.setFrame(frame).setDisplaySize(58,40).setVisible(true);}
   }
   draw(t:number){const g=this.art,fg=this.overlay;g.clear();fg.clear();const env=this.room.environment,budget=visualBudget(this.shots.length,this.bullets.length,settings.lowEffects);
-    if(this.backdropDirty){const bg=this.backdrop;bg.clear();worldFloor(bg,this.seed+this.room.x*31+this.room.y*97,this.room.kind,this.textures.exists('floor-tiles'),this.textures.exists('wall-tiles'));this.drawTiles();galleryTrim(bg,this.floorData.style,this.seed);floorDetails(bg,this.atmosphere);if(env){pitClusterArt(bg,env.pits);for(const b of env.bridges)bridgeArt(bg,b.x,b.y,b.w,b.h);for(const d of env.decor)decorArt(bg,d);}this.backdropDirty=false;}
+    if(this.backdropDirty){const bg=this.backdrop;bg.clear();worldFloor(bg,this.seed+this.room.x*31+this.room.y*97,this.room.kind,this.textures.exists('floor-tiles'),this.textures.exists('wall-tiles'));this.drawTiles();galleryTrim(bg,this.floorData.style,this.seed);floorDetails(bg,this.atmosphere);specialRoomArt(bg,this.room.kind);if(env){pitClusterArt(bg,env.pits);for(const b of env.bridges)bridgeArt(bg,b.x,b.y,b.w,b.h);for(const d of env.decor)decorArt(bg,d);}this.backdropDirty=false;}
     ambientArt(g,this.atmosphere,t);roomIdentityArt(g,this.room.kind,this.seed+this.room.x*31+this.room.y*97,t);
     for(const mark of this.remains.get(this.room)??[])remainsArt(g,mark.x,mark.y,mark.kind);
     for(const gr of this.fireGraphics)gr.setVisible(false);

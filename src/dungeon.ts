@@ -5,9 +5,17 @@ import type {Environment} from './environment';
 import {roomLibrary,materializeRoom,type Fire} from './roomGrid';
 import {rollRelic,type Item} from './items';
 export type Obstacle={x:number;y:number;w:number;h:number;breakable:boolean;destroyed?:boolean;movable?:boolean;furniture?:Furniture;hp?:number};
-export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'puzzle';locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[]};
+export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'puzzle';locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[];secretDoors?:string[]};
 export function random(seed:number){let n=seed>>>0;return()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+export const roomKey=(r:{x:number;y:number})=>r.x+','+r.y;
+export const adjacent=(a:Room,b:Room)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1;
+export function connected(a:Room,b:Room){if(!adjacent(a,b))return false;const secret=a.kind==='secret'?a:b.kind==='secret'?b:undefined;if(!secret)return true;const other=secret===a?b:a;if(other.kind!=='start'&&other.kind!=='combat')return false;return !secret.hidden&&(secret.secretDoors===undefined||secret.secretDoors.includes(roomKey(other)));}
+export function blastSecretWalls(rooms:readonly Room[],current:Room,x:number,y:number,radius:number){let opened=0;for(const [dx,dy,px,py] of [[-1,0,55,330],[1,0,905,330],[0,-1,480,95],[0,1,480,565]]){if(Math.hypot(x-px,y-py)>radius)continue;const n=rooms.find(r=>r.x===current.x+dx&&r.y===current.y+dy);if(!n||connected(current,n))continue;const secret=current.kind==='secret'?current:n.kind==='secret'?n:undefined;if(!secret)continue;const other=secret===current?n:current;if(other.kind!=='start'&&other.kind!=='combat')continue;secret.secretDoors??=[];secret.secretDoors.push(roomKey(other));secret.hidden=false;opened++;}return opened;}
+function positionSecret(rooms:Room[],seed:number){const secret=rooms.find(r=>r.kind==='secret');if(!secret)return;const normal=rooms.filter(r=>r!==secret),candidates=new Map<string,{x:number;y:number;n:number}>();for(const r of normal.filter(r=>r.kind==='start'||r.kind==='combat'))for(const [dx,dy] of dirs){const x=r.x+dx,y=r.y+dy;if(normal.some(n=>n.x===x&&n.y===y))continue;const near=normal.filter(n=>Math.abs(n.x-x)+Math.abs(n.y-y)===1);if(near.some(n=>n.kind!=='start'&&n.kind!=='combat'))continue;candidates.set(roomKey({x,y}),{x,y,n:near.length});}const best=Math.max(0,...[...candidates.values()].map(p=>p.n)),pool=[...candidates.values()].filter(p=>p.n===best);const rng=random(seed^0x53454352);if(pool.length){const p=pool[Math.floor(rng()*pool.length)];secret.x=p.x;secret.y=p.y;}secret.hidden=true;secret.secretDoors=[];
+// Different caches, always consumables; relics remain exclusive to treasure rooms.
+const roll=rng();secret.drops=roll<.34?[{kind:'coin',x:420,y:330,amount:3},{kind:'coin',x:540,y:330,amount:3}]:roll<.67?[{kind:'bomb',x:420,y:330,amount:1},{kind:'key',x:540,y:330,amount:1}]:[{kind:'heart',x:420,y:330,amount:1},{kind:'bomb',x:540,y:330,amount:1}];}
+
 export function layout(index:number):Obstacle[]{
  const blocks=[[],[[310,230],[650,430]],[[310,430],[650,230]],[[300,330],[660,330]],[[350,200],[610,460],[350,460],[610,200]],[[240,220],[720,440]],[[240,440],[720,220]],[[320,180],[640,180]],[[320,480],[640,480]],[[240,330],[720,330]],[[360,230],[600,430]],[[360,430],[600,230]],[[220,190],[740,190],[220,470],[740,470]],[[380,180],[580,480]],[[580,180],[380,480]],[[280,250],[680,250],[480,440]],[[280,410],[680,410],[480,210]],[[230,270],[730,390],[480,180]],[[230,390],[730,270],[480,480]],[[320,220],[640,220],[320,440],[640,440]]];
  return blocks[index%blocks.length].map(([x,y],i)=>({x,y,w:48,h:48,breakable:i%2===0}));
@@ -40,6 +48,7 @@ export function generateDungeon(seed:number,items:readonly Item[],floor=1,librar
   r.encounter=chooseEncounter(r.depth,maxDepth,template.rows,used,rng,floor,library);used.add(r.encounter.id);
   if(r.depth===1||r.encounter.enemies.length>=4||r.encounter.enemies.filter(k=>k==='friend').length>=2)delete r.trap;
  }
+ positionSecret(rooms,seed);
  return rooms;
 }
 export function blocked(x:number,y:number,radius:number,obstacles:readonly Obstacle[]){return obstacles.some(o=>!o.destroyed&&Math.hypot(x-Math.max(o.x-o.w/2,Math.min(o.x+o.w/2,x)),y-Math.max(o.y-o.h/2,Math.min(o.y+o.h/2,y)))<radius);}
