@@ -4,14 +4,14 @@ export type Room={x:number;y:number;cleared:boolean;reward?:Item;boss?:boolean;k
 export function random(seed:number){let n=seed>>>0;return()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 export function layout(index:number):Obstacle[]{
- const blocks=[[],[[310,230],[650,430]],[[310,430],[650,230]],[[300,330],[660,330]],[[350,200],[610,460],[350,460],[610,200]]];
+ const blocks=[[],[[310,230],[650,430]],[[310,430],[650,230]],[[300,330],[660,330]],[[350,200],[610,460],[350,460],[610,200]],[[240,220],[720,440]],[[240,440],[720,220]],[[320,180],[640,180]],[[320,480],[640,480]],[[240,330],[720,330]],[[360,230],[600,430]],[[360,430],[600,230]],[[220,190],[740,190],[220,470],[740,470]],[[380,180],[580,480]],[[580,180],[380,480]],[[280,250],[680,250],[480,440]],[[280,410],[680,410],[480,210]],[[230,270],[730,390],[480,180]],[[230,390],[730,270],[480,480]],[[320,220],[640,220],[320,440],[640,440]]];
  return blocks[index%blocks.length].map(([x,y],i)=>({x,y,w:48,h:48,breakable:i%2===0}));
 }
 export function generateDungeon(seed:number,items:readonly Item[]):Room[]{
  const rng=random(seed),rooms:Room[]=[{x:0,y:0,kind:'start',cleared:true,visited:true,obstacles:[]}];
  const pick=<T>(xs:readonly T[])=>xs[Math.floor(rng()*xs.length)];
  const free=(x:number,y:number)=>!rooms.some(r=>r.x===x&&r.y===y);
- while(rooms.length<8){const p=pick(rooms),[dx,dy]=pick(dirs),x=p.x+dx,y=p.y+dy;if(free(x,y))rooms.push({x,y,kind:'combat',cleared:false,obstacles:layout(1+Math.floor(rng()*4))});}
+ while(rooms.length<8){const p=pick(rooms),[dx,dy]=pick(dirs),x=p.x+dx,y=p.y+dy;if(free(x,y))rooms.push({x,y,kind:'combat',cleared:false,obstacles:layout(1+Math.floor(rng()*19))});}
  const distance=(r:Room)=>Math.abs(r.x)+Math.abs(r.y);
  const ordered=rooms.slice(1).sort((a,b)=>distance(b)-distance(a));
  const boss=ordered[0];boss.boss=true;boss.kind='boss';boss.obstacles=[];
