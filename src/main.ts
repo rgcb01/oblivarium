@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 
 import { catalog, compileAttack, itemOrder, type Item } from './items';
-import {generateDungeon,moveWithWalls,blocked,blastObstacles,type Room} from './dungeon';
+import {generateDungeon,moveWithWalls,blocked,blastObstacles,pushBlock,trapState,type Room} from './dungeon';
 import {makeShot,stepShots,type Shot} from './projectiles';
 import {spawn,stepActor,stepBullets,kinds,type Actor,type Bullet} from './enemies';
 import {sprite,itemSprite,floor,obstacleArt} from './art';
@@ -36,13 +36,14 @@ class Museum extends Phaser.Scene {
     if(this.ended)return;
     const dt=Math.min(delta,40)/1000;
     const mx=Number(this.keys.D.isDown)-Number(this.keys.A.isDown),my=Number(this.keys.S.isDown)-Number(this.keys.W.isDown);
-    this.moving=!!(mx||my);const ml=Math.hypot(mx,my)||1;const pos=moveWithWalls(this.x,this.y,mx/ml*220*dt,my/ml*220*dt,13,this.room.obstacles);this.x=pos.x;this.y=pos.y;
+    this.moving=!!(mx||my);if(pushBlock(this.room,this.x,this.y,mx,my,dt)&&this.room.puzzle?.solved){this.notice.setText('Pressure plate activated');this.noticeUntil=t+1800;this.burst(600,330,0xe8c477,16);}const ml=Math.hypot(mx,my)||1;const pos=moveWithWalls(this.x,this.y,mx/ml*220*dt,my/ml*220*dt,13,this.room.obstacles);this.x=pos.x;this.y=pos.y;
     if(Phaser.Input.Keyboard.JustDown(this.keys.E)&&this.bombs>0){this.bombs--;this.blastX=this.x;this.blastY=this.y;this.blastUntil=t+250;blastObstacles(this.x,this.y,110,this.room.obstacles);for(const e of this.enemies)if(Math.hypot(e.x-this.x,e.y-this.y)<110)e.hp-=4;for(const [dx,dy,px,py] of [[-1,0,55,330],[1,0,905,330],[0,-1,480,95],[0,1,480,565]]){const n=this.neighbor(dx,dy);if(n?.hidden&&Math.hypot(this.x-px,this.y-py)<110)n.hidden=false;}}
     if(this.room.cleared){
       const exits=[[-1,0, this.x<60&&Math.abs(this.y-330)<55, 880,this.y],[1,0,this.x>900&&Math.abs(this.y-330)<55,80,this.y],[0,-1,this.y<100&&Math.abs(this.x-480)<55,this.x,540],[0,1,this.y>560&&Math.abs(this.x-480)<55,this.x,120]] as const;
       for(const [dx,dy,hit,x,y] of exits){const n=this.neighbor(dx,dy);if(hit&&n&&!n.hidden){if(n.locked){if(!this.keyCount)continue;this.keyCount--;n.locked=false;}this.enter(n,x,y);break;}}
     }
     this.x=Phaser.Math.Clamp(this.x,55,905);this.y=Phaser.Math.Clamp(this.y,95,565);
+    if(this.room.trap&&trapState(t,this.room.trap.phase)==='active'&&Math.hypot(this.x-this.room.trap.x,this.y-this.room.trap.y)<42)this.hurt(t);
     let ax=Number(this.keys.RIGHT.isDown)-Number(this.keys.LEFT.isDown),ay=Number(this.keys.DOWN.isDown)-Number(this.keys.UP.isDown);
     if(this.input.activePointer.isDown){ax=this.input.activePointer.worldX-this.x;ay=this.input.activePointer.worldY-this.y;}
     if((ax||ay)&&t>=this.nextShot){this.nextShot=t+this.attack.cooldown;const a=Math.atan2(ay,ax);this.lastAim=a;this.recoilUntil=t+90;for(const off of this.attack.offsets)this.shots.push(makeShot(this.x,this.y,a+off,this.attack));}
@@ -54,19 +55,21 @@ class Museum extends Phaser.Scene {
     const hostile=stepBullets(this.bullets,dt,this.room.obstacles,this.x,this.y);this.bullets=hostile.bullets;if(hostile.hit&&t>this.hurtUntil){this.hurt(t);}
     if(!this.enemies.length&&!this.room.cleared){this.room.cleared=true;this.bullets=[];this.coins+=this.room.coins??0;this.room.coins=0;}
     if(this.room.cleared&&this.room.key&&Math.hypot(this.x-480,this.y-280)<30){this.keyCount++;this.room.key=false;}
-    if(this.room.cleared&&this.room.reward&&Math.hypot(this.x-480,this.y-330)<30&&(this.room.kind!=='shop'||(this.coins>=4&&Phaser.Input.Keyboard.JustDown(this.keys.F)))){if(this.room.kind==='shop')this.coins-=4;this.notice.setText(catalog[this.room.reward].name);this.noticeUntil=t+1800;this.burst(480,330,0xf3d28c,20);this.items.add(this.room.reward);this.attack=compileAttack(this.items);delete this.room.reward;}
+    if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)&&this.room.reward&&Math.hypot(this.x-480,this.y-330)<30&&(this.room.kind!=='shop'||(this.coins>=4&&Phaser.Input.Keyboard.JustDown(this.keys.F)))){if(this.room.kind==='shop')this.coins-=4;this.notice.setText(catalog[this.room.reward].name);this.noticeUntil=t+1800;this.burst(480,330,0xf3d28c,20);this.items.add(this.room.reward);this.attack=compileAttack(this.items);delete this.room.reward;}
     for(const p of this.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}this.particles=this.particles.filter(p=>p.life>0);this.notice.setVisible(t<this.noticeUntil);
     this.draw(t);
     if(this.hp<=0){this.ended=true;this.banner.setText('SPECIMEN LOST\nPress R to restart');}
-    else if(this.rooms.filter(r=>r.kind==='combat'||r.kind==='boss').every(r=>r.cleared)){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
+    else if(this.room.boss&&this.room.cleared&&this.rooms.filter(r=>r.kind==='combat'||r.kind==='boss').every(r=>r.cleared)){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
   }
   draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);floor(g,this.seed+this.room.x*31+this.room.y*97);
     const doors=[[-1,0,40,280,22,100],[1,0,898,280,22,100],[0,-1,430,80,100,22],[0,1,430,558,100,22]];
-    for(const [dx,dy,x,y,w,h] of doors){const n=this.neighbor(dx,dy);if(n){g.fillStyle(n.hidden?0x574650:n.locked?0x718eb0:n.kind==='shop'?0x54a691:this.room.cleared?0xb99460:0x8b414e);g.fillRect(x,y,w,h);}}
-    for(const o of this.room.obstacles)if(!o.destroyed){obstacleArt(g,o.x,o.y,o.w,o.h,o.breakable);}
+    for(const [dx,dy,x,y,w,h] of doors){const n=this.neighbor(dx,dy);if(n){g.fillStyle(n.hidden?0x574650:n.locked?0x718eb0:n.kind==='shop'?0x54a691:n.kind==='puzzle'?0xa58abf:this.room.cleared?0xb99460:0x8b414e);g.fillRect(x,y,w,h);}}
+    if(this.room.puzzle){const p=this.room.puzzle;g.fillStyle(p.solved?0x73a984:0x7d6846);g.fillRect(p.x-29,p.y-29,58,58);g.lineStyle(2,0xe8c477);g.strokeRect(p.x-29,p.y-29,58,58);}
+    if(this.room.trap){const p=this.room.trap,state=trapState(t,p.phase);g.fillStyle(state==='active'?0xd65c66:state==='warning'?0xdca85d:0x62515c,.8);g.fillCircle(p.x,p.y,42);if(state==='active'){g.fillStyle(0xe8d7ad);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)g.fillTriangle(p.x+i*20-5,p.y+j*20+6,p.x+i*20+5,p.y+j*20+6,p.x+i*20,p.y+j*20-9);}}
+    for(const o of this.room.obstacles)if(!o.destroyed){obstacleArt(g,o.x,o.y,o.w,o.h,o.breakable);if(o.movable){g.lineStyle(3,0xc8aa77);g.strokeRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);}}
     if(this.room.cleared&&this.room.key){g.fillStyle(0xf0cd70);g.fillCircle(480,280,8);g.fillRect(480,278,17,5);}
     if(t<this.blastUntil){g.fillStyle(0xe9a45d,.3);g.fillCircle(this.blastX,this.blastY,110);}
-    if(this.room.cleared&&this.room.reward){g.fillStyle(this.room.kind==='shop'?0x54a691:0xe8c477);g.fillRect(464,342,32,6);itemSprite(g,this.room.reward,480,330+Math.round(Math.sin(t/180)*3));}
+    if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)&&this.room.reward){g.fillStyle(this.room.kind==='shop'?0x54a691:0xe8c477);g.fillRect(464,342,32,6);itemSprite(g,this.room.reward,480,330+Math.round(Math.sin(t/180)*3));}
     for(const e of this.enemies){g.fillStyle(0x120e18,.45);g.fillEllipse(e.x,e.y+(e.boss?25:13),e.boss?68:34,12);if((e.kind==='soldier'||e.boss)&&e.cooldown<.35){g.lineStyle(2,0xe8ad75,.75);g.strokeCircle(e.x,e.y,e.boss?40:23);}if(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8){g.lineStyle(2,0xe8ad75,.8);g.strokeCircle(e.x,e.y,24);}sprite(g,e.kind,e.x,e.y,e.boss?6:3,t,e.kind==='friend'&&e.age%2.8<1.1?.35:1,this.x<e.x);if(e.boss){g.fillStyle(0x241c2d);g.fillRect(330,86,300,8);g.fillStyle(0xb94e76);g.fillRect(330,86,300*Math.max(0,e.hp/e.maxHp),8);}}
     for(const b of this.bullets){g.fillStyle(0xf08c73);g.fillCircle(b.x,b.y,6);}
     for(const s of this.shots){g.fillStyle(s.attack.color);g.fillCircle(s.x,s.y,5);}
@@ -75,7 +78,7 @@ class Museum extends Phaser.Scene {
     sprite(g,'player',px,py,3,this.moving?t:0,t<this.hurtUntil&&Math.floor(t/80)%2?.45:1,Math.cos(this.lastAim)<0);
     if(this.items.has('mushroom')){g.fillStyle(0x79a55c);g.fillCircle(this.x,this.y-13,8);}
     if(this.items.has('battery')){g.lineStyle(2,0x8deaff);g.strokeCircle(this.x,this.y,17);}
-    for(const r of this.rooms){if(r.hidden||(!r.visited&&r.kind==='secret'))continue;g.fillStyle(r===this.room?0xe8c477:r.kind==='treasure'?0x718eb0:r.kind==='shop'?0x54a691:r.kind==='boss'?0x923a65:r.cleared?0x827366:0x514657);g.fillRect(790+r.x*15,40+r.y*12,12,10);}
+    for(const r of this.rooms){if(r.hidden||(!r.visited&&r.kind==='secret'))continue;g.fillStyle(r===this.room?0xe8c477:r.kind==='treasure'?0x718eb0:r.kind==='shop'?0x54a691:r.kind==='puzzle'?0xa58abf:r.kind==='boss'?0x923a65:r.cleared?0x827366:0x514657);g.fillRect(790+r.x*15,40+r.y*12,12,10);}
     this.hud.setText('INFANTIA   |   '+this.room.kind.toUpperCase()+'     Seed '+this.seed+'\n                              K '+this.keyCount+'     $ '+this.coins+'     B '+this.bombs);
     for(let i=0;i<6;i++){const x=30+i*24,y=52;g.fillStyle(i<this.hp?0xc45c77:0x51404d);g.fillCircle(x-4,y-3,5);g.fillCircle(x+4,y-3,5);g.fillTriangle(x-9,y-1,x+9,y-1,x,y+9);}
     g.fillStyle(0x211b29);g.fillRect(0,590,W,50);
