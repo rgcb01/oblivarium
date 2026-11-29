@@ -1,7 +1,7 @@
 import {itemOrder,type Item} from './items';
 import {forms,type Collection} from './transformations';
 import type {Kind} from './enemies';
-export const enemyIds:readonly Kind[]=['doll','soldier','jack','friend','lastFriend'];
+export const enemyIds:readonly Kind[]=['doll','soldier','jack','friend','nurseryWarden','clockworkKing','lastFriend'];
 export const formIds=Object.keys(forms) as Collection[];
 export type CollectionRecord={relics:Item[];seen:Kind[];defeated:Kind[];forms:Collection[];expeditions:number;victories:number};
 export const collectionKey='oblivarium.collection.v1';
