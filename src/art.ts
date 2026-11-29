@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type {Kind} from './enemies';
 import type {Item} from './items';
 import {motion,type Pose,type Direction} from './animation';
-import {visualLayers} from './mutations';
+import {visualLayers,mutationCatalog} from './mutations';
 import {anatomy} from './transformations';
 type G=Phaser.GameObjects.Graphics;
 const palette:Record<string,number>={'1':0x29202c,'2':0x947579,'3':0xd0b39c,'4':0xf1dfc3,'5':0x513845,'6':0x859b75,'7':0x68704c,'8':0xbca5d5,'9':0xa35065,'a':0xd7aa65,'b':0x83cde0};
@@ -66,11 +66,11 @@ export function sprite(g:G,kind:Kind|'player',x:number,y:number,scale:number,t:n
  if(form.fractured){px(12,3+dy,2,5,'8');px(14,8+dy,3,1,'b');px(16,9+dy,1,5,'8');}
  if(kind==='lastFriend'){for(let i=0;i<5;i++){px(8+i*2,6,1,1,'4');px(9+i*2,23,1,1,'5');}}
 }
-const icons:Record<Item,string[]> = {
+const icons:Partial<Record<Item,string[]>> = {
  prism:['..8..','.8b8.','8b4b8','.888.','..8..'],battery:['.111.','1bb11','1b4b1','1bbb1','.111.'],mushroom:['.666.','66466','66666','..3..','.333.'],spring:['.bbb.','...b.','.bbb.','.b...','.bbb.'],metronome:['..a..','.aaa.','.a4a.','a44aa','11111'],needle:['....b','...b.','..b..','.b...','a....'],mirror:['.aaa.','ab4ba','ab4ba','abbba','.aaa.'],fang:['.444.','4444.','.444.','..44.','..4..'],eye:['.333.','34443','34b43','34443','.333.'],firecracker:['...a.','..a..','.999.','.949.','.999.'],kaleidoscope:['.888.','.8b8.','.8a8.','.8b8.','.888.'],bell:['..a..','.aaa.','.aaa.','aaaaa','..a..'],apple:['..6..','.696.','99999','99999','.999.'],ribbon:['9...9','99.99','.999.','9...9','9...9'],clock:['.aaa.','a444a','a414a','a441a','.aaa.'],marble:['.bbb.','b44bb','b4b8b','bb88b','.bbb.'],scissors:['b...b','.b.b.','..b..','.9.9.','.9.9.'],compass:['.aaa.','a444a','a9b4a','a4b4a','.aaa.'],dice:['.333.','34443','34143','34443','.333.'],candle:['..a..','..9..','..4..','..4..','.aaa.'],tooth:['.444.','44444','44444','.4.4.','.4.4.'],magnet:['9...9','9...9','9...9','b999b','.999.'],spool:['aaaaa','.999.','.999.','.999.','aaaaa'],feather:['...44','..443','.443.','443..','3....'],radio:['..b..','.111.','1aab1','1bbb1','11111'],shell:['..33.','.343.','34343','33433','.333.'],mask:['.444.','41414','44444','.414.','..4..'],hourglass:['aaaaa','.4a4.','..a..','.a4a.','aaaaa'],rose:['.999.','99999','.999.','..6..','.66..'],star:['..a..','a.a.a','.aaa.','aaaaa','.a.a.']
 };
 export function itemSprite(g:G,id:Item,x:number,y:number){
- const rows=icons[id];if(!rows)return;
+ const rows=icons[id]??mutationCatalog[id].pixels;
  // A 16-unit icon canvas with a beveled, outlined silhouette and one-pixel highlights.
  const u=1.5,ox=x-12,oy=y-12;
  const at=(i:number,j:number)=>rows[j]?.[i]??'.';
