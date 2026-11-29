@@ -9,9 +9,9 @@ function pixel(g:G,x:number,y:number,w:number,h:number,c:number){g.fillStyle(c);
 function stamp(g:G,x:number,y:number,rows:readonly string[],p:number,colors:Record<string,number>){rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')pixel(g,x+i*p,y+j*p,p,p,colors[c]??ink);}));}
 const roomPalettes:Partial<Record<Room['kind'],number[]>>={start:[0x4c3b45,0x503e48,0x493843,0x54414a],treasure:[0x51433d,0x594a40,0x55463d,0x4d4039],secret:[0x35313f,0x393442,0x3c3746,0x342e3b],puzzle:[0x393b4b,0x3e4050,0x424253,0x373847],boss:[0x42303c,0x47313d,0x493440,0x45313b],shop:[0x3b393b,0x403d3d,0x44403f,0x3e3a3c]};
 const stones=[0x40313e,0x443440,0x483642,0x42323f];
-export function worldFloor(g:G,seed:number,kind:Room['kind'],textured=false){
+export function worldFloor(g:G,seed:number,kind:Room['kind'],textured=false,texturedWalls=false){
  if(!textured)pixel(g,40,80,880,500,shadow);
- else{pixel(g,40,80,880,40,shadow);pixel(g,40,540,880,40,shadow);pixel(g,40,120,50,420,shadow);pixel(g,870,120,50,420,shadow);}
+ else{if(!texturedWalls)pixel(g,40,80,880,40,shadow);else pixel(g,40,116,880,4,shadow);pixel(g,40,540,880,40,shadow);pixel(g,40,120,50,420,shadow);pixel(g,870,120,50,420,shadow);}
  const colors=roomPalettes[kind]??stones;
  // The floor uses exactly the same origin, pitch and extents as room content.
  if(!textured)for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){
@@ -28,7 +28,7 @@ export function worldFloor(g:G,seed:number,kind:Room['kind'],textured=false){
  // A deep, cutaway room shell: high back wall, tapered side walls and low front lip.
  const wall=kind==='boss'?0x65404b:kind==='shop'?0x5e5144:0x66505a;
  const panel=kind==='boss'?0x50303e:kind==='shop'?0x49433c:0x50404b;
- pixel(g,20,72,920,22,ink);
+ if(!texturedWalls){pixel(g,20,72,920,22,ink);
  pixel(g,26,76,908,8,0x947579);
  pixel(g,28,84,904,25,wall);
  for(let x=38;x<920;x+=60){
@@ -37,7 +37,7 @@ export function worldFloor(g:G,seed:number,kind:Room['kind'],textured=false){
   pixel(g,x+2,101,w-4,2,0x392a36);
   if(hash(x,0,seed)%4===0){pixel(g,x+22,92,2,7,0x382a36);pixel(g,x+24,98,6,2,0x382a36);}
  }
- pixel(g,28,108,904,6,0x987050);pixel(g,28,114,904,4,ink);
+ pixel(g,28,108,904,6,0x987050);pixel(g,28,114,904,4,ink);}
  // The side walls recede toward the floor and leave the existing collision boundary clear.
  for(const x of [20,910]){
   pixel(g,x,94,30,482,ink);pixel(g,x+4,98,22,474,wall);
