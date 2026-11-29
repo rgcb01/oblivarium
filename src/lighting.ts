@@ -24,7 +24,7 @@ export function occluded(l:Light,x:number,y:number,obstacles:readonly Obstacle[]
 }
 export function sampleLight(x:number,y:number,lights:readonly Light[],obstacles:readonly Obstacle[]){
  let illumination=0,red=0,green=0,blue=0;
- for(const l of lights){const d=Math.hypot(x-l.x,y-l.y)/l.radius;if(d>=1)continue;const k=(1-d*d)**2*l.power*(occluded(l,x,y,obstacles)?.15:1);illumination+=k;red+=(l.color>>>16&255)*k;green+=(l.color>>>8&255)*k;blue+=(l.color&255)*k;}
+ for(const l of lights){const dx=x-l.x,dy=y-l.y,d2=(dx*dx+dy*dy)/(l.radius*l.radius);if(d2>=1)continue;const k=(1-d2)**2*l.power*(occluded(l,x,y,obstacles)?.15:1);illumination+=k;red+=(l.color>>>16&255)*k;green+=(l.color>>>8&255)*k;blue+=(l.color&255)*k;}
  const weight=Math.max(.001,illumination);
  return {illumination:Math.min(1,illumination),color:(Math.round(red/weight)<<16)|(Math.round(green/weight)<<8)|Math.round(blue/weight)};
 }

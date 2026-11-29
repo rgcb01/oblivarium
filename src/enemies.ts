@@ -47,8 +47,8 @@ export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle
  e.x=Math.max(57,Math.min(903,p.x));e.y=Math.max(97,Math.min(563,p.y));
 }
 export function stepBullets(bullets:Bullet[],dt:number,obstacles:Obstacle[],x:number,y:number){
- let hit=false;let impact:{x:number;y:number}|undefined;const children:Bullet[]=[];
- const alive=bullets.filter(b=>{const ox=b.x,oy=b.y;advanceBullet(b,dt);if(b.life<=0||b.x<40||b.x>920||b.y<80||b.y>580||blocked(b.x,b.y,5,obstacles))return false;const steps=Math.max(1,Math.ceil(Math.hypot(b.x-ox,b.y-oy)/4));for(let i=1;i<=steps;i++)if(blocked(ox+(b.x-ox)*i/steps,oy+(b.y-oy)*i/steps,5,obstacles))return false;if(segmentDistance(ox,oy,b.x,b.y,x,y)<10){hit=true;impact={x:b.x,y:b.y};return false;}return !splitBullet(b,children);});
+ let hit=false;let impact:{x:number;y:number}|undefined;const children:Bullet[]=[];const cover=obstacles.filter(o=>!o.destroyed);
+ const alive=bullets.filter(b=>{const ox=b.x,oy=b.y;advanceBullet(b,dt);if(b.life<=0||b.x<40||b.x>920||b.y<80||b.y>580||blocked(b.x,b.y,5,cover))return false;const steps=Math.max(1,Math.ceil(Math.hypot(b.x-ox,b.y-oy)/4));if(cover.length)for(let i=1;i<steps;i++)if(blocked(ox+(b.x-ox)*i/steps,oy+(b.y-oy)*i/steps,5,cover))return false;if(segmentDistance(ox,oy,b.x,b.y,x,y)<10){hit=true;impact={x:b.x,y:b.y};return false;}return !splitBullet(b,children);});
  return {bullets:alive.concat(children).slice(0,MAX_BULLETS),hit,impact};
 }
 

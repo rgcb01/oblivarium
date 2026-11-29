@@ -7,7 +7,7 @@ export function makeShot(x:number,y:number,angle:number,attack:Attack,depth=0,hi
  return {x,y,vx:Math.cos(angle)*attack.speed,vy:Math.sin(angle)*attack.speed,life:attack.lifetime,attack,bounces:attack.bounces,pierce:attack.pierce,depth,hit,originX:x,originY:y,angle,elapsed:0,reversed:false};
 }
 export function stepShots(shots:Shot[],enemies:Enemy[],dt:number,onHit?:(shot:Shot,target:Enemy,affected:Enemy[])=>void,obstacles:readonly Obstacle[]=[],onWall?:(shot:Shot)=>void):Shot[]{
- const children:Shot[]=[];
+ const children:Shot[]=[];const cover=obstacles.filter(o=>!o.destroyed);
  for(const s of shots){
   if(s.life<=0)continue;
   s.life-=dt;
@@ -28,17 +28,17 @@ export function stepShots(shots:Shot[],enemies:Enemy[],dt:number,onHit?:(shot:Sh
   if(wx||wy){if(s.bounces<=0){s.life=0;continue;}s.bounces--;if(wx)s.vx*=-1;if(wy)s.vy*=-1;s.x=Math.max(45,Math.min(915,s.x));s.y=Math.max(85,Math.min(575,s.y));}
   // Sweep the actual trajectory after steering; cover cannot be tunneled through.
   const distance=Math.hypot(s.x-ox,s.y-oy),steps=Math.max(1,Math.ceil(distance/4));let wall=false;
-  for(let i=1;i<=steps;i++){const x=ox+(s.x-ox)*i/steps,y=oy+(s.y-oy)*i/steps;if(blocked(x,y,5+a.size*4,obstacles)){s.x=x;s.y=y;wall=true;break;}}
+  if(cover.length)for(let i=1;i<=steps;i++){const x=ox+(s.x-ox)*i/steps,y=oy+(s.y-oy)*i/steps;if(blocked(x,y,5+a.size*4,cover)){s.x=x;s.y=y;wall=true;break;}}
   const dx=s.x-ox,dy=s.y-oy,len=dx*dx+dy*dy;
-  const ordered=enemies.filter(e=>e.hp>0&&!s.hit.has(e)).map(e=>({e,u:len?Math.max(0,Math.min(1,((e.x-ox)*dx+(e.y-oy)*dy)/len)):0})).sort((a,b)=>a.u-b.u);
+  const ordered:{e:Enemy;u:number}[]=[];
+  for(const e of enemies){if(e.hp<=0||s.hit.has(e))continue;const u=len?Math.max(0,Math.min(1,((e.x-ox)*dx+(e.y-oy)*dy)/len)):0;const rx=e.x-ox-u*dx,ry=e.y-oy-u*dy,r=(e.boss?37:21)+a.size*9;if(rx*rx+ry*ry<=r*r)ordered.push({e,u});}
+  if(ordered.length>1)ordered.sort((a,b)=>a.u-b.u);
   for(const {e} of ordered){
    if(e.hp<=0||s.hit.has(e))continue;
-   const u=len?Math.max(0,Math.min(1,((e.x-ox)*dx+(e.y-oy)*dy)/len)):0;
-   if(Math.hypot(e.x-ox-u*dx,e.y-oy-u*dy) > (e.boss?37:21)+a.size*9)continue;
-   const living=enemies.filter(q=>q.hp>0);onHit?.(s,e,living.filter(q=>q!==e&&Math.hypot(q.x-e.x,q.y-e.y)<a.splashRadius));s.hit.add(e);applyHit(a,e,enemies);if(a.slow){e.slowUntil=Math.max(e.slowUntil??0,1.2);e.slowAmount=Math.max(e.slowAmount??0,a.slow);}
+   const living=a.deathBurst||onHit&&a.splashRadius?enemies.filter(q=>q.hp>0):[];onHit?.(s,e,a.splashRadius?living.filter(q=>q!==e&&Math.hypot(q.x-e.x,q.y-e.y)<a.splashRadius):[]);s.hit.add(e);applyHit(a,e,enemies);if(a.slow){e.slowUntil=Math.max(e.slowUntil??0,1.2);e.slowAmount=Math.max(e.slowAmount??0,a.slow);}
    if(a.blast)for(const q of enemies)if(q!==e&&q.hp>0&&Math.hypot(q.x-e.x,q.y-e.y)<=a.blast)q.hp-=a.damage;
    if(a.deathBurst){const pending=living.filter(q=>q.hp<=0),processed=new Set<Enemy>();for(let i=0;i<pending.length;i++){const dead=pending[i];if(processed.has(dead))continue;processed.add(dead);for(const q of living)if(q.hp>0&&Math.hypot(q.x-dead.x,q.y-dead.y)<=a.deathBurst){q.hp-=1;if(q.hp<=0)pending.push(q);}}}
-   if(a.split&&s.depth===0){const angle=Math.atan2(s.vy,s.vx);for(let i=0;i<a.split;i++){const off=(i-(a.split-1)/2)*.8;children.push(makeShot(e.x,e.y,angle+off,a,1,new Set(s.hit)));}}
+   if(a.split&&s.depth===0){const angle=Math.atan2(s.vy,s.vx);for(let i=0;i<a.split&&children.length<512;i++){const off=(i-(a.split-1)/2)*.8;children.push(makeShot(e.x,e.y,angle+off,a,1,new Set(s.hit)));}}
    if(s.pierce<=0){s.life=0;break;}s.pierce--;
   }
   if(wall&&s.life>0){onWall?.(s);s.life=0;}

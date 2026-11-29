@@ -1,6 +1,6 @@
 {
   "name": "oblivarium",
-  "version": "0.0.53",
+  "version": "0.0.54",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,8 @@
     "build": "npm run art && tsc --noEmit && vite build",
     "test": "vitest run",
     "art": "node scripts/generate-art.mjs",
-    "balance": "vitest run src/balance.test.ts"
+    "balance": "vitest run src/balance.test.ts",
+    "perf": "vitest run src/performance.test.ts"
   },
   "dependencies": {
     "phaser": "^3.90.0"
