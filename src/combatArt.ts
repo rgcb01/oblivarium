@@ -8,7 +8,7 @@ const p=(g:G,x:number,y:number,w:number,h:number,c:number,a=1)=>{g.fillStyle(c,a
 function ring(g:G,x:number,y:number,r:number,c:number,a:number,steps=24){for(let i=0;i<steps;i++){const q=i*Math.PI*2/steps;p(g,x+Math.cos(q)*r-2,y+Math.sin(q)*r-2,4,4,c,a);}}
 export function shotArt(g:G,s:Shot,t:number){
  const a=s.attack,v=projectileTraits(a),ang=Math.atan2(s.vy,s.vx),dx=Math.cos(ang),dy=Math.sin(ang);
- const size=Math.min(7,4+Math.floor(Math.sqrt(a.damage)));
+ const size=Math.min(15,4+Math.floor(Math.sqrt(a.damage))+Math.round(a.size*4));
  for(let i=3;i>=1;i--)p(g,s.x-dx*i*5-2,s.y-dy*i*5-2,4,4,a.color,.13*(4-i));
  p(g,s.x-size-2,s.y-size,2*size+4,2*size,0x29202c);
  p(g,s.x-size,s.y-size-2,size*2,size*2+4,0x29202c);
@@ -23,7 +23,7 @@ export function shotArt(g:G,s:Shot,t:number){
  if(v.split){p(g,s.x-dy*9,s.y+dx*9,3,3,a.color);p(g,s.x+dy*9,s.y-dx*9,3,3,a.color);}
  if(v.wave)p(g,s.x-dx*16+dy*Math.sin(t/70)*5,s.y-dy*16-dx*Math.sin(t/70)*5,3,3,a.color,.6);
 }
-export function hostileArt(g:G,x:number,y:number){p(g,x-6,y-4,12,8,0x29202c);p(g,x-4,y-6,8,12,0x29202c);p(g,x-4,y-4,8,8,0xd65c66);p(g,x-2,y-2,4,4,0xffd7ae);}
+export function hostileArt(g:G,x:number,y:number,vx=0,vy=0){const d=Math.hypot(vx,vy)||1;g.lineStyle(3,0xff526d,.32);g.lineBetween(x-vx/d*12,y-vy/d*12,x,y);g.fillStyle(0x180f1d);g.fillCircle(x,y,8);g.fillStyle(0xff7185);g.fillCircle(x,y,6);g.fillStyle(0xffe4d5);g.fillCircle(x,y,3);}
 export function effectArt(g:G,e:Effect,t:number){
  const k=Math.max(0,Math.min(1,(t-e.at)/e.duration)),fade=1-k;
  if(e.kind==='chain'){const tx=e.tx??e.x,ty=e.ty??e.y,dx=tx-e.x,dy=ty-e.y,len=Math.hypot(dx,dy)||1;for(let i=0;i<=20;i++){const f=i/20,j=Math.sin(i*2.7+t/30)*5*Math.sin(f*Math.PI);p(g,e.x+dx*f-dy/len*j,e.y+dy*f+dx/len*j,4,4,e.color,fade);}return;}
