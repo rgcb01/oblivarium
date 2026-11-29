@@ -5,7 +5,7 @@ import {generateDungeon,moveWithWalls,blocked,blastObstacles,pushBlock,trapState
 import {makeShot,stepShots,type Shot} from './projectiles';
 import {spawn,stepActor,stepBullets,kinds,type Actor,type Bullet} from './enemies';
 import {sprite,itemSprite} from './art';
-import {worldFloor,doorArt,pitArt,bridgeArt,rockArt,crateArt,decorArt,plateArt,trapArt} from './worldArt';
+import {worldFloor,doorArt,pitClusterArt,bridgeArt,rockArt,crateArt,decorArt,plateArt,trapArt,fireArt,pixelShadow} from './worldArt';
 import {facing,type Pose} from './animation';
 import {transformations,forms} from './transformations';
 import {makeAtmosphere,floorDetails,ambientArt,type Atmosphere} from './atmosphere';
@@ -75,8 +75,8 @@ class Museum extends Phaser.Scene {
   }
   draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);worldFloor(g,this.seed+this.room.x*31+this.room.y*97,this.room.kind);floorDetails(g,this.atmosphere);ambientArt(g,this.atmosphere,t);
     const env=this.room.environment;
-    for(const fire of this.room.fires??[]){g.fillStyle(0x29202c);g.fillRect(fire.x-12,fire.y+4,24,8);if(fire.hp>0){const h=4*Math.floor(t/120+fire.x)%12;g.fillStyle(0xa35065);g.fillRect(fire.x-8,fire.y-12,16,20);g.fillStyle(0xe9a45d);g.fillRect(fire.x-4,fire.y-16-h,8,22+h);g.fillStyle(0xf1dfc3);g.fillRect(fire.x-2,fire.y-5,4,10);}}
-    if(env){for(const p of env.pits)pitArt(g,p.x,p.y,p.w,p.h);for(const b of env.bridges)bridgeArt(g,b.x,b.y,b.w,b.h);for(const d of env.decor)decorArt(g,d);}
+    if(env){pitClusterArt(g,env.pits);for(const b of env.bridges)bridgeArt(g,b.x,b.y,b.w,b.h);for(const d of env.decor)decorArt(g,d);}
+    for(const fire of this.room.fires??[])fireArt(g,fire.x,fire.y,fire.hp,t);
     const doors=[[-1,0,40,280,22,100],[1,0,898,280,22,100],[0,-1,430,80,100,22],[0,1,430,558,100,22]];
     for(const [dx,dy,x,y,w,h] of doors){const n=this.neighbor(dx,dy);if(n)doorArt(g,x,y,w,h,n,this.room.cleared);}
     if(this.room.puzzle){const p=this.room.puzzle;plateArt(g,p.x,p.y,p.solved);}
@@ -85,13 +85,13 @@ class Museum extends Phaser.Scene {
     if(this.room.cleared&&this.room.key){g.fillStyle(0x29202c);g.fillRect(470,271,17,17);g.fillRect(480,277,21,8);g.fillStyle(0xd7aa65);g.fillRect(472,273,13,13);g.fillRect(482,279,17,4);g.fillRect(495,283,4,4);g.fillStyle(0x29202c);g.fillRect(476,277,5,5);}
     if(t<this.blastUntil){g.fillStyle(0xe9a45d,.3);g.fillCircle(this.blastX,this.blastY,110);}
     if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)&&this.room.reward){g.fillStyle(this.room.kind==='shop'?0x54a691:0xe8c477);g.fillRect(464,342,32,6);itemSprite(g,this.room.reward,480,330+Math.round(Math.sin(t/180)*3));}
-    for(const e of this.enemies){g.fillStyle(0x120e18,.45);g.fillEllipse(e.x,e.y+(e.boss?25:13),e.boss?68:34,12);if((e.kind==='soldier'||e.boss)&&e.cooldown<.35){g.lineStyle(2,0xe8ad75,.75);g.strokeCircle(e.x,e.y,e.boss?40:23);}if(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8){g.lineStyle(2,0xe8ad75,.8);g.strokeCircle(e.x,e.y,24);}const v=this.actorVisual.get(e);const face=facing(v?.angle??0);const windup=((e.kind==='soldier'||e.boss)&&e.cooldown<.35)||(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8);const attack=t-(v?.attackAt??-1000)<180||(e.kind==='jack'&&e.age%3>=1.8&&e.age%3<2.05);const hurt=t-(v?.hurtAt??-1000)<195;const pose:Pose=hurt?'hurt':attack?'attack':windup?'windup':v?.moving?'walk':'idle';const elapsed=pose==='hurt'?t-(v?.hurtAt??t):pose==='attack'?(e.kind==='jack'?(e.age%3-1.8)*1000:t-(v?.attackAt??t)):pose==='windup'?Math.max(0,350-e.cooldown*1000):t;sprite(g,e.kind,e.x,e.y,e.boss?6:3,elapsed,e.kind==='friend'&&e.age%2.8<1.1?.35:1,face.flip,pose,face.direction);if(e.boss){g.fillStyle(0x241c2d);g.fillRect(330,86,300,8);g.fillStyle(0xb94e76);g.fillRect(330,86,300*Math.max(0,e.hp/e.maxHp),8);}}
+    for(const e of this.enemies){pixelShadow(g,e.x,e.y+(e.boss?25:13),e.boss?68:34,12);if((e.kind==='soldier'||e.boss)&&e.cooldown<.35){g.lineStyle(2,0xe8ad75,.75);g.strokeCircle(e.x,e.y,e.boss?40:23);}if(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8){g.lineStyle(2,0xe8ad75,.8);g.strokeCircle(e.x,e.y,24);}const v=this.actorVisual.get(e);const face=facing(v?.angle??0);const windup=((e.kind==='soldier'||e.boss)&&e.cooldown<.35)||(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8);const attack=t-(v?.attackAt??-1000)<180||(e.kind==='jack'&&e.age%3>=1.8&&e.age%3<2.05);const hurt=t-(v?.hurtAt??-1000)<195;const pose:Pose=hurt?'hurt':attack?'attack':windup?'windup':v?.moving?'walk':'idle';const elapsed=pose==='hurt'?t-(v?.hurtAt??t):pose==='attack'?(e.kind==='jack'?(e.age%3-1.8)*1000:t-(v?.attackAt??t)):pose==='windup'?Math.max(0,350-e.cooldown*1000):t;sprite(g,e.kind,e.x,e.y,e.boss?6:3,elapsed,e.kind==='friend'&&e.age%2.8<1.1?.35:1,face.flip,pose,face.direction);if(e.boss){g.fillStyle(0x241c2d);g.fillRect(330,86,300,8);g.fillStyle(0xb94e76);g.fillRect(330,86,300*Math.max(0,e.hp/e.maxHp),8);}}
     for(const b of this.bullets)hostileArt(g,b.x,b.y);
     for(const s of this.shots)shotArt(g,s,t);
     for(const b of this.planted)bombArt(g,b.x,b.y,b.at-t);
     for(const e of this.effects)effectArt(g,e,t);
     for(const p of this.particles){g.fillStyle(p.color,Math.min(1,p.life*4));g.fillRect(p.x,p.y,4,4);}
-    g.fillStyle(0x120e18,.5);g.fillEllipse(this.x,this.y+12,30,10);const bob=this.moving?Math.sin(t/65)*2:0;const recoil=t<this.recoilUntil?3:0;const px=this.x-Math.cos(this.lastAim)*recoil,py=this.y+bob-Math.sin(this.lastAim)*recoil;
+    pixelShadow(g,this.x,this.y+12,30,10);const bob=this.moving?Math.sin(t/65)*2:0;const recoil=t<this.recoilUntil?3:0;const px=this.x-Math.cos(this.lastAim)*recoil,py=this.y+bob-Math.sin(this.lastAim)*recoil;
     const attacking=t-this.shotAt<180;const injured=t-this.hurtAt<195;const face=facing(attacking?this.lastAim:this.moveAim);const pose:Pose=injured?'hurt':attacking?'attack':this.moving?'walk':'idle';sprite(g,'player',px,py,3,injured?t-this.hurtAt:attacking?t-this.shotAt:t,t<this.hurtUntil&&Math.floor(t/80)%2?.45:1,face.flip,pose,face.direction,this.items);
     for(const r of this.rooms){if(r.hidden||(!r.visited&&r.kind==='secret'))continue;g.fillStyle(r===this.room?0xe8c477:r.kind==='treasure'?0x718eb0:r.kind==='shop'?0x54a691:r.kind==='puzzle'?0xa58abf:r.kind==='boss'?0x923a65:r.cleared?0x827366:0x514657);g.fillRect(790+r.x*15,40+r.y*12,12,10);}
     this.hud.setText('INFANTIA   |   '+this.room.kind.toUpperCase()+'     Seed '+this.seed+'\n                              K '+this.keyCount+'     $ '+this.coins+'     B '+this.bombs);
@@ -101,4 +101,4 @@ class Museum extends Phaser.Scene {
     if(!this.children.getByName('controls'))this.add.text(24,603,'WASD Move   Arrows / Mouse Attack   E Bomb   F Buy (4 coins)   R Restart',{fontFamily:'monospace',fontSize:'15px',color:'#b9a7a1'}).setName('controls');
   }
 }
-new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',backgroundColor:'#211b29',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:Museum});
+new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',backgroundColor:'#211b29',pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:Museum});
