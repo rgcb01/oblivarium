@@ -2,7 +2,7 @@ import type {Room} from './dungeon';
 export const lessons={
  move:'WASD — Move your specimen. Explore through open doors.',
  shoot:'Arrow keys or mouse — Fire in any direction.',
- combat:'Avoid red projectiles. Defeat every enemy to reopen the doors.',
+ combat:'Avoid hostile projectiles. Defeat every enemy to reopen the doors.',
  treasure:'Approach the relic to inspect its effect, then walk over it to collect.',
  lock:'Golden locked doors need a key. Collect keys from cleared rooms.',
  shop:'Approach a product and press F to buy it with coins.',

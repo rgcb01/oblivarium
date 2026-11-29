@@ -23,7 +23,7 @@ export function stepShots(shots:Shot[],enemies:Enemy[],dt:number,onHit?:(shot:Sh
   if(a.wave){const angle=Math.atan2(s.vy,s.vx)+Math.sin((a.lifetime-s.life)*12)*a.wave*dt;const speed=Math.hypot(s.vx,s.vy);s.vx=Math.cos(angle)*speed;s.vy=Math.sin(angle)*speed;}
   if(a.spin||a.accel){const angle=Math.atan2(s.vy,s.vx)+a.spin*dt,speed=Math.min(950,Math.max(70,Math.hypot(s.vx,s.vy)+a.accel*dt));s.vx=Math.cos(angle)*speed;s.vy=Math.sin(angle)*speed;}
   const ox=s.x,oy=s.y;if(a.orbit&&s.elapsed<.32){const q=s.angle+s.elapsed*19.635;s.x=s.originX+Math.cos(q)*35;s.y=s.originY+Math.sin(q)*35;}else{s.x+=s.vx*dt;s.y+=s.vy*dt;}
-  if(a.gravity)for(const e of enemies){const dx=e.x-s.x,dy=e.y-s.y,d=Math.hypot(dx,dy);if(e.hp>0&&d>5&&d<a.gravity){const angle=Math.atan2(s.vy,s.vx),desired=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(desired-angle),Math.cos(desired-angle));const next=angle+diff*Math.min(1,dt*2);s.vx=Math.cos(next)*a.speed;s.vy=Math.sin(next)*a.speed;break;}}
+  if(a.gravity)for(const e of enemies){const dx=e.x-s.x,dy=e.y-s.y,d=Math.hypot(dx,dy);if(e.hp>0&&d>5&&d<a.gravity){const angle=Math.atan2(s.vy,s.vx),desired=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(desired-angle),Math.cos(desired-angle));const next=angle+diff*Math.min(1,dt*2);const speed=Math.hypot(s.vx,s.vy);s.vx=Math.cos(next)*speed;s.vy=Math.sin(next)*speed;break;}}
   const wx=s.x<45||s.x>915,wy=s.y<85||s.y>575;
   if(wx||wy){if(s.bounces<=0){s.life=0;continue;}s.bounces--;if(wx)s.vx*=-1;if(wy)s.vy*=-1;s.x=Math.max(45,Math.min(915,s.x));s.y=Math.max(85,Math.min(575,s.y));}
   // Sweep the actual trajectory after steering; cover cannot be tunneled through.

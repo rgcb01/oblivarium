@@ -12,7 +12,7 @@ import {audio} from './audio';
 
 import {itemInfo,previewStats} from './itemInfo';
 import { catalog, compileAttack, itemOrder, quality, type Item } from './items';
-import {collectResource,openChest,resourceNames,type Wallet} from './economy';
+import {collectResource,openChest,placeChestLoot,resourceNames,type Wallet} from './economy';
 import {FLOOR_COUNT,floorNames,floorSeed,createFloor,floorProgress,canDescend,eliteSlot} from './floors';
 import {enemySpawnPoints,moveWithWalls,blocked,blastObstacles,pushBlock,trapState,type Room} from './dungeon';
 import {makeShot,stepShots,type Shot} from './projectiles';
@@ -109,9 +109,8 @@ class Museum extends Phaser.Scene {
     this.tutorialText=this.add.text(480,628,'',{fontFamily:'monospace',fontSize:'12px',color:'#ffdf9a',align:'center'}).setOrigin(.5).setDepth(9201).setVisible(false);
     this.notice=this.add.text(480,555,'',{fontFamily:'monospace',fontSize:'18px',color:'#f0d7a0',backgroundColor:'#241c2d',padding:{x:8,y:4}}).setOrigin(.5).setDepth(9300);
     this.seed=this.runSeed;
-    this.rooms=createFloor(this.runSeed,this.floor,this.items);
     const saved=this.pendingSave;this.pendingSave=null;
-    if(saved)this.restoreRun(saved);else this.enter(this.rooms[0],480,330);
+    if(saved)this.restoreRun(saved);else{this.rooms=createFloor(this.runSeed,this.floor,this.items);this.enter(this.rooms[0],480,330);}
     this.saveRun();
     const onHide=()=>{if(document.visibilityState==='hidden')this.saveRun();};const onExit=()=>{this.saveRun();};
     document.addEventListener('visibilitychange',onHide);window.addEventListener('pagehide',onExit);
@@ -139,7 +138,7 @@ class Museum extends Phaser.Scene {
     const mx=Number(this.keys.D.isDown)-Number(this.keys.A.isDown),my=Number(this.keys.S.isDown)-Number(this.keys.W.isDown);
     if(mx||my)this.moveAim=Math.atan2(my,mx);this.moving=!!(mx||my);if(pushBlock(this.room,this.x,this.y,mx,my,dt)&&this.room.puzzle?.solved){this.notice.setText('Pressure plate activated');this.noticeUntil=t+1800;this.burst(600,330,0xe8c477,16);}const ml=Math.hypot(mx,my)||1;const pos=moveWithWalls(this.x,this.y,(mx/ml*220+this.knockX)*dt,(my/ml*220+this.knockY)*dt,13,this.walkObstacles);this.moving=Math.hypot(pos.x-this.x,pos.y-this.y)>.01;this.x=pos.x;this.y=pos.y;this.knockX*=Math.exp(-dt*14);this.knockY*=Math.exp(-dt*14);
     if(Phaser.Input.Keyboard.JustDown(this.keys.E)&&this.bombs>0){this.bombs--;audio.play('bomb');this.planted.push({x:this.x,y:this.y,at:t+700});}
-    for(const bomb of this.planted){if(t<bomb.at)continue;const {x,y}=bomb;this.fx('blast',x,y,t,110,0xe9a45d,460);this.burst(x,y,0xe9a45d,32);if(settings.shake&&!settings.reducedMotion)this.cameras.main.shake(110,.004);blastObstacles(x,y,110,this.room.obstacles);const chest=this.room.chest;if(chest&&Math.hypot(x-chest.x,y-chest.y)<110&&this.room.cleared){const wallet=this.wallet();const loot=openChest(chest,wallet,true);this.applyWallet(wallet);if(loot.length)(this.room.drops??=[]).push(...loot);}for(const fire of this.room.fires??[])if(Math.hypot(fire.x-x,fire.y-y)<110)fire.hp=0;for(const e of this.enemies)if(Math.hypot(e.x-x,e.y-y)<110){e.hp-=4;if(e.hp<=0){this.fx('death',e.x,e.y,t,36,0xd69a91);this.burst(e.x,e.y,0xd69a91,18);}}for(const [dx,dy,px,py] of [[-1,0,55,330],[1,0,905,330],[0,-1,480,95],[0,1,480,565]]){const n=this.neighbor(dx,dy);if(n?.hidden&&Math.hypot(x-px,y-py)<110)n.hidden=false;}}
+    for(const bomb of this.planted){if(t<bomb.at)continue;const {x,y}=bomb;this.fx('blast',x,y,t,110,0xe9a45d,460);this.burst(x,y,0xe9a45d,32);if(settings.shake&&!settings.reducedMotion)this.cameras.main.shake(110,.004);blastObstacles(x,y,110,this.room.obstacles);const chest=this.room.chest;if(chest&&Math.hypot(x-chest.x,y-chest.y)<110&&this.room.cleared){const wallet=this.wallet();const loot=openChest(chest,wallet,true);this.applyWallet(wallet);if(loot.length)(this.room.drops??=[]).push(...placeChestLoot(loot,chest,(x,y)=>blocked(x,y,14,this.walkObstacles)));}for(const fire of this.room.fires??[])if(Math.hypot(fire.x-x,fire.y-y)<110)fire.hp=0;for(const e of this.enemies)if(Math.hypot(e.x-x,e.y-y)<110){e.hp-=4;if(e.hp<=0){this.fx('death',e.x,e.y,t,36,0xd69a91);this.burst(e.x,e.y,0xd69a91,18);}}for(const [dx,dy,px,py] of [[-1,0,55,330],[1,0,905,330],[0,-1,480,95],[0,1,480,565]]){const n=this.neighbor(dx,dy);if(n?.hidden&&Math.hypot(x-px,y-py)<110)n.hidden=false;}}
     this.planted=this.planted.filter(b=>t<b.at);
     if(this.room.cleared&&!this.planted.length){
       const exits=[[-1,0, mx<0&&this.x<60&&Math.abs(this.y-330)<55, 880,this.y],[1,0,mx>0&&this.x>900&&Math.abs(this.y-330)<55,80,this.y],[0,-1,my<0&&this.y<100&&Math.abs(this.x-480)<55,this.x,540],[0,1,my>0&&this.y>560&&Math.abs(this.x-480)<55,this.x,120]] as const;
@@ -164,7 +163,7 @@ class Museum extends Phaser.Scene {
     if(this.room.cleared&&this.room.key&&Math.hypot(this.x-480,this.y-280)<30){this.keyCount++;audio.play('key');this.room.key=false;}
     if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)){
       const wallet=this.wallet(),chest=this.room.chest;
-      if(chest&&!chest.opened&&Math.hypot(this.x-chest.x,this.y-chest.y)<40&&interact){const loot=openChest(chest,wallet);if(loot.length){(this.room.drops??=[]).push(...loot);audio.play('pickup');}}
+      if(chest&&!chest.opened&&Math.hypot(this.x-chest.x,this.y-chest.y)<40&&interact){const loot=openChest(chest,wallet);if(loot.length){(this.room.drops??=[]).push(...placeChestLoot(loot,chest,(x,y)=>blocked(x,y,14,this.walkObstacles)));audio.play('pickup');}}
       const drops=this.room.drops??[];let purchased=false;
       this.room.drops=drops.filter(d=>{if(Math.hypot(this.x-d.x,this.y-d.y)>=30||(d.price!==undefined&&(!interact||purchased)))return true;if(!collectResource(d,wallet))return true;if(d.price!==undefined)purchased=true;audio.play(d.kind==='key'?'key':'pickup');this.notice.setText(resourceNames[d.kind]+' recovered');this.noticeUntil=t+1200;return false;});
       this.applyWallet(wallet);
@@ -307,7 +306,7 @@ class Museum extends Phaser.Scene {
     const stats=statText(this.attack);['DMG ','RATE ','SPD '].forEach((label,i)=>this.statLabels[i].setText(label+stats[i]));
     for(const image of this.inventoryIcons)image.setVisible(false);
     [...this.items].forEach((id,i)=>{const x=490+(i%15)*19,y=17+Math.floor(i/15)*21;if(!this.textures.exists('item-'+id)){itemSprite(g,id,x,y);return;}let image=this.inventoryIcons[i];if(!image){image=this.add.image(x,y,'item-'+id).setDepth(9200);this.inventoryIcons[i]=image;}image.setTexture('item-'+id).setPosition(x,y).setDisplaySize(18,18).setVisible(true);});
-    if(!this.children.getByName('controls'))this.add.text(402,606,'WASD Move / Arrows or Mouse Attack / E Bomb / F Buy / Esc Pause',{fontFamily:'monospace',fontSize:'12px',color:'#b9a7a1'}).setName('controls').setDepth(9200);
+    if(!this.children.getByName('controls'))this.add.text(402,606,'WASD Move / Arrows or Mouse Attack / E Bomb / F Interact / Esc Pause',{fontFamily:'monospace',fontSize:'12px',color:'#b9a7a1'}).setName('controls').setDepth(9200);
     (this.children.getByName('controls') as Phaser.GameObjects.Text).setVisible(settings.hints);
     const nearLocked=[[ -1,0,55,330],[1,0,905,330],[0,-1,480,95],[0,1,480,565]].some(([dx,dy,x,y])=>this.neighbor(dx,dy)?.locked&&Math.hypot(this.x-x,this.y-y)<120);
     const tip=this.tutorial.step(t,{room:this.room,moving:this.moving,shooting:t-this.shotAt<180,nearLocked,floor:this.floor,x:this.x,y:this.y},settings.tutorial&&!this.ended);

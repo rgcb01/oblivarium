@@ -27,3 +27,10 @@ export function openChest(chest:Chest,w:Wallet,blast=false):Drop[]{
  chest.opened=true;
  return chest.loot.map((kind,i)=>({kind,x:chest.x+(i-(chest.loot.length-1)/2)*38,y:chest.y+40,amount:kind==='coin'?3:1}));
 }
+
+// Loot may be displaced into solid terrain by chest fan-out. The room centre is
+// guaranteed accessible by the dungeon generator, including its approaches.
+export function placeChestLoot(drops:Drop[],chest:Chest,blocked:(x:number,y:number)=>boolean):Drop[]{
+ const used:{x:number;y:number}[]=[];
+ return drops.map(d=>{const points=[{x:d.x,y:d.y},...[[0,-40],[-40,0],[40,0],[0,40],[-28,-28],[28,-28],[-28,28],[28,28],[0,0]].map(([dx,dy])=>({x:chest.x+dx,y:chest.y+dy}))];const pos=points.find(p=>!blocked(p.x,p.y)&&used.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>=20))??points.find(p=>!blocked(p.x,p.y))??{x:chest.x,y:chest.y};used.push(pos);return {...d,...pos};});
+}
