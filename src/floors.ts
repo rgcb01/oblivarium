@@ -1,6 +1,7 @@
 import {generateDungeon,type Room} from './dungeon';
 import {itemOrder,type Item} from './items';
 import {chapterOf,type ChapterId} from './chapters';
+import {furnishRooms} from './domestic';
 import {domesticEncounters,encounters} from './encounters';
 export const FLOOR_COUNT=3;
 export const floorNames=['Forgotten Nursery','Abandoned Playroom','The Last Gallery'] as const;
@@ -10,7 +11,7 @@ export function floorSeed(runSeed:number,floor:number):number{
  n=Math.imul(n^(n>>>16),0x85ebca6b);n=Math.imul(n^(n>>>13),0xc2b2ae35);return (n^(n>>>16))>>>0;
 }
 export function createFloor(runSeed:number,floor:number,owned:Iterable<Item>,chapter:ChapterId='infantia'):Room[]{
- const collected=new Set(owned);return generateDungeon(floorSeed(chapter==='domestica'?(runSeed^0x444f4d45)>>>0:runSeed,floor),itemOrder.filter(id=>!collected.has(id)),floor,chapter==='domestica'?domesticEncounters:encounters);
+ const collected=new Set(owned);const rooms=generateDungeon(floorSeed(chapter==='domestica'?(runSeed^0x444f4d45)>>>0:runSeed,floor),itemOrder.filter(id=>!collected.has(id)),floor,chapter==='domestica'?domesticEncounters:encounters);return chapter==='domestica'?furnishRooms(rooms,floorSeed(runSeed,floor)):rooms;
 }
 export function floorProgress(rooms:readonly Room[]){return {visited:rooms.filter(r=>r.visited).length,total:rooms.length,cleared:rooms.filter(r=>r.cleared&&r.visited&&r.kind!=='start').length};}
 export function canDescend(room:Room,floor:number,chapter:ChapterId='infantia'){return !!room.boss&&room.cleared&&floor<chapterOf(chapter).floors.length;}

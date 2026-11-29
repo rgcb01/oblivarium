@@ -10,6 +10,9 @@ export const lessons={
  bomb:'Press E to plant a bomb. Bombs break rocks and damage nearby enemies.',
  puzzle:'Push the movable block onto the pressure plate to reveal the reward.',
  boss:'Watch the orange warning rings, dodge, then attack during recovery.',
+ furniture:'Pots and tables break under your shots. Cupboards block projectiles.',
+ puddle:'Water slows you and enemies. Keep moving on dry ground.',
+ steam:'Steam vents warn before erupting. Bombs disable them permanently.',
  descend:'Press F on the central hatch to descend. Your relics carry over.'
 } as const;
 export type Lesson=keyof typeof lessons;
@@ -30,6 +33,9 @@ export function lessonCandidates(c:TutorialContext):Lesson[]{
  if(r.puzzle&&!r.puzzle.solved)out.push('puzzle');
  if(r.cleared&&r.chest&&!r.chest.opened)out.push('chest');
  if(c.nearLocked)out.push('lock');
+ if(r.hazards?.some(h=>h.kind==='steam'&&!h.disabled&&Math.hypot(c.x-h.x,c.y-h.y)<140))out.push('steam');
+ if(r.hazards?.some(h=>h.kind==='puddle'&&Math.hypot(c.x-h.x,c.y-h.y)<110))out.push('puddle');
+ if(r.obstacles.some(o=>o.furniture&&o.breakable&&!o.destroyed&&Math.hypot(c.x-o.x,c.y-o.y)<110))out.push('furniture');
  if(r.obstacles.some(o=>o.breakable&&!o.destroyed&&Math.hypot(c.x-o.x,c.y-o.y)<100))out.push('bomb');
  return out;
 }

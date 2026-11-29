@@ -6,7 +6,7 @@ export type Shot={x:number;y:number;vx:number;vy:number;life:number;attack:Attac
 export function makeShot(x:number,y:number,angle:number,attack:Attack,depth=0,hit=new Set<Enemy>()):Shot{
  return {x,y,vx:Math.cos(angle)*attack.speed,vy:Math.sin(angle)*attack.speed,life:attack.lifetime,attack,bounces:attack.bounces,pierce:attack.pierce,depth,hit,originX:x,originY:y,angle,elapsed:0,reversed:false};
 }
-export function stepShots(shots:Shot[],enemies:Enemy[],dt:number,onHit?:(shot:Shot,target:Enemy,affected:Enemy[])=>void,obstacles:readonly Obstacle[]=[],onWall?:(shot:Shot)=>void):Shot[]{
+export function stepShots(shots:Shot[],enemies:Enemy[],dt:number,onHit?:(shot:Shot,target:Enemy,affected:Enemy[])=>void,obstacles:readonly Obstacle[]=[],onWall?:(shot:Shot,obstacle:Obstacle)=>void):Shot[]{
  const children:Shot[]=[];const cover=obstacles.filter(o=>!o.destroyed);
  for(const s of shots){
   if(s.life<=0)continue;
@@ -27,8 +27,8 @@ export function stepShots(shots:Shot[],enemies:Enemy[],dt:number,onHit?:(shot:Sh
   const wx=s.x<45||s.x>915,wy=s.y<85||s.y>575;
   if(wx||wy){if(s.bounces<=0){s.life=0;continue;}s.bounces--;if(wx)s.vx*=-1;if(wy)s.vy*=-1;s.x=Math.max(45,Math.min(915,s.x));s.y=Math.max(85,Math.min(575,s.y));}
   // Sweep the actual trajectory after steering; cover cannot be tunneled through.
-  const distance=Math.hypot(s.x-ox,s.y-oy),steps=Math.max(1,Math.ceil(distance/4));let wall=false;
-  if(cover.length)for(let i=1;i<=steps;i++){const x=ox+(s.x-ox)*i/steps,y=oy+(s.y-oy)*i/steps;if(blocked(x,y,5+a.size*4,cover)){s.x=x;s.y=y;wall=true;break;}}
+  const distance=Math.hypot(s.x-ox,s.y-oy),steps=Math.max(1,Math.ceil(distance/4));let wall:Obstacle|undefined;
+  if(cover.length)for(let i=1;i<=steps;i++){const x=ox+(s.x-ox)*i/steps,y=oy+(s.y-oy)*i/steps;const obstacle=cover.find(o=>blocked(x,y,5+a.size*4,[o]));if(obstacle){s.x=x;s.y=y;wall=obstacle;break;}}
   const dx=s.x-ox,dy=s.y-oy,len=dx*dx+dy*dy;
   const ordered:{e:Enemy;u:number}[]=[];
   for(const e of enemies){if(e.hp<=0||s.hit.has(e))continue;const u=len?Math.max(0,Math.min(1,((e.x-ox)*dx+(e.y-oy)*dy)/len)):0;const rx=e.x-ox-u*dx,ry=e.y-oy-u*dy,r=(e.boss?37:21)+a.size*9;if(rx*rx+ry*ry<=r*r)ordered.push({e,u});}
@@ -41,7 +41,7 @@ export function stepShots(shots:Shot[],enemies:Enemy[],dt:number,onHit?:(shot:Sh
    if(a.split&&s.depth===0){const angle=Math.atan2(s.vy,s.vx);for(let i=0;i<a.split&&children.length<512;i++){const off=(i-(a.split-1)/2)*.8;children.push(makeShot(e.x,e.y,angle+off,a,1,new Set(s.hit)));}}
    if(s.pierce<=0){s.life=0;break;}s.pierce--;
   }
-  if(wall&&s.life>0){onWall?.(s);s.life=0;}
+  if(wall&&s.life>0){onWall?.(s,wall);s.life=0;}
  }
  return shots.filter(s=>s.life>0).concat(children).slice(0,512);
 }

@@ -9,7 +9,7 @@ export const kinds:Kind[]=['doll','soldier','jack','friend','dustMite','kettle']
 export const stats:Record<Kind,{hp:number;color:number}>={doll:{hp:3,color:0xb77d88},soldier:{hp:3,color:0x859b75},jack:{hp:4,color:0xc39a5c},friend:{hp:3,color:0xaaa0d2},nurseryWarden:{hp:26,color:0xb77d88},clockworkKing:{hp:40,color:0xc39a5c},lastFriend:{hp:66,color:0x923a65},dustMite:{hp:3,color:0xa79a86},kettle:{hp:4,color:0x8b9fa5},hollowHearth:{hp:32,color:0xc47750}};
 export function spawn(kind:Kind,x:number,y:number,floor=1,elite=false):Actor{const boss=!kinds.includes(kind),hp=stats[kind].hp+(elite&&!boss?1:0);return {kind,x,y,hp,maxHp:hp,boss,elite:elite&&!boss,floor,age:0,cooldown:1.2,phase:1,state:'approach',stateTime:0,aim:0,cycle:0};}
 export function bossPhase(hp:number,maxHp:number){return hp/maxHp>2/3?1:hp/maxHp>1/3?2:3;}
-export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle[],bullets:Bullet[]){
+export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle[],bullets:Bullet[],movementScale=1){
  if(e.hp<=0)return;
  e.age+=dt;e.cooldown-=dt;const slowed=(e.slowUntil??0)>0;e.slowUntil=Math.max(0,(e.slowUntil??0)-dt);
  const dx=x-e.x,dy=y-e.y,d=Math.hypot(dx,dy)||1,angle=Math.atan2(dy,dx);
@@ -45,7 +45,7 @@ export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle
  }
  if(e.elite&&e.state==='approach')speed*=1.12;
  if(slowed)speed*=1-Math.min(.65,e.slowAmount??.4);else e.slowAmount=0;
- const p=moveWithWalls(e.x,e.y,Math.cos(moveAngle)*speed*dt,Math.sin(moveAngle)*speed*dt,e.boss?32:16,obstacles);
+ const p=moveWithWalls(e.x,e.y,Math.cos(moveAngle)*speed*dt*movementScale,Math.sin(moveAngle)*speed*dt*movementScale,e.boss?32:16,obstacles);
  e.x=Math.max(57,Math.min(903,p.x));e.y=Math.max(97,Math.min(563,p.y));
 }
 export function stepBullets(bullets:Bullet[],dt:number,obstacles:Obstacle[],x:number,y:number){
