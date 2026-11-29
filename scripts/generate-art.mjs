@@ -60,7 +60,7 @@ png('specimen.png',W*N,H,buf);
  for(const [id,draw] of Object.entries(parts))overlay('part-'+id,draw);
 
  // Enemy atlases: six poses, three directions, six frames per pose.
- const enemySizes={doll:32,soldier:32,jack:32,friend:48,lastFriend:96};
+ const enemySizes={doll:32,soldier:32,jack:32,friend:48,nurseryWarden:96,clockworkKing:96,lastFriend:96};
  const ep={...pal,d:[91,65,78,255],k:[83,100,77,255],w:[108,75,52,255],t:[190,146,91,255],q:[109,95,146,255],z:[222,188,174,255]};
  for(const [kind,size] of Object.entries(enemySizes)){
  const cols=12,rows=9,data=new Uint8Array(size*size*cols*rows*4),scale=size/32;
@@ -102,6 +102,20 @@ png('specimen.png',W*N,H,buf);
  oval(16,20+float,10,10,'q');oval(15,19+float,8,8,'v');
  for(let i=0;i<5;i++){const yy=24+float+(i%2)*2;box(7+i*4,yy,3,5-(i%2),'q');box(8+i*4,yy,1,3,'v');}
  if(front){oval(side?21:11,12+float,2,3,'o');if(!side)oval(21,12+float,2,3,'o');oval(16,18+float,2,2,'q');}
+ }else if(kind==='nurseryWarden'){
+ // Oversized porcelain nanny, cracked face, bonnet and apron.
+ oval(16,21+bob,13,10,'o');oval(16,20+bob,11,8,'r');box(11,17+bob,10,11,'l');box(13,19+bob,6,7,'m');
+ limb(3,15+bob,6,13,'s');limb(23,15+bob,6,13,'s');limb(8,26,7,5,'d');limb(19,26,7,5,'d');
+ oval(16,9+bob,14,10,'o');oval(16,9+bob,12,8,'r');oval(16,11+bob,9,7,'l');oval(14,8+bob,6,4,'m');
+ if(front){oval(12,10+bob,2,2,'o');oval(21,10+bob,2,2,'o');box(14,15+bob,5,1,'r');box(18,5+bob,1,4,'d');box(17,8+bob,3,1,'d');}
+ box(8,3+bob,4,2,'l');box(22,3+bob,4,2,'l');
+ }else if(kind==='clockworkKing'){
+ // Brass automaton with cog shoulders, square crown and clock-face chest.
+ limb(8,25+step*.5,7,6,'w');limb(18,25-step*.5,7,6,'w');limb(3,15+bob,7,10,'t');limb(23,15+bob,7,10,'t');
+ oval(6,15+bob,5,5,'o');oval(6,15+bob,4,4,'a');oval(26,15+bob,5,5,'o');oval(26,15+bob,4,4,'a');
+ limb(8,14+bob,16,15,'t');oval(16,22+bob,6,6,'o');oval(16,22+bob,4,4,'l');box(16,19+bob,1,4,'o');box(16,22+bob,3,1,'o');
+ limb(8,5+bob,16,10,'a');box(7,1+bob,18,5,'o');box(8,1+bob,4,4,'a');box(14,0+bob,4,5,'a');box(20,1+bob,4,4,'a');
+ if(front){box(11,9+bob,3,3,'b');box(19,9+bob,3,3,'b');box(13,13+bob,7,1,'o');}
  }else{
  // Torn teddy bear: distinct bulky silhouette, button eye, stitched belly.
  oval(5,6+bob,5,5,'o');oval(5,6+bob,3.5,3.5,'d');oval(27,6+bob,5,5,'o');oval(27,6+bob,3.5,3.5,'s');
