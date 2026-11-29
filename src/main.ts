@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {TitleScene,parseSeed} from './menu';
 import {PauseScene} from './pause';
+import {ResultsScene} from './results';
 import {settings} from './settings';
 
 import { catalog, compileAttack, itemOrder, type Item } from './items';
@@ -27,6 +28,7 @@ class Museum extends Phaser.Scene {
   constructor(){super('museum');}
   runSeed=0;
   private runClock=0;
+  private kills=0;
   private transition:{room:Room;x:number;y:number;dx:number;dy:number;elapsed:number;switched:boolean}|null=null;
   private transitionMask!:Phaser.GameObjects.Graphics;
   init(data:{seed?:number}){this.runSeed=data.seed??(Date.now()>>>0);}
@@ -61,7 +63,7 @@ class Museum extends Phaser.Scene {
   rooms:Room[]=[]; room!:Room; enemies:Actor[]=[]; shots:Shot[]=[]; bullets:Bullet[]=[]; particles:Particle[]=[]; moving=false; lastAim=0; moveAim=0; shotAt=-1000; hurtAt=-1000; actorVisual=new WeakMap<Actor,{moving:boolean;angle:number;attackAt:number;hurtAt:number}>(); recoilUntil=0; notice!:Phaser.GameObjects.Text; noticeUntil=0;
   items=new Set<Item>(); attack=compileAttack([]); x=480;y=330;hp=6;nextShot=0;hurtUntil=0; ended=false; seed=0; keyCount=0; coins=0; bombs=3; blastUntil=0; blastX=0; blastY=0;
   create(){
-    this.rooms=[];this.shifted=[];this.transition=null;this.runClock=0;this.lastLight=-Infinity;this.tiles=[];this.wallTiles=[];this.doorSprites=[];this.doorProgress=[];this.doorTick=0;this.remains=new Map();this.obstacleGraphics=[];this.fireGraphics=[];this.enemySprites=new Map();this.dying=[];this.effects=[];this.planted=[];this.actorVisual=new WeakMap();this.shotAt=-1000;this.hurtAt=-1000;this.moveAim=0;this.lastAim=0;this.particles=[];this.noticeUntil=0;this.recoilUntil=0;this.keyCount=0;this.coins=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
+    this.rooms=[];this.kills=0;this.shifted=[];this.transition=null;this.runClock=0;this.lastLight=-Infinity;this.tiles=[];this.wallTiles=[];this.doorSprites=[];this.doorProgress=[];this.doorTick=0;this.remains=new Map();this.obstacleGraphics=[];this.fireGraphics=[];this.enemySprites=new Map();this.dying=[];this.effects=[];this.planted=[];this.actorVisual=new WeakMap();this.shotAt=-1000;this.hurtAt=-1000;this.moveAim=0;this.lastAim=0;this.particles=[];this.noticeUntil=0;this.recoilUntil=0;this.keyCount=0;this.coins=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
     this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E,F,ESC') as Record<string,Phaser.Input.Keyboard.Key>;
     this.mutationSprites=new Map();this.inventoryIcons=[];this.art=this.add.graphics().setDepth(-1);this.overlay=this.add.graphics().setDepth(9000);this.transitionMask=this.add.graphics().setDepth(9050);this.lighting=this.add.graphics().setDepth(8000);this.pickup=this.add.image(480,330,'item-'+itemOrder[0]).setDepth(.1).setVisible(false);this.pickupLabel=this.add.text(480,372,'',{fontFamily:'monospace',fontSize:'12px',color:'#e6d8b7',backgroundColor:'#29202c',padding:{x:5,y:3}}).setOrigin(.5).setDepth(9100).setVisible(false);this.specimen=this.add.sprite(480,330,'specimen',0).setDepth(.5).setVisible(false);this.hudGraphics=this.add.graphics().setDepth(9150);this.hud=this.add.text(250,12,'',{fontFamily:'monospace',fontSize:'14px',color:'#e6d8b7'}).setDepth(9200);this.resourceText=[42,112,182].map(x=>this.add.text(x,40,'',{fontFamily:'monospace',fontSize:'16px',color:'#e6d8b7'}).setDepth(9200));this.statLabels=[36,144,259].map(x=>this.add.text(x,605,'',{fontFamily:'monospace',fontSize:'13px',color:'#e6d8b7'}).setDepth(9200));
     this.banner=this.add.text(W/2,H/2,'',{fontFamily:'monospace',fontSize:'27px',color:'#fff1d0',align:'center',backgroundColor:'#241c2d'}).setOrigin(.5).setDepth(10000);
@@ -104,7 +106,7 @@ class Museum extends Phaser.Scene {
     for(const fire of this.room.fires??[])if(fire.hp>0&&Math.hypot(this.x-fire.x,this.y-fire.y)<24)this.hurt(t);
     const before=this.enemies.map(e=>({e,hp:e.hp}));this.shots=stepShots(this.shots,this.enemies,dt,(shot,target,affected)=>{const a=shot.attack;this.fx('spark',target.x,target.y,t,18,a.color,180);if(a.blast)this.fx('blast',target.x,target.y,t,a.blast,0xe9a45d);if(a.gravity)this.fx('gravity',target.x,target.y,t,Math.min(80,a.gravity),0x89769f);if(a.splashRadius)for(const q of affected.slice(0,6))this.fx('chain',target.x,target.y,t,0,0x8deaff,200,q.x,q.y);});
     for(const {e,hp} of before)if(e.hp<hp){if(e.hp<=0)this.fx('death',e.x,e.y,t,e.boss?65:36,e.kind==='friend'?0xbca5d5:e.kind==='soldier'?0x859b75:0xd69a91,480);this.burst(e.x,e.y,e.hp<=0?0xd69a91:this.attack.color,e.hp<=0?18:6);const v=this.actorVisual.get(e)??{moving:false,angle:0,attackAt:-1000,hurtAt:-1000};v.hurtAt=t;this.actorVisual.set(e,v);}
-    for(const e of this.enemies)if(e.hp<=0){this.dying.push({actor:e,at:t});const marks=this.remains.get(this.room)??[];marks.push({x:e.x,y:e.y,kind:e.kind});this.remains.set(this.room,marks);}
+    for(const e of this.enemies)if(e.hp<=0){this.kills++;this.dying.push({actor:e,at:t});const marks=this.remains.get(this.room)??[];marks.push({x:e.x,y:e.y,kind:e.kind});this.remains.set(this.room,marks);}
     this.enemies=this.enemies.filter(e=>e.hp>0);
     for(const e of this.enemies){const ox=e.x,oy=e.y,count=this.bullets.length;stepActor(e,this.x,this.y,dt,this.walkObstacles,this.bullets);const v=this.actorVisual.get(e)??{moving:false,angle:0,attackAt:-1000,hurtAt:-1000};v.moving=Math.hypot(e.x-ox,e.y-oy)>.01;v.angle=Math.atan2(this.y-e.y,this.x-e.x);if(this.bullets.length>count)v.attackAt=t;this.actorVisual.set(e,v);if(Math.hypot(this.x-e.x,this.y-e.y)<(e.boss?43:27)&&t>this.hurtUntil){this.hurt(t);}}
     const hostile=stepBullets(this.bullets,dt,this.room.obstacles,this.x,this.y);this.bullets=hostile.bullets;if(hostile.hit&&t>this.hurtUntil){this.hurt(t);}
@@ -113,8 +115,13 @@ class Museum extends Phaser.Scene {
     if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)&&this.room.reward&&Math.hypot(this.x-480,this.y-330)<30&&(this.room.kind!=='shop'||(this.coins>=4&&Phaser.Input.Keyboard.JustDown(this.keys.F)))){if(this.room.kind==='shop')this.coins-=4;this.notice.setText(catalog[this.room.reward].name);this.noticeUntil=t+1800;this.burst(480,330,0xf3d28c,20);const previous=transformations(this.items);this.items.add(this.room.reward);const unlocked=transformations(this.items).filter(c=>!previous.includes(c));if(unlocked.length){this.notice.setText('METAMORPHOSIS: '+unlocked.map(c=>forms[c]).join(' + '));this.noticeUntil=t+3000;this.burst(this.x,this.y,0xbca5d5,40);this.fx('transform',this.x,this.y,t,65,0xbca5d5,850);}this.attack=compileAttack(this.items);delete this.room.reward;}
     for(const p of this.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}this.particles=this.particles.filter(p=>p.life>0);this.notice.setVisible(t<this.noticeUntil);this.effects=this.effects.filter(e=>t-e.at<e.duration);
     this.draw(t);
-    if(this.hp<=0){this.ended=true;this.banner.setText('SPECIMEN LOST\nPress R to restart');}
-    else if(this.room.boss&&this.room.cleared){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
+    if(this.hp<=0)this.finishRun(false);
+    else if(this.room.boss&&this.room.cleared)this.finishRun(true);
+  }
+  private finishRun(won:boolean){
+    if(this.ended)return;this.ended=true;
+    this.scene.pause();
+    this.scene.launch('results',{won,seed:this.seed,elapsed:this.runClock,visited:this.rooms.filter(r=>r.visited).length,total:this.rooms.length,cleared:this.rooms.filter(r=>r.cleared&&r.visited&&r.kind!=='start').length,kills:this.kills,hp:this.hp,items:[...this.items],forms:transformations(this.items).map(c=>forms[c])});
   }
   // Move the world layer as a group while leaving the HUD in screen space.
   // Restore all coordinates immediately after rendering each frame on the next update.
@@ -204,4 +211,4 @@ class Museum extends Phaser.Scene {
     (this.children.getByName('controls') as Phaser.GameObjects.Text).setVisible(settings.hints);
   }
 }
-new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',backgroundColor:'#211b29',pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[TitleScene,Museum,PauseScene],callbacks:{postBoot:game=>{const raw=new URLSearchParams(location.search).get('seed');const seed=raw===null?null:parseSeed(raw);if(seed!==null){game.scene.stop('title');game.scene.start('museum',{seed});}}}});
+new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',backgroundColor:'#211b29',pixelArt:true,roundPixels:true,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[TitleScene,Museum,PauseScene,ResultsScene],callbacks:{postBoot:game=>{const raw=new URLSearchParams(location.search).get('seed');const seed=raw===null?null:parseSeed(raw);if(seed!==null){game.scene.stop('title');game.scene.start('museum',{seed});}}}});
