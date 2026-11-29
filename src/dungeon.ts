@@ -1,8 +1,8 @@
 import type {Environment} from './environment';
 import {roomLibrary,materializeRoom,type Fire} from './roomGrid';
-import type {Item} from './items';
+import {rollRelic,type Item} from './items';
 export type Obstacle={x:number;y:number;w:number;h:number;breakable:boolean;destroyed?:boolean;movable?:boolean};
-export type Room={x:number;y:number;cleared:boolean;reward?:Item;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'puzzle';locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;fires?:Fire[]};
+export type Room={x:number;y:number;cleared:boolean;reward?:Item;consumable?:'heart'|'bomb'|'key';boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'boss'|'shop'|'puzzle';locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;fires?:Fire[]};
 export function random(seed:number){let n=seed>>>0;return()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 export function layout(index:number):Obstacle[]{
@@ -23,11 +23,11 @@ export function generateDungeon(seed:number,items:readonly Item[]):Room[]{
  const boss=ordered.find(r=>degree(r)===1)??ordered[0];boss.boss=true;boss.kind='boss';
  const combat=ordered.filter(r=>r!==boss);
  const rewards=[...items];for(let i=rewards.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[rewards[i],rewards[j]]=[rewards[j],rewards[i]];}
- combat.forEach((r,i)=>r.reward=rewards[i]);
- const addLeaf=(kind:'treasure'|'secret'|'shop'|'puzzle')=>{const candidates=rooms.filter(r=>r.kind==='combat'||r.kind==='start').flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)return;const p=pick(candidates);rooms.push({...p,kind,cleared:true,locked:kind==='treasure',hidden:kind==='secret',reward:rewards[combat.length+(kind==='treasure'?0:kind==='secret'?1:kind==='shop'?2:3)],obstacles:[]});};
- addLeaf('treasure');addLeaf('secret');addLeaf('shop');addLeaf('puzzle');
+
+ const addLeaf=(kind:'treasure'|'secret'|'shop'|'puzzle')=>{const candidates=rooms.filter(r=>r.kind==='combat'||r.kind==='start').flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)return;const p=pick(candidates);rooms.push({...p,kind,cleared:true,locked:kind==='treasure'&&rooms.some(r=>r.kind==='treasure'),hidden:kind==='secret',reward:kind==='treasure'?rollRelic(rewards.filter(id=>!rooms.some(r=>r.reward===id)),rng):undefined,consumable:kind==='shop'?'heart':kind==='secret'?'bomb':kind==='puzzle'?'key':undefined,obstacles:[]});};
+ addLeaf('treasure');addLeaf('treasure');addLeaf('treasure');addLeaf('secret');addLeaf('shop');addLeaf('puzzle');
  for(const r of rooms){if(r.kind==='puzzle'){r.puzzle={x:600,y:330,solved:false};r.obstacles=[{x:420,y:330,w:48,h:48,breakable:false,movable:true}];}if(r.kind==='combat'&&rng()<.55)r.trap={x:480,y:210,phase:rng()*3};}
- for(const r of ordered)if(r.kind==='combat')r.coins=2;
+ for(const r of ordered)if(r.kind==='combat'){r.coins=2;const roll=rng();if(roll<.18)r.consumable='heart';else if(roll<.32)r.consumable='bomb';}
  combat[combat.length-1].key=true;
  const available=[...roomLibrary];
  for(const r of combat){const i=Math.floor(rng()*available.length),template=available.splice(i,1)[0];const built=materializeRoom(template);r.templateId=template.id;r.environment=built.environment;r.fires=built.fires;r.obstacles=built.environment.rocks;}
