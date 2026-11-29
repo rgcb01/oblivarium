@@ -11,3 +11,5 @@ describe('Infantia enemies',()=>{
  it('consumes hostile bullets on contact',()=>{const result=stepBullets([{x:100,y:200,vx:100,vy:0,life:1}],.1,[],110,200);expect(result.hit).toBe(true);expect(result.bullets).toHaveLength(0);});
  it('removes bullets outside the arena',()=>{expect(stepBullets([{x:919,y:200,vx:100,vy:0,life:1}],.1,[],200,200).bullets).toHaveLength(0);});
 });
+
+it('hostile bullets cannot tunnel through cover',()=>{const result=stepBullets([{x:100,y:200,vx:500,vy:0,life:2}],.2,[{x:140,y:200,w:6,h:50,breakable:false}],190,200);expect(result.hit).toBe(false);expect(result.bullets).toHaveLength(0);});
