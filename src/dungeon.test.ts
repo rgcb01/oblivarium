@@ -21,7 +21,8 @@ describe('dungeon engine',()=>{
    const rooms=generateDungeon(seed,itemOrder);
    expect(rooms.filter(r=>r.kind==='combat').reduce((n,r)=>n+(r.coins??0),0)).toBe(2*rooms.filter(r=>r.kind==='combat').length);
    expect(rooms.filter(r=>r.kind==='shop').length).toBeLessThanOrEqual(1);
-   for(const shop of rooms.filter(r=>r.kind==='shop')){expect(shop.cleared).toBe(true);expect(shop.locked).toBe(false);expect(shop.reward).toBeDefined();}
+   for(const shop of rooms.filter(r=>r.kind==='shop')){expect(shop.cleared).toBe(true);expect(!!shop.locked).toBe(false);expect(shop.consumable).toBeDefined();}
+   expect(rooms.filter(r=>r.reward).every(r=>r.kind==='treasure')).toBe(true);
    const rewards=rooms.flatMap(r=>r.reward?[r.reward]:[]);
    expect(new Set(rewards).size).toBe(rewards.length);
   }
