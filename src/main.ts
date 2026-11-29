@@ -6,17 +6,20 @@ import {makeShot,stepShots,type Shot} from './projectiles';
 import {spawn,stepActor,stepBullets,kinds,type Actor,type Bullet} from './enemies';
 import {sprite,itemSprite} from './art';
 import {worldFloor,doorArt,pitClusterArt,bridgeArt,rockArt,crateArt,decorArt,plateArt,trapArt,fireArt,pixelShadow} from './worldArt';
-import {facing,poseFrame,type Pose} from './animation';
-import {transformations,forms} from './transformations';
+import {facing,poseFrame,motion,type Pose} from './animation';
+import {transformations,forms,anatomy} from './transformations';
 import {makeAtmosphere,floorDetails,ambientArt,type Atmosphere} from './atmosphere';
 import {shotArt,hostileArt,effectArt,bombArt,type Effect} from './combatArt';
+import {visualLayers} from './mutations';
+const partIds=['metal','organic','growth','wings','horns','toy','fractured','glassEye','claw','fang'] as const;
 const W=960,H=640;
 type Particle={x:number;y:number;vx:number;vy:number;life:number;color:number};
 
 class Museum extends Phaser.Scene {
   atmosphere!:Atmosphere;
   specimen!:Phaser.GameObjects.Sprite;
-  preload(){this.load.spritesheet('specimen',import.meta.env.BASE_URL+'art/specimen.png',{frameWidth:32,frameHeight:32});}
+  mutationSprites=new Map<string,Phaser.GameObjects.Image>();
+  preload(){this.load.spritesheet('specimen',import.meta.env.BASE_URL+'art/specimen.png',{frameWidth:32,frameHeight:32});for(const id of itemOrder)this.load.image('relic-'+id,import.meta.env.BASE_URL+'art/relic-'+id+'.png');for(const id of partIds)this.load.image('part-'+id,import.meta.env.BASE_URL+'art/part-'+id+'.png');}
   effects:Effect[]=[]; planted:{x:number;y:number;at:number}[]=[];
   keys!:Record<string,Phaser.Input.Keyboard.Key>;
   art!:Phaser.GameObjects.Graphics;
@@ -27,7 +30,7 @@ class Museum extends Phaser.Scene {
   create(){
     this.rooms=[];this.effects=[];this.planted=[];this.actorVisual=new WeakMap();this.shotAt=-1000;this.hurtAt=-1000;this.moveAim=0;this.lastAim=0;this.particles=[];this.noticeUntil=0;this.recoilUntil=0;this.keyCount=0;this.coins=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
     this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E,F') as Record<string,Phaser.Input.Keyboard.Key>;
-    this.art=this.add.graphics();this.specimen=this.add.sprite(480,330,'specimen',0).setDepth(.5).setVisible(false);this.hud=this.add.text(24,18,'',{fontFamily:'monospace',fontSize:'18px',color:'#e6d8b7'});
+    this.mutationSprites=new Map();this.art=this.add.graphics();this.specimen=this.add.sprite(480,330,'specimen',0).setDepth(.5).setVisible(false);this.hud=this.add.text(24,18,'',{fontFamily:'monospace',fontSize:'18px',color:'#e6d8b7'});
     this.banner=this.add.text(W/2,H/2,'',{fontFamily:'monospace',fontSize:'27px',color:'#fff1d0',align:'center',backgroundColor:'#241c2d'}).setOrigin(.5).setDepth(2);
     this.notice=this.add.text(480,555,'',{fontFamily:'monospace',fontSize:'18px',color:'#f0d7a0',backgroundColor:'#241c2d',padding:{x:8,y:4}}).setOrigin(.5).setDepth(1);
     this.seed=Number(new URLSearchParams(location.search).get('seed') ?? Date.now())>>>0;
@@ -95,10 +98,20 @@ class Museum extends Phaser.Scene {
     for(const p of this.particles){g.fillStyle(p.color,Math.min(1,p.life*4));g.fillRect(p.x,p.y,4,4);}
     pixelShadow(g,this.x,this.y+12,30,10);const bob=this.moving?Math.sin(t/65)*2:0;const recoil=t<this.recoilUntil?3:0;const px=this.x-Math.cos(this.lastAim)*recoil,py=this.y+bob-Math.sin(this.lastAim)*recoil;
     const attacking=t-this.shotAt<180;const injured=t-this.hurtAt<195;const face=facing(attacking?this.lastAim:this.moveAim);const pose:Pose=injured?'hurt':attacking?'attack':this.moving?'walk':'idle';const elapsed=injured?t-this.hurtAt:attacking?t-this.shotAt:t,alpha=t<this.hurtUntil&&Math.floor(t/80)%2?.45:1;
-    const useAtlas=this.items.size===0&&this.textures.exists('specimen');
+    const useAtlas=this.textures.exists('specimen');
     this.specimen.setVisible(useAtlas);
     if(useAtlas){const d=face.direction==='front'?0:face.direction==='back'?1:2;const p=['idle','walk','windup','attack','hurt'].indexOf(pose);this.specimen.setPosition(Math.round(px),Math.round(py)).setFrame((d*5+p)*6+poseFrame(pose,elapsed)).setFlipX(face.flip).setAlpha(alpha);}
     else sprite(g,'player',px,py,3,elapsed,alpha,face.flip,pose,face.direction,this.items);
+    for(const image of this.mutationSprites.values())image.setVisible(false);
+    if(useAtlas){
+      const m=motion(pose,elapsed),form=anatomy(this.items);
+      const bob=pose==='walk'?m.bob:pose==='idle'?m.bob:pose==='windup'?1:0;
+      const show=(key:string,depth:number,dy=0,dx=0)=>{if(!this.textures.exists(key))return;let image=this.mutationSprites.get(key);if(!image){image=this.add.image(px,py,key);this.mutationSprites.set(key,image);}image.setPosition(Math.round(px+(face.flip?-dx:dx)),Math.round(py+dy)).setFlipX(face.flip).setAlpha(alpha).setDepth(depth).setVisible(true);};
+      visualLayers(this.items).forEach((layer,i)=>{if(face.direction==='back'&&layer.layer==='face')return;const behind=layer.layer==='aura'||layer.layer==='back';show('relic-'+layer.id,behind?.35+i*.001:.6+i*.001,layer.layer==='aura'?0:bob,layer.layer==='hand'&&pose==='attack'?m.arm:0);});
+      partIds.forEach((id,i)=>{if(!form[id]||(face.direction==='back'&&(id==='glassEye'||id==='fang')))return;const behind=id==='wings'||id==='horns';show('part-'+id,behind?.4+i*.001:.7+i*.001,bob+(id==='wings'?Math.floor(t/130)%2:0),id==='claw'&&pose==='attack'?m.arm:0);});
+      this.specimen.setTint(form.growth?0xb5d6a0:form.organic?0xe5a6ad:0xffffff);
+    }
+
     for(const r of this.rooms){if(r.hidden||(!r.visited&&r.kind==='secret'))continue;g.fillStyle(r===this.room?0xe8c477:r.kind==='treasure'?0x718eb0:r.kind==='shop'?0x54a691:r.kind==='puzzle'?0xa58abf:r.kind==='boss'?0x923a65:r.cleared?0x827366:0x514657);g.fillRect(790+r.x*15,40+r.y*12,12,10);}
     this.hud.setText('INFANTIA   |   '+this.room.kind.toUpperCase()+'     Seed '+this.seed+'\n                              K '+this.keyCount+'     $ '+this.coins+'     B '+this.bombs);
     for(let i=0;i<6;i++){const x=30+i*24,y=52;g.fillStyle(i<this.hp?0xc45c77:0x51404d);g.fillCircle(x-4,y-3,5);g.fillCircle(x+4,y-3,5);g.fillTriangle(x-9,y-1,x+9,y-1,x,y+9);}
