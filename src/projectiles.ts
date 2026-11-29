@@ -4,7 +4,7 @@ export type Shot={x:number;y:number;vx:number;vy:number;life:number;attack:Attac
 export function makeShot(x:number,y:number,angle:number,attack:Attack,depth=0,hit=new Set<Enemy>()):Shot{
  return {x,y,vx:Math.cos(angle)*attack.speed,vy:Math.sin(angle)*attack.speed,life:attack.lifetime,attack,bounces:attack.bounces,pierce:attack.pierce,depth,hit};
 }
-export function stepShots(shots:Shot[],enemies:Enemy[],dt:number):Shot[]{
+export function stepShots(shots:Shot[],enemies:Enemy[],dt:number,onHit?:(shot:Shot,target:Enemy,affected:Enemy[])=>void):Shot[]{
  const children:Shot[]=[];
  for(const s of shots){
   if(s.life<=0)continue;
@@ -26,7 +26,7 @@ export function stepShots(shots:Shot[],enemies:Enemy[],dt:number):Shot[]{
    if(e.hp<=0||s.hit.has(e))continue;
    const u=len?Math.max(0,Math.min(1,((e.x-ox)*dx+(e.y-oy)*dy)/len)):0;
    if(Math.hypot(e.x-ox-u*dx,e.y-oy-u*dy)>(e.boss?37:21))continue;
-   const living=enemies.filter(q=>q.hp>0);s.hit.add(e);applyHit(a,e,enemies);
+   const living=enemies.filter(q=>q.hp>0);onHit?.(s,e,living.filter(q=>q!==e&&Math.hypot(q.x-e.x,q.y-e.y)<a.splashRadius));s.hit.add(e);applyHit(a,e,enemies);
    if(a.blast)for(const q of enemies)if(q!==e&&q.hp>0&&Math.hypot(q.x-e.x,q.y-e.y)<=a.blast)q.hp-=a.damage;
    if(a.deathBurst){const pending=living.filter(q=>q.hp<=0),processed=new Set<Enemy>();for(let i=0;i<pending.length;i++){const dead=pending[i];if(processed.has(dead))continue;processed.add(dead);for(const q of living)if(q.hp>0&&Math.hypot(q.x-dead.x,q.y-dead.y)<=a.deathBurst){q.hp-=1;if(q.hp<=0)pending.push(q);}}}
    if(a.split&&s.depth===0){const angle=Math.atan2(s.vy,s.vx);for(let i=0;i<a.split;i++){const off=(i-(a.split-1)/2)*.8;children.push(makeShot(e.x,e.y,angle+off,a,1,new Set(s.hit)));}}
