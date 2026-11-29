@@ -6,14 +6,15 @@ export type Effect={kind:'blast'|'spark'|'death'|'transform'|'gravity'|'chain';x
 export function projectileTraits(a:Attack){return {needle:a.pierce>0,crystal:a.bounces>0,homing:a.homing>0,charged:a.splashRadius>0,explosive:a.blast>0,gravity:a.gravity>0,split:a.split>0,wave:a.wave>0};}
 const p=(g:G,x:number,y:number,w:number,h:number,c:number,a=1)=>{g.fillStyle(c,a);g.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,w,h);};
 function ring(g:G,x:number,y:number,r:number,c:number,a:number,steps=24){for(let i=0;i<steps;i++){const q=i*Math.PI*2/steps;p(g,x+Math.cos(q)*r-2,y+Math.sin(q)*r-2,4,4,c,a);}}
-export function shotArt(g:G,s:Shot,t:number){
+export function shotArt(g:G,s:Shot,t:number,lowEffects=false){
  const a=s.attack,v=projectileTraits(a),ang=Math.atan2(s.vy,s.vx),dx=Math.cos(ang),dy=Math.sin(ang);
  const size=Math.min(15,4+Math.floor(Math.sqrt(a.damage))+Math.round(a.size*4));
- for(let i=3;i>=1;i--)p(g,s.x-dx*i*5-2,s.y-dy*i*5-2,4,4,a.color,.13*(4-i));
+ for(let i=lowEffects?0:3;i>=1;i--)p(g,s.x-dx*i*5-2,s.y-dy*i*5-2,4,4,a.color,.13*(4-i));
  p(g,s.x-size-2,s.y-size,2*size+4,2*size,0x29202c);
  p(g,s.x-size,s.y-size-2,size*2,size*2+4,0x29202c);
  p(g,s.x-size,s.y-size,size*2,size*2,a.color);
  p(g,s.x-size+2,s.y-size+2,4,4,0xf1dfc3);
+ if(lowEffects)return;
  if(v.needle)for(let i=0;i<5;i++)p(g,s.x+dx*i*3-2,s.y+dy*i*3-2,4,4,i%2?a.color:0xf1dfc3);
  if(v.crystal){p(g,s.x-2,s.y-size-4,4,4,0xbca5d5);p(g,s.x-2,s.y+size,4,4,0xbca5d5);}
  if(v.homing)ring(g,s.x,s.y,9,0xbca5d5,.8,6);
@@ -28,7 +29,7 @@ export function shotArt(g:G,s:Shot,t:number){
  if(a.expireBurst&&s.life<.3){ring(g,s.x,s.y,size+4,0xe9a45d,.6,8);}
  if(a.accel)p(g,s.x-dx*12-1,s.y-dy*12-1,3,3,0xe8c477,.6);
 }
-export function hostileArt(g:G,x:number,y:number,vx=0,vy=0){const d=Math.hypot(vx,vy)||1;g.lineStyle(3,0xff526d,.32);g.lineBetween(x-vx/d*12,y-vy/d*12,x,y);g.fillStyle(0x180f1d);g.fillCircle(x,y,8);g.fillStyle(0xff7185);g.fillCircle(x,y,6);g.fillStyle(0xffe4d5);g.fillCircle(x,y,3);}
+export function hostileArt(g:G,x:number,y:number,vx=0,vy=0,contrast=false){const d=Math.hypot(vx,vy)||1;if(contrast){g.fillStyle(0x120f19);g.fillCircle(x,y,10);g.lineStyle(2,0xffffff,1);g.strokeCircle(x,y,8);g.fillStyle(0xffce50);g.fillCircle(x,y,5);g.fillStyle(0x120f19);g.fillRect(x-2,y-2,4,4);return;}g.lineStyle(3,0xff526d,.32);g.lineBetween(x-vx/d*12,y-vy/d*12,x,y);g.fillStyle(0x180f1d);g.fillCircle(x,y,8);g.fillStyle(0xff7185);g.fillCircle(x,y,6);g.fillStyle(0xffe4d5);g.fillCircle(x,y,3);}
 export function effectArt(g:G,e:Effect,t:number){
  const k=Math.max(0,Math.min(1,(t-e.at)/e.duration)),fade=1-k;
  if(e.kind==='chain'){const tx=e.tx??e.x,ty=e.ty??e.y,dx=tx-e.x,dy=ty-e.y,len=Math.hypot(dx,dy)||1;for(let i=0;i<=20;i++){const f=i/20,j=Math.sin(i*2.7+t/30)*5*Math.sin(f*Math.PI);p(g,e.x+dx*f-dy/len*j,e.y+dy*f+dx/len*j,4,4,e.color,fade);}return;}
