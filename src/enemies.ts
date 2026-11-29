@@ -41,14 +41,14 @@ export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle
   else if(e.state==='attack'&&e.bossAttack){const move=bossMove(e.bossAttack,e.aim);if(e.pattern&&stepBossSequence(e.pattern,move,dt,bullets,e.x,e.y))delete e.pattern;if(move.charge){speed=move.charge;moveAngle=e.aim;}if(e.stateTime<=0){e.state='recover';e.stateTime=move.recover;e.cycle++;delete e.pattern;speed=0;}}
   else if(e.state==='recover'&&e.stateTime<=0){e.state='approach';e.cooldown=.2;delete e.bossAttack;}
  }
- if(slowed)speed*=.6;
+ if(slowed)speed*=1-Math.min(.65,e.slowAmount??.4);else e.slowAmount=0;
  const p=moveWithWalls(e.x,e.y,Math.cos(moveAngle)*speed*dt,Math.sin(moveAngle)*speed*dt,e.boss?32:16,obstacles);
  e.x=Math.max(57,Math.min(903,p.x));e.y=Math.max(97,Math.min(563,p.y));
 }
 export function stepBullets(bullets:Bullet[],dt:number,obstacles:Obstacle[],x:number,y:number){
- let hit=false;const children:Bullet[]=[];
- const alive=bullets.filter(b=>{const ox=b.x,oy=b.y;advanceBullet(b,dt);if(b.life<=0||b.x<40||b.x>920||b.y<80||b.y>580||blocked(b.x,b.y,5,obstacles))return false;if(segmentDistance(ox,oy,b.x,b.y,x,y)<11){hit=true;return false;}return !splitBullet(b,children);});
- return {bullets:alive.concat(children).slice(0,MAX_BULLETS),hit};
+ let hit=false;let impact:{x:number;y:number}|undefined;const children:Bullet[]=[];
+ const alive=bullets.filter(b=>{const ox=b.x,oy=b.y;advanceBullet(b,dt);if(b.life<=0||b.x<40||b.x>920||b.y<80||b.y>580||blocked(b.x,b.y,5,obstacles))return false;const steps=Math.max(1,Math.ceil(Math.hypot(b.x-ox,b.y-oy)/4));for(let i=1;i<=steps;i++)if(blocked(ox+(b.x-ox)*i/steps,oy+(b.y-oy)*i/steps,5,obstacles))return false;if(segmentDistance(ox,oy,b.x,b.y,x,y)<10){hit=true;impact={x:b.x,y:b.y};return false;}return !splitBullet(b,children);});
+ return {bullets:alive.concat(children).slice(0,MAX_BULLETS),hit,impact};
 }
 
 export function enemyWindup(e:Actor){return e.state==='windup';}
