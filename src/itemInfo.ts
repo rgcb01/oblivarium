@@ -13,7 +13,7 @@ export const itemInfo:Record<Item,[description:string,quote:string]>={
     "Still holding a charge."
   ],
   "spring": [
-    "Shot speed +35%; damage -20%.",
+    "Shot speed +12%.",
     "Always under tension."
   ],
   "metronome": [
@@ -53,15 +53,15 @@ export const itemInfo:Record<Item,[description:string,quote:string]>={
     "Everything falls eventually."
   ],
   "ribbon": [
-    "Wavy shots; cooldown +20%.",
+    "Slightly larger projectiles.",
     "Unravel me."
   ],
   "clock": [
-    "Shot lifetime +0.8 s; speed -15%.",
+    "Shot lifetime +0.8 s.",
     "It stopped for you."
   ],
   "marble": [
-    "One extra bounce; speed +10%; damage -10%.",
+    "One extra bounce; shot speed +5%.",
     "Round and round."
   ],
   "scissors": [
@@ -69,7 +69,7 @@ export const itemInfo:Record<Item,[description:string,quote:string]>={
     "Cut the ties."
   ],
   "compass": [
-    "Weak homing; damage -15%.",
+    "Weak homing.",
     "There is no way home."
   ],
   "dice": [
@@ -85,11 +85,11 @@ export const itemInfo:Record<Item,[description:string,quote:string]>={
     "The fairy never came."
   ],
   "magnet": [
-    "Shot attraction radius +70 px; cooldown +30%.",
+    "Shot attraction radius +70 px.",
     "Some things never let go."
   ],
   "spool": [
-    "Lifetime +0.5 s; wavy shots; damage -30%.",
+    "Shot lifetime +0.5 s.",
     "Follow the wrong thread."
   ],
   "feather": [
@@ -105,15 +105,15 @@ export const itemInfo:Record<Item,[description:string,quote:string]>={
     "The sea left it behind."
   ],
   "mask": [
-    "Damage -30%; cooldown +30%.",
+    "Damage +5%.",
     "A face with nothing beneath."
   ],
   "hourglass": [
-    "Lifetime +1 s; speed -40%; cooldown +20%.",
+    "Shot lifetime +0.3 s.",
     "Time forgot to move."
   ],
   "rose": [
-    "Death burst radius +50 px; damage -25%.",
+    "Death burst radius +40 px.",
     "Love dries out."
   ],
   "star": [
@@ -121,35 +121,35 @@ export const itemInfo:Record<Item,[description:string,quote:string]>={
     "Wish carefully."
   ],
   thimble: ["Two extra pierces; damage +20%.","Small enough to hide."],
-  kite: ["Stronger wave motion; shot speed -15%.","The wind forgot me."],
-  yoYo: ["Shots turn back halfway through their lifetime; +0.6 s lifetime.","Come back."],
-  crayon: ["Damage -40%; dark shots.","Outside the lines."],
-  musicbox: ["Two delayed repeat volleys; cooldown +15%.","One more song."],
-  button: ["One extra bounce; cooldown +15%.","Hold yourself together."],
-  rattle: ["Two side shots; damage -35%.","Nobody came."],
-  crown: ["Damage +45%; cooldown +10%.","King of nothing."],
+  kite: ["Shot lifetime +0.65 s.","The wind forgot me."],
+  yoYo: ["Adds a returning projectile effect; shot lifetime +0.6 s.","Come back."],
+  crayon: ["Damage +6%; dark shots.","Outside the lines."],
+  musicbox: ["Two delayed repeat volleys.","One more song."],
+  button: ["One extra bounce.","Hold yourself together."],
+  rattle: ["One extra angled shot.","Nobody came."],
+  crown: ["Damage +45%.","King of nothing."],
   lantern: ["Expired shots explode within 70 px.","A little light remains."],
-  match: ["Impact blast +55 px; lifetime -35%.","Burn quickly."],
+  match: ["Impact blast radius +40 px.","Burn quickly."],
   snowglobe: ["Hits slow enemies by 40%; impact blast +45 px.","Winter never ends."],
-  pocketwatch: ["Cooldown -30%; lifetime -20%.","Time is borrowed."],
-  gear: ["Curving shots; damage -20%.","Nothing fits."],
-  coil: ["Shots accelerate; initial speed -20%.","Build the current."],
-  plug: ["Cooldown +55%; weak electrical splash.","Disconnected."],
-  pendulum: ["Shots curve counterclockwise; lifetime +0.4 s.","Tick, but not tock."],
+  pocketwatch: ["Shot cooldown -30%.","Time is borrowed."],
+  gear: ["Shot speed +10%; one extra pierce.","Nothing fits."],
+  coil: ["Shots accelerate.","Build the current."],
+  plug: ["Electric splash: +0.2 damage within 35 px.","Disconnected."],
+  pendulum: ["Shot cooldown -6%; lifetime +0.4 s.","Tick, but not tock."],
   blackPearl: ["Damage +60%; three extra pierces.","The ocean keeps secrets."],
   moth: ["Homing and one split projectile.","Drawn to the end."],
-  thorn: ["Damage +0.6; speed -25%.","Even dead things sting."],
-  acorn: ["Damage -25%; lifetime -35%.","Nothing will grow."],
-  rib: ["Two perpendicular shots; damage -15%.","Something is missing."],
+  thorn: ["Damage +0.25.","Even dead things sting."],
+  acorn: ["Damage +8%.","Nothing will grow."],
+  rib: ["Two additional perpendicular shots.","Something is missing."],
   tear: ["Larger hit radius; damage +25%.","It never dried."],
-  finger: ["Weak homing; cooldown +20%.","Point elsewhere."],
-  tongue: ["Shot speed -45%; damage -15%.","Nothing left to say."],
-  halo: ["Shots orbit briefly before flying; damage -10%.","Not quite holy."],
-  reliquary: ["Death burst +75 px; cooldown +25%.","Faith without proof."],
-  tarot: ["Strong curvature; shot speed -35%.","No future written."],
+  finger: ["Weak homing.","Point elsewhere."],
+  tongue: ["Shot speed +5%.","Nothing left to say."],
+  halo: ["Adds an orbital shot effect.","Not quite holy."],
+  reliquary: ["Death burst radius +45 px.","Faith without proof."],
+  tarot: ["Shot cooldown -3%.","No future written."],
   keyhole: ["Four-direction fire and one delayed repeat.","Every door opens inward."],
   ink: ["Larger shots; hits slow enemies by 20%.","The story leaked."],
-  eraser: ["Half damage; one extra bounce.","Some things cannot be erased."]
+  eraser: ["Slightly increases projectile hit radius.","Some things cannot be erased."]
 };
 export function previewStats(owned:Iterable<Item>,id:Item){
  const ids=[...owned],before=compileAttack(ids),after=compileAttack([...ids,id]);
