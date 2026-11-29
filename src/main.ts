@@ -8,10 +8,12 @@ import {sprite,itemSprite} from './art';
 import {worldFloor,doorArt,pitArt,bridgeArt,rockArt,crateArt,decorArt,plateArt,trapArt} from './worldArt';
 import {facing,type Pose} from './animation';
 import {transformations,forms} from './transformations';
+import {makeAtmosphere,floorDetails,ambientArt,type Atmosphere} from './atmosphere';
 const W=960,H=640;
 type Particle={x:number;y:number;vx:number;vy:number;life:number;color:number};
 
 class Museum extends Phaser.Scene {
+  atmosphere!:Atmosphere;
   keys!:Record<string,Phaser.Input.Keyboard.Key>;
   art!:Phaser.GameObjects.Graphics;
   hud!:Phaser.GameObjects.Text;
@@ -28,7 +30,7 @@ class Museum extends Phaser.Scene {
     this.rooms=generateDungeon(this.seed,itemOrder);
     this.enter(this.rooms[0],480,330);
   }
-  enter(room:Room,x:number,y:number){this.room=room;room.visited=true;this.particles=[];this.blastUntil=0;this.cameras.main.fadeIn(140,24,18,28);this.x=x;this.y=y;this.shots=[];this.bullets=[];this.enemies=[];
+  enter(room:Room,x:number,y:number){this.room=room;this.atmosphere=makeAtmosphere(this.seed+room.x*31+room.y*97,room.kind);room.visited=true;this.particles=[];this.blastUntil=0;this.cameras.main.fadeIn(140,24,18,28);this.x=x;this.y=y;this.shots=[];this.bullets=[];this.enemies=[];
     if(!room.cleared){const rng=new Phaser.Math.RandomDataGenerator([this.seed+':'+room.x+':'+room.y]);for(let i=0;i<(room.boss?1:4);i++){let x=480,y=330;for(let j=0;j<40;j++){const px=rng.between(230,730),py=rng.between(180,480);if(!blocked(px,py,room.boss?32:16,this.walkObstacles)){x=px;y=py;break;}}this.enemies.push(spawn(room.boss?'lastFriend':rng.pick(kinds),x,y));}}
   }
   get walkObstacles(){return [...this.room.obstacles,...(this.room.environment?.pits??[])];}
@@ -65,7 +67,7 @@ class Museum extends Phaser.Scene {
     if(this.hp<=0){this.ended=true;this.banner.setText('SPECIMEN LOST\nPress R to restart');}
     else if(this.room.boss&&this.room.cleared&&this.rooms.filter(r=>r.kind==='combat'||r.kind==='boss').every(r=>r.cleared)){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
   }
-  draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);worldFloor(g,this.seed+this.room.x*31+this.room.y*97,this.room.kind);
+  draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);worldFloor(g,this.seed+this.room.x*31+this.room.y*97,this.room.kind);floorDetails(g,this.atmosphere);ambientArt(g,this.atmosphere,t);
     const env=this.room.environment;
     if(env){for(const p of env.pits)pitArt(g,p.x,p.y,p.w,p.h);for(const b of env.bridges)bridgeArt(g,b.x,b.y,b.w,b.h);for(const d of env.decor)decorArt(g,d);}
     const doors=[[-1,0,40,280,22,100],[1,0,898,280,22,100],[0,-1,430,80,100,22],[0,1,430,558,100,22]];
