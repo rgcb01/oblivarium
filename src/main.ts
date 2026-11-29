@@ -4,7 +4,8 @@ import { catalog, compileAttack, itemOrder, type Item } from './items';
 import {generateDungeon,moveWithWalls,blocked,blastObstacles,pushBlock,trapState,type Room} from './dungeon';
 import {makeShot,stepShots,type Shot} from './projectiles';
 import {spawn,stepActor,stepBullets,kinds,type Actor,type Bullet} from './enemies';
-import {sprite,itemSprite,floor,obstacleArt} from './art';
+import {sprite,itemSprite} from './art';
+import {worldFloor,doorArt,pitArt,bridgeArt,rockArt,crateArt,decorArt,plateArt,trapArt} from './worldArt';
 import {facing,type Pose} from './animation';
 import {transformations,forms} from './transformations';
 const W=960,H=640;
@@ -64,14 +65,15 @@ class Museum extends Phaser.Scene {
     if(this.hp<=0){this.ended=true;this.banner.setText('SPECIMEN LOST\nPress R to restart');}
     else if(this.room.boss&&this.room.cleared&&this.rooms.filter(r=>r.kind==='combat'||r.kind==='boss').every(r=>r.cleared)){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
   }
-  draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);floor(g,this.seed+this.room.x*31+this.room.y*97);
-    const env=this.room.environment;if(env){for(const p of env.pits){g.fillStyle(0x110d19);g.fillRect(p.x-p.w/2,p.y-p.h/2,p.w,p.h);g.lineStyle(4,0x66505c);g.strokeRect(p.x-p.w/2,p.y-p.h/2,p.w,p.h);g.fillStyle(0x291c32);g.fillRect(p.x-p.w/2+5,p.y-p.h/2+5,p.w-10,7);}for(const b of env.bridges){g.fillStyle(0x815e48);g.fillRect(b.x-b.w/2,b.y-b.h/2,b.w,b.h);g.lineStyle(2,0x4c3540);for(let y=b.y-b.h/2;y<b.y+b.h/2;y+=14)g.lineBetween(b.x-b.w/2,y,b.x+b.w/2,y);}for(const d of env.decor){if(d.kind==='crayon'){g.fillStyle(0x9d596a);g.fillRect(d.x-8,d.y-3,16,6);g.fillTriangle(d.x+8,d.y-3,d.x+8,d.y+3,d.x+13,d.y);}else if(d.kind==='button'){g.fillStyle(0x8476a0);g.fillCircle(d.x,d.y,6);g.fillStyle(0x302735);g.fillCircle(d.x-2,d.y,1);g.fillCircle(d.x+2,d.y,1);}else if(d.kind==='paper'){g.fillStyle(0x9a8874,.65);g.fillRect(d.x-7,d.y-5,14,10);}else{g.fillStyle(0x7c8d71);g.fillRect(d.x-6,d.y-6,12,12);}}}
+  draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);worldFloor(g,this.seed+this.room.x*31+this.room.y*97,this.room.kind);
+    const env=this.room.environment;
+    if(env){for(const p of env.pits)pitArt(g,p.x,p.y,p.w,p.h);for(const b of env.bridges)bridgeArt(g,b.x,b.y,b.w,b.h);for(const d of env.decor)decorArt(g,d);}
     const doors=[[-1,0,40,280,22,100],[1,0,898,280,22,100],[0,-1,430,80,100,22],[0,1,430,558,100,22]];
-    for(const [dx,dy,x,y,w,h] of doors){const n=this.neighbor(dx,dy);if(n){g.fillStyle(n.hidden?0x574650:n.locked?0x718eb0:n.kind==='shop'?0x54a691:n.kind==='puzzle'?0xa58abf:this.room.cleared?0xb99460:0x8b414e);g.fillRect(x,y,w,h);}}
-    if(this.room.puzzle){const p=this.room.puzzle;g.fillStyle(p.solved?0x73a984:0x7d6846);g.fillRect(p.x-29,p.y-29,58,58);g.lineStyle(2,0xe8c477);g.strokeRect(p.x-29,p.y-29,58,58);}
-    if(this.room.trap){const p=this.room.trap,state=trapState(t,p.phase);g.fillStyle(state==='active'?0xd65c66:state==='warning'?0xdca85d:0x62515c,.8);g.fillCircle(p.x,p.y,42);if(state==='active'){g.fillStyle(0xe8d7ad);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)g.fillTriangle(p.x+i*20-5,p.y+j*20+6,p.x+i*20+5,p.y+j*20+6,p.x+i*20,p.y+j*20-9);}}
-    for(const o of this.room.obstacles)if(!o.destroyed){if(env?.rocks.includes(o)){g.fillStyle(0x514b59);g.fillRoundedRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h,8);g.fillStyle(0x817685);g.fillRoundedRect(o.x-o.w/2+4,o.y-o.h/2+3,o.w-9,o.h-12,6);if(o.breakable){g.lineStyle(2,0x433443);g.lineBetween(o.x-8,o.y-12,o.x+3,o.y);g.lineBetween(o.x+3,o.y,o.x-4,o.y+12);}}else obstacleArt(g,o.x,o.y,o.w,o.h,o.breakable);if(o.movable){g.lineStyle(3,0xc8aa77);g.strokeRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);}}
-    if(this.room.cleared&&this.room.key){g.fillStyle(0xf0cd70);g.fillCircle(480,280,8);g.fillRect(480,278,17,5);}
+    for(const [dx,dy,x,y,w,h] of doors){const n=this.neighbor(dx,dy);if(n)doorArt(g,x,y,w,h,n,this.room.cleared);}
+    if(this.room.puzzle){const p=this.room.puzzle;plateArt(g,p.x,p.y,p.solved);}
+    if(this.room.trap){const p=this.room.trap;trapArt(g,p.x,p.y,trapState(t,p.phase));}
+    for(const o of this.room.obstacles)if(!o.destroyed){if(env?.rocks.includes(o))rockArt(g,o.x,o.y,o.w,o.h,o.breakable);else crateArt(g,o.x,o.y,o.w,o.h,o.breakable,!!o.movable);}
+    if(this.room.cleared&&this.room.key){g.fillStyle(0x29202c);g.fillRect(470,271,17,17);g.fillRect(480,277,21,8);g.fillStyle(0xd7aa65);g.fillRect(472,273,13,13);g.fillRect(482,279,17,4);g.fillRect(495,283,4,4);g.fillStyle(0x29202c);g.fillRect(476,277,5,5);}
     if(t<this.blastUntil){g.fillStyle(0xe9a45d,.3);g.fillCircle(this.blastX,this.blastY,110);}
     if(this.room.cleared&&(!this.room.puzzle||this.room.puzzle.solved)&&this.room.reward){g.fillStyle(this.room.kind==='shop'?0x54a691:0xe8c477);g.fillRect(464,342,32,6);itemSprite(g,this.room.reward,480,330+Math.round(Math.sin(t/180)*3));}
     for(const e of this.enemies){g.fillStyle(0x120e18,.45);g.fillEllipse(e.x,e.y+(e.boss?25:13),e.boss?68:34,12);if((e.kind==='soldier'||e.boss)&&e.cooldown<.35){g.lineStyle(2,0xe8ad75,.75);g.strokeCircle(e.x,e.y,e.boss?40:23);}if(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8){g.lineStyle(2,0xe8ad75,.8);g.strokeCircle(e.x,e.y,24);}const v=this.actorVisual.get(e);const face=facing(v?.angle??0);const windup=((e.kind==='soldier'||e.boss)&&e.cooldown<.35)||(e.kind==='jack'&&e.age%3>1.45&&e.age%3<1.8);const attack=t-(v?.attackAt??-1000)<180||(e.kind==='jack'&&e.age%3>=1.8&&e.age%3<2.05);const hurt=t-(v?.hurtAt??-1000)<195;const pose:Pose=hurt?'hurt':attack?'attack':windup?'windup':v?.moving?'walk':'idle';const elapsed=pose==='hurt'?t-(v?.hurtAt??t):pose==='attack'?(e.kind==='jack'?(e.age%3-1.8)*1000:t-(v?.attackAt??t)):pose==='windup'?Math.max(0,350-e.cooldown*1000):t;sprite(g,e.kind,e.x,e.y,e.boss?6:3,elapsed,e.kind==='friend'&&e.age%2.8<1.1?.35:1,face.flip,pose,face.direction);if(e.boss){g.fillStyle(0x241c2d);g.fillRect(330,86,300,8);g.fillStyle(0xb94e76);g.fillRect(330,86,300*Math.max(0,e.hp/e.maxHp),8);}}
