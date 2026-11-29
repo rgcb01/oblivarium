@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {generateDungeon,blocked} from './dungeon';
+import {generateDungeon,blocked,enemySpawnPoints} from './dungeon';
 import {compileAttack,itemOrder} from './items';
 import {makeShot,stepShots,type Enemy} from './projectiles';
 import {spawn,stepActor,type Bullet} from './enemies';
@@ -18,3 +18,5 @@ describe('Infantia integration invariants',()=>{
  it('all relics compile in a deterministic order and shots remain finite and bounded',()=>{const a=compileAttack(itemOrder);expect(compileAttack([...itemOrder].reverse())).toEqual(a);const enemies:Enemy[]=Array.from({length:12},(_,i)=>({x:450+i*8,y:330,hp:100,boss:false}));let shots=Array.from({length:600},()=>makeShot(400,330,0,a));for(let i=0;i<80;i++){shots=stepShots(shots,enemies,.016);expect(shots.length).toBeLessThanOrEqual(512);expect(shots.every(s=>Number.isFinite(s.x+s.y+s.vx+s.vy+s.life))).toBe(true);expect(shots.every(s=>s.depth<=1)).toBe(true);}});
  it('boss reaches the intended three phases and emits finite bullets',()=>{const boss=spawn('lastFriend',480,330),bullets:Bullet[]=[];for(const [ratio,phase] of [[1,1],[.5,2],[.2,3]]){boss.hp=boss.maxHp*ratio;boss.cooldown=0;stepActor(boss,700,330,.016,[],bullets);expect(boss.phase).toBe(phase);}expect(bullets.length).toBe(24);expect(bullets.every(b=>Number.isFinite(b.vx+b.vy))).toBe(true);});
 });
+
+it('finds four safe separated enemies from all four doorways',()=>{for(let seed=0;seed<100;seed++)for(const r of generateDungeon(seed,itemOrder).filter(r=>!r.cleared)){for(const [x,y] of [[80,330],[880,330],[480,120],[480,540]]){const points=enemySpawnPoints(r,seed,x,y,r.boss?1:4);expect(points).toHaveLength(r.boss?1:4);for(const p of points){expect(blocked(p.x,p.y,r.boss?32:16,[...r.obstacles,...(r.environment?.pits??[])])).toBe(false);expect(Math.hypot(p.x-x,p.y-y)).toBeGreaterThan(100);}}}});
