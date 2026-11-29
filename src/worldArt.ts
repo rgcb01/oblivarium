@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type {Room} from './dungeon';
 import type {Decor} from './environment';
+import {COLS,ROWS,TILE,cell} from './roomGrid';
 type G=Phaser.GameObjects.Graphics;
 const ink=0x29202c,shadow=0x302633,wood=0x987050,light=0xd0b39c;
 const hash=(x:number,y:number,seed:number)=>((Math.imul(x+seed,73856093)^Math.imul(y,19349663))>>>0);
@@ -10,13 +11,21 @@ const stones=[0x40313e,0x443440,0x483642,0x42323f];
 export function worldFloor(g:G,seed:number,kind:Room['kind']){
  pixel(g,40,80,880,500,shadow);
  const colors=kind==='boss'?[0x42303c,0x47313d,0x493440,0x45313b]:kind==='shop'?[0x3b393b,0x403d3d,0x44403f,0x3e3a3c]:stones;
- for(let y=100;y<560;y+=32)for(let x=56;x<904;x+=48){
- const n=hash(x,y,seed),w=Math.min(46,904-x),h=Math.min(30,560-y);
- pixel(g,x,y,w,h,colors[n%4]);pixel(g,x+2,y+2,w-4,2,0x50404b);
- pixel(g,x+2,y+h-2,w-4,2,0x382a36);
- if(n%5===0){pixel(g,x+12,y+12,6,2,0x55434a);pixel(g,x+16,y+14,2,4,0x55434a);}
- if(n%9===0){pixel(g,x+28,y+8,2,6,0x302633);pixel(g,x+24,y+14,6,2,0x302633);}
+ // The floor uses exactly the same origin, pitch and extents as room content.
+ for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){
+ const center=cell(col,row),x=center.x-TILE/2,y=center.y-TILE/2,n=hash(col,row,seed);
+ pixel(g,x,y,TILE,TILE,0x332833);
+ pixel(g,x+2,y+2,TILE-4,TILE-4,colors[n%4]);
+ pixel(g,x+4,y+4,TILE-8,3,0x64505a);
+ pixel(g,x+4,y+7,2,TILE-12,0x594550);
+ pixel(g,x+4,y+TILE-5,TILE-8,3,0x302633);
+ pixel(g,x+TILE-5,y+7,3,TILE-12,0x352932);
+ if(n%3===0){pixel(g,x+14,y+16,8,2,0x55434a);pixel(g,x+20,y+18,2,6,0x55434a);}
+ if(n%7===0){pixel(g,x+36,y+24,2,8,0x302633);pixel(g,x+30,y+32,8,2,0x302633);}
  }
+ // Continuous perimeter walkway distinguishes the tile field from the walls.
+ for(const y of [104,542]){pixel(g,62,y,836,2,0x76565d);pixel(g,62,y+3,836,2,0x29202c);}
+ for(const x of [66,892])pixel(g,x,108,3,430,0x76565d);
  // Stepped wooden wainscot and carved corner blocks, entirely on the pixel grid.
  for(let x=40;x<920;x+=40){pixel(g,x,80,Math.min(40,920-x),20,ink);pixel(g,x+2,82,36,14,0x604650);pixel(g,x+4,84,32,2,0x927064);pixel(g,x+4,94,32,2,0x45313b);pixel(g,x,560,40,20,ink);pixel(g,x+2,564,36,10,0x604650);pixel(g,x+4,564,32,2,0x927064);}
  for(let y=100;y<560;y+=40)for(const x of [40,904]){pixel(g,x,y,16,Math.min(40,560-y),ink);pixel(g,x+2,y+2,12,Math.min(36,558-y),0x604650);pixel(g,x+4,y+4,2,Math.min(32,556-y),0x927064);}
