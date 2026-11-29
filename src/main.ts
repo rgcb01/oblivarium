@@ -125,7 +125,7 @@ class Museum extends Phaser.Scene {
     for(const image of this.mutationSprites.values())image.setVisible(false);
     if(useAtlas){
       const m=motion(pose,elapsed),form=anatomy(this.items);
-      const bob=pose==='walk'?m.bob:pose==='idle'?m.bob:pose==='windup'?1:0;
+      const bob=m.bob;
       const show=(key:string,depth:number,dy=0,dx=0)=>{if(!this.textures.exists(key))return;let image=this.mutationSprites.get(key);if(!image){image=this.add.image(px,py,key);this.mutationSprites.set(key,image);}image.setPosition(Math.round(px+(face.flip?-dx:dx)),Math.round(py+dy)).setFlipX(face.flip).setAlpha(alpha).setDepth(depth).setVisible(true);};
       visualLayers(this.items).forEach((layer,i)=>{if(face.direction==='back'&&layer.layer==='face')return;const behind=layer.layer==='aura'||layer.layer==='back';show('relic-'+layer.id,behind?.35+i*.001:.6+i*.001,layer.layer==='aura'?0:bob,layer.layer==='hand'&&pose==='attack'?m.arm:0);});
       partIds.forEach((id,i)=>{if(!form[id]||(face.direction==='back'&&(id==='glassEye'||id==='fang')))return;const behind=id==='wings'||id==='horns';show('part-'+id,behind?.4+i*.001:.7+i*.001,bob+(id==='wings'?Math.floor(t/130)%2:0),id==='claw'&&pose==='attack'?m.arm:0);});
