@@ -5,7 +5,7 @@ import {generateDungeon,moveWithWalls,blocked,blastObstacles,pushBlock,trapState
 import {makeShot,stepShots,type Shot} from './projectiles';
 import {spawn,stepActor,stepBullets,kinds,type Actor,type Bullet} from './enemies';
 import {sprite,itemSprite} from './art';
-import {worldFloor,doorArt,pitClusterArt,bridgeArt,rockArt,crateArt,decorArt,plateArt,trapArt,fireArt,pixelShadow} from './worldArt';
+import {worldFloor,doorArt,pitClusterArt,bridgeArt,rockArt,crateArt,decorArt,plateArt,trapArt,fireArt,pixelShadow,roomIdentityArt} from './worldArt';
 import {facing,poseFrame,motion,type Pose} from './animation';
 import {transformations,forms,anatomy} from './transformations';
 import {makeAtmosphere,floorDetails,ambientArt,type Atmosphere} from './atmosphere';
@@ -86,7 +86,7 @@ class Museum extends Phaser.Scene {
     else if(this.room.boss&&this.room.cleared){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
   }
   drawEnemy(e:Actor,pose:Pose|'death',elapsed:number,direction:'front'|'back'|'side',flip:boolean,alpha:number){const key='enemy-'+e.kind;if(!this.textures.exists(key)){if(pose!=='death')sprite(this.art,e.kind,e.x,e.y,e.boss?6:3,elapsed,alpha,flip,pose,direction);return;}let image=this.enemySprites.get(e);if(!image){image=this.add.sprite(e.x,e.y,key);this.enemySprites.set(e,image);}const d=direction==='front'?0:direction==='back'?1:2,p=['idle','walk','windup','attack','hurt','death'].indexOf(pose),frame=pose==='death'?Math.min(5,Math.floor(elapsed/75)):poseFrame(pose,elapsed);const size=e.boss?76:e.kind==='friend'?38:34;image.setPosition(Math.round(e.x),Math.round(e.y)).setFrame((d*6+p)*6+frame).setDisplaySize(size,size).setFlipX(flip).setAlpha(alpha).setDepth(.2).setVisible(true);}
-  draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);worldFloor(g,this.seed+this.room.x*31+this.room.y*97,this.room.kind);floorDetails(g,this.atmosphere);ambientArt(g,this.atmosphere,t);
+  draw(t:number){const g=this.art;g.clear();g.fillStyle(0x211b29);g.fillRect(0,0,W,H);worldFloor(g,this.seed+this.room.x*31+this.room.y*97,this.room.kind);floorDetails(g,this.atmosphere);ambientArt(g,this.atmosphere,t);roomIdentityArt(g,this.room.kind,this.seed+this.room.x*31+this.room.y*97,t);
     const env=this.room.environment;
     if(env){pitClusterArt(g,env.pits);for(const b of env.bridges)bridgeArt(g,b.x,b.y,b.w,b.h);for(const d of env.decor)decorArt(g,d);}
     for(const fire of this.room.fires??[])fireArt(g,fire.x,fire.y,fire.hp,t);
