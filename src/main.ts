@@ -27,6 +27,8 @@ class Museum extends Phaser.Scene {
   constructor(){super('museum');}
   runSeed=0;
   private runClock=0;
+  private transition:{room:Room;x:number;y:number;dx:number;dy:number;elapsed:number;switched:boolean}|null=null;
+  private transitionMask!:Phaser.GameObjects.Graphics;
   init(data:{seed?:number}){this.runSeed=data.seed??(Date.now()>>>0);}
   atmosphere!:Atmosphere;
   specimen!:Phaser.GameObjects.Sprite;
@@ -59,16 +61,16 @@ class Museum extends Phaser.Scene {
   rooms:Room[]=[]; room!:Room; enemies:Actor[]=[]; shots:Shot[]=[]; bullets:Bullet[]=[]; particles:Particle[]=[]; moving=false; lastAim=0; moveAim=0; shotAt=-1000; hurtAt=-1000; actorVisual=new WeakMap<Actor,{moving:boolean;angle:number;attackAt:number;hurtAt:number}>(); recoilUntil=0; notice!:Phaser.GameObjects.Text; noticeUntil=0;
   items=new Set<Item>(); attack=compileAttack([]); x=480;y=330;hp=6;nextShot=0;hurtUntil=0; ended=false; seed=0; keyCount=0; coins=0; bombs=3; blastUntil=0; blastX=0; blastY=0;
   create(){
-    this.rooms=[];this.runClock=0;this.lastLight=-Infinity;this.tiles=[];this.wallTiles=[];this.doorSprites=[];this.doorProgress=[];this.doorTick=0;this.remains=new Map();this.obstacleGraphics=[];this.fireGraphics=[];this.enemySprites=new Map();this.dying=[];this.effects=[];this.planted=[];this.actorVisual=new WeakMap();this.shotAt=-1000;this.hurtAt=-1000;this.moveAim=0;this.lastAim=0;this.particles=[];this.noticeUntil=0;this.recoilUntil=0;this.keyCount=0;this.coins=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
+    this.rooms=[];this.shifted=[];this.transition=null;this.runClock=0;this.lastLight=-Infinity;this.tiles=[];this.wallTiles=[];this.doorSprites=[];this.doorProgress=[];this.doorTick=0;this.remains=new Map();this.obstacleGraphics=[];this.fireGraphics=[];this.enemySprites=new Map();this.dying=[];this.effects=[];this.planted=[];this.actorVisual=new WeakMap();this.shotAt=-1000;this.hurtAt=-1000;this.moveAim=0;this.lastAim=0;this.particles=[];this.noticeUntil=0;this.recoilUntil=0;this.keyCount=0;this.coins=0;this.bombs=3;this.blastUntil=0;this.items.clear();this.attack=compileAttack([]);this.shots=[];this.hp=6;this.ended=false;this.nextShot=0;this.hurtUntil=0;
     this.keys=this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,E,F,ESC') as Record<string,Phaser.Input.Keyboard.Key>;
-    this.mutationSprites=new Map();this.inventoryIcons=[];this.art=this.add.graphics().setDepth(-1);this.overlay=this.add.graphics().setDepth(9000);this.lighting=this.add.graphics().setDepth(8000);this.pickup=this.add.image(480,330,'item-'+itemOrder[0]).setDepth(.1).setVisible(false);this.pickupLabel=this.add.text(480,372,'',{fontFamily:'monospace',fontSize:'12px',color:'#e6d8b7',backgroundColor:'#29202c',padding:{x:5,y:3}}).setOrigin(.5).setDepth(9100).setVisible(false);this.specimen=this.add.sprite(480,330,'specimen',0).setDepth(.5).setVisible(false);this.hudGraphics=this.add.graphics().setDepth(9150);this.hud=this.add.text(250,12,'',{fontFamily:'monospace',fontSize:'14px',color:'#e6d8b7'}).setDepth(9200);this.resourceText=[42,112,182].map(x=>this.add.text(x,40,'',{fontFamily:'monospace',fontSize:'16px',color:'#e6d8b7'}).setDepth(9200));this.statLabels=[36,144,259].map(x=>this.add.text(x,605,'',{fontFamily:'monospace',fontSize:'13px',color:'#e6d8b7'}).setDepth(9200));
+    this.mutationSprites=new Map();this.inventoryIcons=[];this.art=this.add.graphics().setDepth(-1);this.overlay=this.add.graphics().setDepth(9000);this.transitionMask=this.add.graphics().setDepth(9050);this.lighting=this.add.graphics().setDepth(8000);this.pickup=this.add.image(480,330,'item-'+itemOrder[0]).setDepth(.1).setVisible(false);this.pickupLabel=this.add.text(480,372,'',{fontFamily:'monospace',fontSize:'12px',color:'#e6d8b7',backgroundColor:'#29202c',padding:{x:5,y:3}}).setOrigin(.5).setDepth(9100).setVisible(false);this.specimen=this.add.sprite(480,330,'specimen',0).setDepth(.5).setVisible(false);this.hudGraphics=this.add.graphics().setDepth(9150);this.hud=this.add.text(250,12,'',{fontFamily:'monospace',fontSize:'14px',color:'#e6d8b7'}).setDepth(9200);this.resourceText=[42,112,182].map(x=>this.add.text(x,40,'',{fontFamily:'monospace',fontSize:'16px',color:'#e6d8b7'}).setDepth(9200));this.statLabels=[36,144,259].map(x=>this.add.text(x,605,'',{fontFamily:'monospace',fontSize:'13px',color:'#e6d8b7'}).setDepth(9200));
     this.banner=this.add.text(W/2,H/2,'',{fontFamily:'monospace',fontSize:'27px',color:'#fff1d0',align:'center',backgroundColor:'#241c2d'}).setOrigin(.5).setDepth(10000);
     this.notice=this.add.text(480,555,'',{fontFamily:'monospace',fontSize:'18px',color:'#f0d7a0',backgroundColor:'#241c2d',padding:{x:8,y:4}}).setOrigin(.5).setDepth(9300);
     this.seed=this.runSeed;
     this.rooms=generateDungeon(this.seed,itemOrder);
     this.enter(this.rooms[0],480,330);
   }
-  enter(room:Room,x:number,y:number){this.lastLight=-Infinity;this.doorProgress=[];this.doorTick=0;for(const image of this.enemySprites.values())image.destroy();this.enemySprites.clear();this.dying=[];this.room=room;this.atmosphere=makeAtmosphere(this.seed+room.x*31+room.y*97,room.kind);room.visited=true;this.particles=[];this.effects=[];this.planted=[];this.blastUntil=0;this.cameras.main.fadeIn(140,24,18,28);this.x=x;this.y=y;this.shots=[];this.bullets=[];this.enemies=[];
+  enter(room:Room,x:number,y:number,fade=true){this.lastLight=-Infinity;this.doorProgress=[];this.doorTick=0;for(const image of this.enemySprites.values())image.destroy();this.enemySprites.clear();this.dying=[];this.room=room;this.atmosphere=makeAtmosphere(this.seed+room.x*31+room.y*97,room.kind);room.visited=true;this.particles=[];this.effects=[];this.planted=[];this.blastUntil=0;if(fade)this.cameras.main.fadeIn(140,24,18,28);this.x=x;this.y=y;this.shots=[];this.bullets=[];this.enemies=[];
     if(!room.cleared){const rng=new Phaser.Math.RandomDataGenerator([this.seed+':'+room.x+':'+room.y]);for(let i=0;i<(room.boss?1:4);i++){let x=480,y=330;for(let j=0;j<40;j++){const px=rng.between(230,730),py=rng.between(180,480);if(!blocked(px,py,room.boss?32:16,this.walkObstacles)){x=px;y=py;break;}}this.enemies.push(spawn(room.boss?'lastFriend':rng.pick(kinds),x,y));}}
   }
   get walkObstacles(){return [...this.room.obstacles,...(this.room.environment?.pits??[])];}
@@ -77,7 +79,9 @@ class Museum extends Phaser.Scene {
   hurt(t:number){if(t<=this.hurtUntil)return;this.hp--;this.hurtAt=t;this.hurtUntil=t+1000;this.burst(this.x,this.y,0xe88087,16);if(settings.shake)this.cameras.main.shake(100,.006);}
   neighbor(dx:number,dy:number){return this.rooms.find(r=>r.x===this.room.x+dx&&r.y===this.room.y+dy);}
   update(_time:number,delta:number){
-    const t=this.runClock+=Math.min(delta,40);
+    this.restoreWorld();
+    const t=this.runClock+=this.transition?0:Math.min(delta,40);
+    if(this.transition){this.advanceTransition(delta);return;}
     if(Phaser.Input.Keyboard.JustDown(this.keys.ESC)){this.scene.pause();this.scene.launch('pause',{seed:this.seed});return;}
     if(Phaser.Input.Keyboard.JustDown(this.keys.R)){if(this.ended)this.scene.restart({seed:this.seed});else{this.scene.pause();this.scene.launch('pause',{seed:this.seed});}return;}
     if(this.ended){this.draw(t);return;}
@@ -89,7 +93,7 @@ class Museum extends Phaser.Scene {
     this.planted=this.planted.filter(b=>t<b.at);
     if(this.room.cleared&&!this.planted.length){
       const exits=[[-1,0, this.x<60&&Math.abs(this.y-330)<55, 880,this.y],[1,0,this.x>900&&Math.abs(this.y-330)<55,80,this.y],[0,-1,this.y<100&&Math.abs(this.x-480)<55,this.x,540],[0,1,this.y>560&&Math.abs(this.x-480)<55,this.x,120]] as const;
-      for(const [dx,dy,hit,x,y] of exits){const n=this.neighbor(dx,dy);if(hit&&n&&!n.hidden){if(n.locked){if(!this.keyCount)continue;this.keyCount--;n.locked=false;}this.enter(n,x,y);break;}}
+      for(const [dx,dy,hit,x,y] of exits){const n=this.neighbor(dx,dy);if(hit&&n&&!n.hidden){if(n.locked){if(!this.keyCount)continue;this.keyCount--;n.locked=false;}this.transition={room:n,x,y,dx,dy,elapsed:0,switched:false};this.advanceTransition(0);return;}}
     }
     this.x=Phaser.Math.Clamp(this.x,55,905);this.y=Phaser.Math.Clamp(this.y,95,565);
     if(this.room.trap&&trapState(t,this.room.trap.phase)==='active'&&Math.hypot(this.x-this.room.trap.x,this.y-this.room.trap.y)<42)this.hurt(t);
@@ -111,6 +115,25 @@ class Museum extends Phaser.Scene {
     this.draw(t);
     if(this.hp<=0){this.ended=true;this.banner.setText('SPECIMEN LOST\nPress R to restart');}
     else if(this.room.boss&&this.room.cleared){this.ended=true;this.banner.setText('COLLECTION CLEARED\nPress R to restart');}
+  }
+  // Move the world layer as a group while leaving the HUD in screen space.
+  // Restore all coordinates immediately after rendering each frame on the next update.
+  private shifted:{object:Phaser.GameObjects.Components.Transform;x:number;y:number}[]=[];
+  private restoreWorld(){for(const p of this.shifted){p.object.x=p.x;p.object.y=p.y;}this.shifted=[];}
+  private advanceTransition(delta:number){
+    const tr=this.transition;if(!tr)return;
+    this.restoreWorld();tr.elapsed=Math.min(280,tr.elapsed+Math.min(delta,50));
+    if(tr.elapsed>=140&&!tr.switched){tr.switched=true;this.enter(tr.room,tr.x,tr.y,false);this.draw(this.runClock);}
+    const progress=tr.elapsed/280,phase=tr.switched?(1-progress)*2:progress*2;
+    const ease=phase*phase*(3-2*phase),sign=tr.switched?1:-1;
+    const ox=Math.round(tr.dx*W*.48*ease*sign),oy=Math.round(tr.dy*510*.48*ease*sign);
+    for(const child of this.children.list){
+      const obj=child as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.Depth;
+      if(typeof obj.x!=='number'||typeof obj.y!=='number'||typeof obj.depth!=='number'||obj.depth>=9050)continue;
+      this.shifted.push({object:obj,x:obj.x,y:obj.y});obj.x+=ox;obj.y+=oy;
+    }
+    const g=this.transitionMask;g.clear();g.fillStyle(0x17131e,Math.min(.85,ease*.85));g.fillRect(0,72,W,518);
+    if(tr.elapsed>=280){this.restoreWorld();g.clear();this.transition=null;}
   }
   drawEnemy(e:Actor,pose:Pose|'death',elapsed:number,direction:'front'|'back'|'side',flip:boolean,alpha:number){const key='enemy-'+e.kind;if(!this.textures.exists(key)){if(pose!=='death')sprite(this.art,e.kind,e.x,e.y,e.boss?6:3,elapsed,alpha,flip,pose,direction);return;}let image=this.enemySprites.get(e);if(!image){image=this.add.sprite(e.x,e.y,key);this.enemySprites.set(e,image);}const d=direction==='front'?0:direction==='back'?1:2,p=['idle','walk','windup','attack','hurt','death'].indexOf(pose),frame=pose==='death'?Math.min(5,Math.floor(elapsed/75)):poseFrame(pose,elapsed);const size=e.boss?76:e.kind==='friend'?38:34;image.setPosition(Math.round(e.x),Math.round(e.y)).setFrame((d*6+p)*6+frame).setDisplaySize(size,size).setFlipX(flip).setAlpha(alpha).setDepth(worldDepth(e.y+size*.35)).setVisible(true);}
   drawTiles(){const seed=this.seed+this.room.x*31+this.room.y*97;const kinds=['combat','start','treasure','shop','boss','secret','puzzle'];const group=Math.max(0,kinds.indexOf(this.room.kind));if(this.textures.exists('floor-tiles'))for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){const i=row*COLS+col,p=cell(col,row),frame=group*4+((Math.imul(col+seed,73856093)^Math.imul(row,19349663))>>>0)%4;let img=this.tiles[i];if(!img){img=this.add.image(p.x,p.y,'floor-tiles',frame).setDepth(-2);this.tiles[i]=img;}img.setFrame(frame).setDisplaySize(TILE,TILE);}
