@@ -1,0 +1,10 @@
+import {describe,it,expect} from 'vitest';
+import {SpecimenAnimation,mutationPlacement} from './specimenAnimation';
+import {visualLayers} from './mutations';
+import {itemOrder} from './items';
+describe('Specimen 000 visual continuity',()=>{
+ it('starts front-facing and retains its last direction while idle',()=>{const a=new SpecimenAnimation();a.reset(0);expect(a.sample(0,false,0,null,-1000,-1000).direction).toBe('front');expect(a.sample(100,true,Math.PI,null,-1000,-1000)).toMatchObject({direction:'side',flip:true,pose:'walk',elapsed:0});expect(a.sample(200,false,0,null,-1000,-1000)).toMatchObject({direction:'side',flip:true,pose:'idle'});});
+ it('aiming wins over movement, including gaps between shots',()=>{const a=new SpecimenAnimation();expect(a.sample(200,true,Math.PI/2,0,0,-1000)).toMatchObject({direction:'side',pose:'walk'});expect(a.sample(250,true,Math.PI/2,0,250,-1000)).toMatchObject({direction:'side',pose:'attack'});expect(a.sample(450,true,Math.PI/2,0,250,-1000)).toMatchObject({direction:'side',pose:'walk'});});
+ it('uses local pose time, honors reduced motion idle and injury priority',()=>{const a=new SpecimenAnimation();expect(a.sample(2000,true,0,null,-1000,-1000).elapsed).toBe(0);expect(a.sample(2090,true,0,null,-1000,-1000).elapsed).toBe(90);expect(a.sample(2100,true,0,0,2100,2100).pose).toBe('hurt');expect(a.sample(2500,false,0,null,2100,2100,true).elapsed).toBe(0);});
+ it('places back gear in front of rear body, hides face gear from behind and keeps all 72 layers',()=>{expect(mutationPlacement('back','front','idle',0).depth).toBeLessThan(.5);expect(mutationPlacement('back','back','idle',0).depth).toBeGreaterThan(.5);expect(mutationPlacement('face','back','idle',0).visible).toBe(false);expect(mutationPlacement('hand','side','attack',45).dx).toBe(4);expect(mutationPlacement('hand','front','attack',45).dx).toBe(2);for(const layer of visualLayers(itemOrder)){expect(mutationPlacement(layer.layer,'front','idle',0).visible).toBe(true);expect(mutationPlacement(layer.layer,'side','walk',90).dy).toBe(layer.layer==='aura'?0:-1);}});
+});

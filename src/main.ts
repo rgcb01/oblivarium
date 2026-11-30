@@ -35,6 +35,7 @@ import {buildFloorGeometry,geometrySummary,type FloorGeometry} from './floorGeom
 import {spawn,stepActor,stepBullets,enemyWindup,enemyAttacking,enemyContact,type Kind,type Actor,type Bullet} from './enemies';
 import {sprite,itemSprite} from './art';
 import {perimeterDoorArt,expandedFloor,specialRoomArt,worldFloor,doorArt,pitClusterArt,bridgeArt,rockArt,crateArt,decorArt,plateArt,trapArt,fireArt,pixelShadow,roomIdentityArt,remainsArt,rubbleArt} from './worldArt';
+import {SpecimenAnimation,mutationPlacement} from './specimenAnimation';
 import {facing,poseFrame,motion,type Pose} from './animation';
 import {transformations,forms,anatomy} from './transformations';
 import {enemyCue,dangerCue,shouldWarn} from './domesticMusic';
@@ -67,6 +68,8 @@ class Museum extends Phaser.Scene {
   private get activeShape(){return this.wideArenas?this.plannedGeometry?.rooms.find(g=>g.id===roomKey(this.room)):undefined;}
   private get arena(){return arenaOffsets(this.activeShape);}
   private shotInput=new ShotInput();
+  private specimenAnimation=new SpecimenAnimation();
+  private visualAim:number|null=null;
   private followArena(dt=0,snap=true){const c=this.cameras.main,scroll=smoothCamera({x:c.scrollX,y:c.scrollY},this.x,this.y,this.arena,dt,snap||settings.reducedMotion);c.setScroll(scroll.x,scroll.y);}
   private pinHud(){for(const obj of [this.hudGraphics,this.hud,...this.resourceText,...this.statLabels,this.banner,this.eid,this.eidIcon,this.relicBanner,this.tutorialText,this.notice,this.transitionMask,this.bossCaption,...this.inventoryIcons])obj.setScrollFactor(0);}
   private get chapterData(){return chapterOf(this.chapter);}
@@ -150,7 +153,7 @@ class Museum extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.RESUME,()=>audio.setMusic(this.room.boss&&!this.room.cleared?'boss':this.room.cleared?'explore':'combat',this.floorData.style));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.removeAllListeners(Phaser.Scenes.Events.RESUME));
   }
-  enter(room:Room,x:number,y:number,fade=true,restoring=false){if(this.geometryRooms!==this.rooms){this.geometryRooms=this.rooms;this.plannedGeometry=buildFloorGeometry(this.rooms,this.seed,this.floor,this.irregularArenas,this.perimeterDoors);}this.backdropDirty=true;this.obstacleKeys=[];this.hudCache='';this.lastLight=-Infinity;for(const gr of this.obstacleGraphics)gr.setVisible(false);this.doorProgress=[];this.doorTick=0;for(const image of this.enemySprites.values())image.destroy();this.enemySprites.clear();this.dying=[];this.room=room;if(this.irregularArenas&&this.wideArenas)decorateExpansion(room,this.arena,this.seed,this.chapter==='domestica');this.echoes=[];audio.setMusic(room.boss&&!room.cleared?'boss':room.cleared?'explore':'combat',this.floorData.style);this.dangerStates.clear();this.atmosphere=makeAtmosphere(this.seed+room.x*31+room.y*97,room.kind,this.floorData.style);for(const o of arenaCells(this.arena))if(o.x||o.y){this.atmosphere.lamps.push({x:480+o.x,y:150+o.y});this.atmosphere.stains.push({x:340+o.x,y:320+o.y},{x:620+o.x,y:430+o.y});}room.visited=true;this.particles=[];this.effects=[];this.planted=[];this.blastUntil=0;if(fade&&!settings.reducedMotion)this.cameras.main.fadeIn(140,24,18,28);this.x=x;this.y=y;this.shotInput.reset();this.followArena();this.shots=[];this.bullets=[];this.enemies=[];
+  enter(room:Room,x:number,y:number,fade=true,restoring=false){if(this.geometryRooms!==this.rooms){this.geometryRooms=this.rooms;this.plannedGeometry=buildFloorGeometry(this.rooms,this.seed,this.floor,this.irregularArenas,this.perimeterDoors);}this.backdropDirty=true;this.obstacleKeys=[];this.hudCache='';this.lastLight=-Infinity;for(const gr of this.obstacleGraphics)gr.setVisible(false);this.doorProgress=[];this.doorTick=0;for(const image of this.enemySprites.values())image.destroy();this.enemySprites.clear();this.dying=[];this.room=room;if(this.irregularArenas&&this.wideArenas)decorateExpansion(room,this.arena,this.seed,this.chapter==='domestica');this.echoes=[];audio.setMusic(room.boss&&!room.cleared?'boss':room.cleared?'explore':'combat',this.floorData.style);this.dangerStates.clear();this.atmosphere=makeAtmosphere(this.seed+room.x*31+room.y*97,room.kind,this.floorData.style);for(const o of arenaCells(this.arena))if(o.x||o.y){this.atmosphere.lamps.push({x:480+o.x,y:150+o.y});this.atmosphere.stains.push({x:340+o.x,y:320+o.y},{x:620+o.x,y:430+o.y});}room.visited=true;this.particles=[];this.effects=[];this.planted=[];this.blastUntil=0;if(fade&&!settings.reducedMotion)this.cameras.main.fadeIn(140,24,18,28);this.x=x;this.y=y;this.shotInput.reset();this.visualAim=null;this.specimenAnimation.reset(this.runClock);this.followArena();this.shots=[];this.bullets=[];this.enemies=[];
     if(!room.cleared&&!restoring){const lineup:readonly Kind[]=room.boss?[this.floorData.boss]:expandedLineup(room.encounter?.enemies??['doll','soldier'],this.activeShape?.cells.length??1,this.floor,this.seed^Math.imul(room.x,73856093)^Math.imul(room.y,19349663));const points=enemySpawnPoints(room,(this.seed+Math.imul(room.x,73856093)+Math.imul(room.y,19349663))>>>0,x,y,lineup.length,this.arena);points.forEach((p,i)=>{const enemy=spawn(lineup[i],p.x,p.y,this.floor,!room.boss&&eliteSlot(this.floor,room.depth??1,i));enemy.cooldown=room.boss?1.2:openingDelay(this.floor,room.depth??1,i);this.enemies.push(enemy);museumCollection.encounter(enemy.kind);});}
   }
   private spawnTrialWave(){const lineup=trialLineup(this.room),points=enemySpawnPoints(this.room,(this.seed+Math.imul(this.room.x,73856093)+Math.imul(this.room.y,19349663)+(this.room.special?.wave??0)*31)>>>0,this.x,this.y,lineup.length);this.enemies=points.map((p,i)=>{const e=spawn(lineup[i],p.x,p.y,this.floor,this.room.kind==='quarantine');e.cooldown=openingDelay(this.floor,this.room.depth??2,i)+.5;museumCollection.encounter(e.kind);return e;});this.bullets=[];this.shots=[];this.echoes=[];audio.setMusic('combat',this.floorData.style);}
@@ -183,8 +186,8 @@ class Museum extends Phaser.Scene {
     if(this.room.trap&&trapState(t,this.room.trap.phase)==='active'&&Math.hypot(this.x-this.room.trap.x,this.y-this.room.trap.y)<42)this.hurt(t);
     let ax=Number(this.keys.RIGHT.isDown)-Number(this.keys.LEFT.isDown),ay=Number(this.keys.DOWN.isDown)-Number(this.keys.UP.isDown);
     const pointer=this.input.activePointer.isDown?this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y):undefined;
-    const aim=aimVector({x:ax,y:ay},pointer?{x:pointer.x-this.x,y:pointer.y-this.y}:undefined),fire=this.shotInput.sample(aim,t,this.nextShot,this.attack.cooldown);
-    if(fire){this.nextShot=fire.next;audio.play('shot');const a=fire.angle;this.lastAim=a;this.shotAt=t;this.recoilUntil=t+100;if(!settings.reducedMotion&&!settings.lowEffects)this.fx('muzzle',this.x+Math.cos(a)*13,this.y+Math.sin(a)*13,t,18,this.attack.color,100,this.x+Math.cos(a)*50,this.y+Math.sin(a)*50);for(const off of this.attack.offsets)if(this.shots.length<limits.shots)this.shots.push(makeShot(this.x,this.y,a+off,this.attack));for(let i=1;i<=this.attack.echo;i++)this.echoes.push({at:t+i*90,angle:a,attack:this.attack});}
+    const aim=aimVector({x:ax,y:ay},pointer?{x:pointer.x-this.x,y:pointer.y-this.y}:undefined),fire=this.shotInput.sample(aim,t,this.nextShot,this.attack.cooldown);this.visualAim=aim?Math.atan2(aim.y,aim.x):null;
+    if(fire){this.nextShot=fire.next;audio.play('shot');const a=fire.angle;this.lastAim=a;this.visualAim=a;this.shotAt=t;this.recoilUntil=t+100;if(!settings.reducedMotion&&!settings.lowEffects)this.fx('muzzle',this.x+Math.cos(a)*13,this.y+Math.sin(a)*13,t,18,this.attack.color,100,this.x+Math.cos(a)*50,this.y+Math.sin(a)*50);for(const off of this.attack.offsets)if(this.shots.length<limits.shots)this.shots.push(makeShot(this.x,this.y,a+off,this.attack));for(let i=1;i<=this.attack.echo;i++)this.echoes.push({at:t+i*90,angle:a,attack:this.attack});}
     for(const echo of this.echoes)if(echo.at<=t)for(const off of echo.attack.offsets)if(this.shots.length<limits.shots)this.shots.push(makeShot(this.x,this.y,echo.angle+off,echo.attack));this.echoes=this.echoes.filter(e=>e.at>t).slice(-limits.echoes);
     this.shots=this.shots.filter(s=>{const nx=s.x+s.vx*dt,ny=s.y+s.vy*dt;const fire=this.room.fires?.find(f=>f.hp>0&&Math.hypot(f.x-nx,f.y-ny)<20);if(fire){fire.hp-=s.attack.damage;this.burst(fire.x,fire.y,0xe9a45d,6);return false;}return true;});
     for(const fire of this.room.fires??[])if(fire.hp>0&&Math.hypot(this.x-fire.x,this.y-fire.y)<24)this.hurt(t);
@@ -227,7 +230,7 @@ class Museum extends Phaser.Scene {
     this.rooms=s.rooms;this.items=new Set(s.items);this.attack=compileAttack(this.items);this.applyWallet(s.wallet);
     this.enter(this.rooms[s.roomIndex],s.x,s.y,false,true);
     this.enemies=s.enemies;this.bullets=s.bullets;this.shots=unpackShots(s.shots,this.enemies);this.echoes=s.echoes;this.planted=s.planted;
-    this.nextShot=s.nextShot;this.hurtUntil=s.hurtUntil;this.lastAim=s.lastAim;this.moveAim=s.moveAim;this.knockX=s.knockX;this.knockY=s.knockY;
+    this.nextShot=s.nextShot;this.hurtUntil=s.hurtUntil;this.lastAim=s.lastAim;this.moveAim=s.moveAim;this.specimenAnimation.reset(this.runClock,s.moveAim);this.knockX=s.knockX;this.knockY=s.knockY;
     this.remains=new Map(s.remains.map(r=>[this.rooms[r.index],r.marks]));
     this.notice.setText('EXPEDITION RESTORED');this.noticeUntil=this.runClock+2000;if(!settings.reducedMotion)this.cameras.main.fadeIn(240,17,14,24);
   }
@@ -327,7 +330,7 @@ class Museum extends Phaser.Scene {
     // Hostile bullets are the final combat overlay, above every friendly effect.
     for(const b of this.bullets)hostileArt(fg,b.x,b.y,b.vx,b.vy,settings.highContrast);
     pixelShadow(g,this.x,this.y+12,30,10);const bob=0;const recoil=recoilDistance(t,this.recoilUntil,settings.reducedMotion);const px=this.x-Math.cos(this.lastAim)*recoil,py=this.y+bob-Math.sin(this.lastAim)*recoil;
-    const attacking=t-this.shotAt<180;const injured=t-this.hurtAt<195;const face=facing(attacking?this.lastAim:this.moveAim);const pose:Pose=injured?'hurt':attacking?'attack':this.moving?'walk':'idle';const elapsed=injured?t-this.hurtAt:attacking?t-this.shotAt:t,alpha=t<this.hurtUntil?(settings.reducedMotion?.78:Math.floor(t/80)%2?.45:1):1;
+    const state=this.specimenAnimation.sample(t,this.moving,this.moveAim,this.visualAim,this.shotAt,this.hurtAt,settings.reducedMotion),face={direction:state.direction,flip:state.flip},pose=state.pose,elapsed=state.elapsed,alpha=t<this.hurtUntil?(settings.reducedMotion?.78:Math.floor(t/120)%2?.65:1):1;
     const useAtlas=this.textures.exists('specimen');
     this.specimen.setVisible(useAtlas);
     if(useAtlas){const d=face.direction==='front'?0:face.direction==='back'?1:2;const p=['idle','walk','windup','attack','hurt'].indexOf(pose);this.specimen.setDepth(worldDepth(this.y+11)).setPosition(Math.round(px),Math.round(py)).setFrame((d*5+p)*6+poseFrame(pose,elapsed)).setFlipX(face.flip).setAlpha(alpha);}
@@ -337,9 +340,9 @@ class Museum extends Phaser.Scene {
       const m=motion(pose,elapsed);if(this.buildCache!==this.attack){this.buildCache=this.attack;this.cachedForm=anatomy(this.items);this.cachedLayers=visualLayers(this.items);}const form=this.cachedForm;
       const bob=m.bob;
       const show=(key:string,depth:number,dy=0,dx=0)=>{if(!this.textures.exists(key))return;let image=this.mutationSprites.get(key);if(!image){image=this.add.image(px,py,key);this.mutationSprites.set(key,image);}image.setPosition(Math.round(px+(face.flip?-dx:dx)),Math.round(py+dy)).setFlipX(face.flip).setAlpha(alpha).setDepth(worldDepth(this.y+11,(depth-.5)*5)).setVisible(true);};
-      this.cachedLayers.forEach((layer,i)=>{if(face.direction==='back'&&layer.layer==='face')return;const behind=layer.layer==='aura'||layer.layer==='back';show('relic-'+layer.id,behind?.35+i*.001:.6+i*.001,layer.layer==='aura'?0:bob,layer.layer==='hand'&&pose==='attack'?m.arm:0);});
-      partIds.forEach((id,i)=>{if(!form[id]||(face.direction==='back'&&(id==='glassEye'||id==='fang')))return;const behind=id==='wings'||id==='horns';show('part-'+id,behind?.4+i*.001:.7+i*.001,bob+(id==='wings'?Math.floor(t/130)%2:0),id==='claw'&&pose==='attack'?m.arm:0);});
-      this.specimen.setTint(form.growth?0xb5d6a0:form.organic?0xe5a6ad:0xffffff);
+      this.cachedLayers.forEach((layer,i)=>{const placement=mutationPlacement(layer.layer,face.direction,pose,elapsed);if(placement.visible)show('relic-'+layer.id,placement.depth+i*.0001,placement.dy,placement.dx);});
+      partIds.forEach((id,i)=>{if(!form[id]||(face.direction==='back'&&(id==='glassEye'||id==='fang')))return;const behind=id==='wings'||id==='horns';show('part-'+id,behind?.4+i*.001:.7+i*.001,bob+(id==='wings'&&!settings.reducedMotion?Math.floor(t/130)%2:0),id==='claw'&&pose==='attack'?m.arm:0);});
+      this.specimen.setTint(t-this.hurtAt<70&&!settings.reducedMotion?0xffc2c7:form.growth?0xb5d6a0:form.organic?0xe5a6ad:0xffffff);
     }
 
     if(this.input.activePointer.isDown&&!this.ended){const p=this.cameras.main.getWorldPoint(this.input.activePointer.x,this.input.activePointer.y);aimReticle(fg,p.x,p.y,t>=this.nextShot,settings.highContrast);}
