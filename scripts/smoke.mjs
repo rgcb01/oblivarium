@@ -80,11 +80,29 @@ try{
  await page.screenshot({path:'smoke-artifacts/multicell.png'});const large=await checkpoint();assert.ok(large.x>950||large.x<0||large.y>600||large.y<50);
  await leave();await title();await continueRun();await until(async()=>{const d=(await diag()).run;return d?.shape!=='1x1'&&Math.abs(d.x-large.x)<2&&Math.abs(d.y-large.y)<2;},'extended coordinates resume');
  await checkpoint();
+ // Shop fixture: real F purchase, refresh, dispenser and resume.
+ const shop=structuredClone(saved);shop.rooms=[
+  {x:0,y:0,kind:'start',cleared:true,visited:true,obstacles:[]},
+  {x:1,y:0,kind:'combat',cleared:true,depth:1,obstacles:[]},
+  {x:2,y:0,kind:'boss',boss:true,cleared:false,obstacles:[]},
+  {x:0,y:1,kind:'shop',cleared:true,obstacles:[],shop:{kind:'emporium',seed:42,floor:3,revision:0,vends:0,dispenser:'bomb'},drops:[{kind:'key',x:220,y:330,amount:1,price:3,originalPrice:4}]}
+ ];shop.roomIndex=3;shop.wallet={hp:4,coins:20,keys:2,bombs:1};shop.x=220;shop.y=330;shop.enemies=[];shop.shots=[];shop.bullets=[];shop.echoes=[];shop.planted=[];shop.remains=[];shop.knockX=shop.knockY=0;
+ await fixture(shop);await title();await continueRun();await until(async()=>(await diag()).run?.kind==='shop','shop ready');
+ await keyUntil('f',async()=>{const s=await state();return s.wallet.coins===17&&s.wallet.keys===3;},'buy discounted key');
+ assert.equal((await state()).rooms[3].drops.length,0);
+ await keyUntil('d',async()=>(await diag()).run?.x>=294,'approach refresh column');
+ await keyUntil('s',async()=>(await diag()).run?.y>=455,'approach refresh machine');
+ await keyUntil('f',async()=>{const s=await state();return s.rooms[3].shop.revision===1&&s.wallet.coins===15;},'paid restock');
+ assert.equal((await state()).rooms[3].drops.length,6);
+ await keyUntil('d',async()=>(await diag()).run?.x>=650,'approach dispenser');
+ await keyUntil('f',async()=>{const s=await state();return s.rooms[3].shop.vends===1&&s.wallet.bombs===2&&s.wallet.coins===13;},'dispenser purchase');
+ await page.screenshot({path:'smoke-artifacts/shop.png'});const shopSaved=await checkpoint();await leave();await title();await continueRun();await until(async()=>(await diag()).run?.kind==='shop','shop resumed');
+ const resumedShop=await checkpoint();assert.deepEqual(resumedShop.rooms[3].shop,shopSaved.rooms[3].shop);assert.deepEqual(resumedShop.rooms[3].drops,shopSaved.rooms[3].drops);assert.deepEqual(resumedShop.wallet,shopSaved.wallet);
  const final=await bossCheckpoint(saved);await fixture(final);await title();await continueRun();
  await until(async()=>!(await raw()),'completed expedition save removed');
  const archive=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)??'{}'),archiveKey);assert.equal(archive.victories,1);assert.equal(archive.expeditions,1);
  await page.screenshot({path:'smoke-artifacts/victory.png'});
  await title();await click(480,414);await ready('museum');await until(async()=>!!await raw()&&(await state()).chapter==='domestica','Domestica preview starts');const domestic=await checkpoint();assert.equal(domestic.floor,1);assert.equal(domestic.wallet.hp,6);await page.screenshot({path:'smoke-artifacts/domestica.png'});await leave();await title();await continueRun();await until(async()=>(await diag()).run?.chapter==='domestica','Domestica resume');
- assert.deepEqual(errors,[]);console.log('BROWSER_SMOKE_PASS '+JSON.stringify({title:true,movement:true,saveAndExit:true,continue:true,combatEntry:true,descents:2,multicell:true,victory:true,errors:errors.length}));
+ assert.deepEqual(errors,[]);console.log('BROWSER_SMOKE_PASS '+JSON.stringify({title:true,movement:true,saveAndExit:true,continue:true,combatEntry:true,descents:2,multicell:true,shop:true,victory:true,errors:errors.length}));
 }catch(e){console.error('SMOKE_DIAGNOSTICS',JSON.stringify(await diag()),'PAGE_ERRORS',errors);await page.screenshot({path:'smoke-artifacts/failure.png'}).catch(()=>{});throw e;}
 finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
