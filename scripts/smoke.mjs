@@ -67,6 +67,19 @@ try{
   await keyUntil('f',async()=>!!await raw()&&(await state()).floor===floor+1,'descend floor '+floor);
   saved=await checkpoint();assert.deepEqual(saved.items,['prism']);assert.equal(saved.wallet.hp,4);assert.equal(saved.wallet.keys,2);assert.equal(saved.wallet.coins,7);
  }
+ // Deterministic fixture: a depth-two combat leaf has space for expansion.
+ const wide=structuredClone(saved);wide.wideArenas=true;wide.rooms=[
+  {x:0,y:0,kind:'start',cleared:true,visited:true,obstacles:[]},
+  {x:1,y:0,kind:'combat',cleared:true,depth:1,obstacles:[]},
+  {x:2,y:0,kind:'boss',boss:true,cleared:false,obstacles:[]},
+  {x:1,y:1,kind:'combat',cleared:true,depth:2,obstacles:[]}
+ ];wide.roomIndex=3;wide.x=480;wide.y=330;wide.enemies=[];wide.shots=[];wide.bullets=[];wide.echoes=[];wide.planted=[];wide.remains=[];wide.knockX=wide.knockY=0;
+ await fixture(wide);await title();await continueRun();await until(async()=>{const d=(await diag()).run;return d?.kind==='combat'&&d.shape!=='1x1';},'expanded arena');
+ const a=(await diag()).run.arena;const dir=a.right>0?'d':a.left<0?'a':a.bottom>0?'s':'w';
+ await keyUntil(dir,async()=>{const d=(await diag()).run;return dir==='d'?d.x>950:dir==='a'?d.x<0:dir==='s'?d.y>600:d.y<50;},'walk across old room boundary');
+ await page.screenshot({path:'smoke-artifacts/multicell.png'});const large=await checkpoint();assert.ok(large.x>950||large.x<0||large.y>600||large.y<50);
+ await leave();await title();await continueRun();await until(async()=>{const d=(await diag()).run;return d?.shape!=='1x1'&&Math.abs(d.x-large.x)<2&&Math.abs(d.y-large.y)<2;},'extended coordinates resume');
+ await checkpoint();
  const final=await bossCheckpoint(saved);await fixture(final);await title();await continueRun();
  await until(async()=>!(await raw()),'completed expedition save removed');
  const archive=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)??'{}'),archiveKey);assert.equal(archive.victories,1);assert.equal(archive.expeditions,1);

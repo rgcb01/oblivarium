@@ -1,3 +1,4 @@
+import {standardArena,type ArenaOffsets} from './arena';
 import type Phaser from 'phaser';
 import type {Obstacle,Room} from './dungeon';
 import type {Atmosphere} from './atmosphere';
@@ -28,12 +29,12 @@ export function sampleLight(x:number,y:number,lights:readonly Light[],obstacles:
  const weight=Math.max(.001,illumination);
  return {illumination:Math.min(1,illumination),color:(Math.round(red/weight)<<16)|(Math.round(green/weight)<<8)|Math.round(blue/weight)};
 }
-export function lightingArt(g:Phaser.GameObjects.Graphics,kind:Room['kind'],lights:readonly Light[],obstacles:readonly Obstacle[]){
+export function lightingArt(g:Phaser.GameObjects.Graphics,kind:Room['kind'],lights:readonly Light[],obstacles:readonly Obstacle[],arena:ArenaOffsets=standardArena){
  const ambient=kind==='secret'?.40:kind==='boss'?.32:kind==='treasure'||kind==='shop'?.18:.26;
  const step=20;
- for(let y=80;y<580;y+=step)for(let x=20;x<940;x+=step){
+ for(let y=80+arena.top;y<580+arena.bottom;y+=step)for(let x=20+arena.left;x<940+arena.right;x+=step){
  const cx=x+step/2,cy=y+step/2,s=sampleLight(cx,cy,lights,obstacles);
- const edge=Math.max(0,1-Math.min(cx-20,940-cx,cy-80,580-cy)/100);
+ const edge=Math.max(0,1-Math.min(cx-20-arena.left,940+arena.right-cx,cy-80-arena.top,580+arena.bottom-cy)/100);
  const alpha=Math.min(.48,(ambient+edge*.10)*(1-s.illumination*.88));
  g.fillStyle(0x161321,alpha);g.fillRect(x,y,step,step);
  if(s.illumination>.035){g.fillStyle(s.color,s.illumination*.085);g.fillRect(x,y,step,step);}

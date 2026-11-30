@@ -1,3 +1,4 @@
+import type {ArenaOffsets} from './arena';
 import type Phaser from 'phaser';
 import type {Room} from './dungeon';
 import type {Decor} from './environment';
@@ -182,4 +183,17 @@ export function specialRoomArt(g:G,kind:Room['kind']){
   for(const x of [220,740])for(const y of [190,470]){g.fillStyle(0x29202c,.6);g.fillRect(x-30,y-12,60,24);pixel(g,x-23,y-7,18,3,0x77688a);pixel(g,x+6,y+3,15,3,0x513845);}
   g.lineStyle(2,0x77688a,.42);g.strokeRect(380,292,200,76);
  }
+}
+
+// One continuous cutaway shell around a rectangular expanded arena, not a wall per cell.
+export function expandedFloor(g:G,a:ArenaOffsets,textured:boolean){
+ const x=20+a.left,y=72+a.top,right=940+a.right,bottom=592+a.bottom,W=right-x,H=bottom-y;
+ if(!textured)pixel(g,x+30,y+46,W-60,H-68,0x443440);
+ pixel(g,x,y,W,46,ink);pixel(g,x+6,y+5,W-12,9,0x947579);pixel(g,x+10,y+15,W-20,23,0x66505a);
+ for(let xx=x+18;xx<right-25;xx+=60){pixel(g,xx,y+17,Math.min(54,right-12-xx),16,0x50404b);pixel(g,xx+2,y+18,Math.min(50,right-14-xx),2,0x81626b);}
+ pixel(g,x+10,y+38,W-20,6,wood);
+ for(const xx of [x,right-30]){pixel(g,xx,y+22,30,H-44,ink);pixel(g,xx+5,y+26,20,H-52,0x66505a);pixel(g,xx+10,y+30,3,H-60,wood);}
+ pixel(g,x,bottom-22,W,22,ink);pixel(g,x+8,bottom-18,W-16,10,0x66505a);pixel(g,x+10,bottom-16,W-20,3,wood);
+ // Margins beyond the tile grid, no seams between cells.
+ pixel(g,x+30,y+46,40,H-68,shadow);pixel(g,right-70,y+46,40,H-68,shadow);pixel(g,x+30,bottom-52,W-60,30,shadow);
 }
