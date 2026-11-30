@@ -3,41 +3,39 @@ import {deflateSync} from 'node:zlib';
 const dir=new URL('../public/art/',import.meta.url);mkdirSync(dir,{recursive:true});
 const pal={'.':[0,0,0,0],o:[41,32,44,255],s:[148,117,121,255],m:[208,179,156,255],l:[241,223,195,255],h:[255,239,213,255],b:[131,205,224,255],v:[188,165,213,255],g:[133,155,117,255],r:[163,80,101,255],a:[215,170,101,255]};
 function png(name,w,h,rgba){const u=n=>{const b=Buffer.alloc(4);b.writeUInt32BE(n>>>0);return b;};const crc=b=>{let c=0xffffffff;for(const x of b){c^=x;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;};const chunk=(type,data)=>{const b=Buffer.concat([Buffer.from(type),data]);return Buffer.concat([u(data.length),b,u(crc(b))]);};const rows=[];for(let y=0;y<h;y++)rows.push(Buffer.from([0]),Buffer.from(rgba.slice(y*w*4,(y+1)*w*4)));writeFileSync(new URL(name,dir),Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',Buffer.concat([u(w),u(h),Buffer.from([8,6,0,0,0])])),chunk('IDAT',deflateSync(Buffer.concat(rows))),chunk('IEND',Buffer.alloc(0))]));}
-const head=[
-'..........oooooooooooo..........',
-'........oohhhhhhhhhhhhoo........',
-'......oohhhhhllllllllhhhoo......',
-'.....ohhhhlllllllllllllhhho.....',
-'....ohhhlllllllllllllllllhho....',
-'...ohhlllllllllllllllllllllso...',
-'...ohllllllllllllllllllllllso...',
-'..ohhllllllllllllllllllllllmso..',
-'..ohlllllllllllllllllllllll mso..'.replace(' ',''),
-'..ollllllllllllllllllllllll mso..'.replace(' ',''),
-'..ollllllooollllllooollllllmso..',
-'..olllllohoolllllohoollllllmso..',
-'..olllllooollllllooolllllllmso..',
-'..olllllooollllllooolllllllmso..',
-'..ollllllllllllllllllllllll mso..'.replace(' ',''),
-'...olllmlllllllllllllmllllmso...',
-'...ollllllllooolllllllllmmso...',
-'....ommmmmmmmmmmmmmmmmmmmso....',
-'.....oommmmmmmmmmmmmmmmoo.....',
-'.......oooooooooooooooo.......'];
+// Specimen 000: chipped porcelain mask, slate museum uniform, brass inventory tag.
 const W=32,H=32,N=3*5*6,buf=new Uint8Array(W*N*H*4);
-function put(f,x,y,c){if(x<0||y<0||x>=W||y>=H)return;buf.set(pal[c]??pal['.'],(y*W*N+f*W+x)*4);}
-function rect(f,x,y,w,h,c){for(let j=0;j<h;j++)for(let i=0;i<w;i++)put(f,x+i,y+j,c);}
-for(let d=0;d<3;d++)for(let pose=0;pose<5;pose++)for(let frame=0;frame<6;frame++){
- const f=(d*5+pose)*6+frame,b=pose===1?[0,-1,-1,0,-1,-1][frame]:pose===0?(frame===2?-1:0):pose===2?1:0,step=pose===1?[0,1,2,0,-1,-2][frame]:0;
- rect(f,9,26+Math.sign(step),6,5,'o');rect(f,10,26+Math.sign(step),4,3,'s');rect(f,18,26-Math.sign(step),6,5,'o');rect(f,19,26-Math.sign(step),4,3,'s');
- rect(f,8,17+b,16,12,'o');rect(f,10,18+b,12,9,'s');rect(f,10,18+b,9,6,'m');rect(f,11,19+b,5,4,'l');rect(f,10,25+b,12,2,'o');rect(f,14,22+b,4,4,'v');rect(f,15,23+b,2,2,'a');
- rect(f,4,19+b+Math.sign(step),6,6,'o');rect(f,5,20+b+Math.sign(step),4,4,'m');const arm=pose===3?[1,3,4,3,1,0][frame]:0;rect(f,23,19+b-Math.sign(step),5+arm,6,'o');rect(f,24,20+b-Math.sign(step),3+arm,4,'m');
- head.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.'){const faceInk=d===1&&y>=10&&y<=16&&x>5&&x<27&&c==='o';put(f,x,y+b+1,faceInk?'l':c);}}));
- if(d===1){rect(f,8,11+b,15,7,'l');rect(f,15,7+b,2,11,'m');rect(f,13,10+b,6,1,'s');rect(f,13,14+b,6,1,'s');rect(f,17,17+b,5,2,'m');}
- if(d===2){rect(f,7,10+b,13,7,'l');rect(f,21,11+b,3,4,'o');rect(f,22,11+b,1,1,'h');rect(f,26,15+b,2,3,'m');}else if(d===0){rect(f,10,12+b,1,1,'h');rect(f,19,12+b,1,1,'h');}
- if(pose===3&&d!==1){rect(f,15,16+b,4,3,'o');rect(f,16,18+b,2,1,'r');}
- if(pose===4)rect(f,5,7+b,2,7,'r');
+const colors0={...pal,d:[81,62,73,255],f:[100,97,109,255],t:[124,121,130,255],z:[173,164,157,255]};
+for(let dir=0;dir<3;dir++)for(let pose=0;pose<5;pose++)for(let frame=0;frame<6;frame++){
+ const index=(dir*5+pose)*6+frame;
+ const put=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&x<32&&y>=0&&y<32)buf.set(colors0[c],(y*W*N+index*W+x)*4);};
+ const box=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)put(x+i,y+j,c);};
+ const oval=(cx,cy,rx,ry,c)=>{for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)put(x,y,c);};
+ const walk=pose===1,attack=pose===3,hurt=pose===4;
+ const y=walk?[0,-1,-1,0,-1,-1][frame]:pose===0?[0,0,-1,0,0,0][frame]:pose===2?1:attack?[0,-1,0,0,0,0][frame]:0;
+ const stride=walk?[0,1,2,0,-1,-2][frame]:0,step=Math.sign(stride),reach=attack?[1,4,3,1,0,0][frame]:0,side=dir===2,back=dir===1;
+ const foot=(x,lift,far)=>{const fy=26+lift;box(x,fy,6,5,'o');box(x+1,fy+1,4,3,far?'s':'m');box(x+1,fy+1,2,1,'l');box(x+1,fy+4,4,1,'d');};
+ foot(side?11:9,step,true);foot(side?19:18,-step,false);
+ const arm=(x,yy,w,far)=>{box(x,yy,w,7,'o');box(x+1,yy+1,w-2,3,far?'f':'t');box(x+1,yy+4,w-2,2,far?'m':'l');put(x+1,yy+6,'s');};
+ arm(side?7:4,19+y+step,5,true);
+ box(8,17+y,16,12,'o');box(9,18+y,14,10,'d');box(10,18+y,12,8,'f');box(10,19+y,9,3,'t');box(11,19+y,1,7,'z');box(10,25+y,12,2,'d');box(11,26+y,4,1,'t');box(17,26+y,3,2,'o');
+ if(back){box(14,19+y,2,7,'d');for(let i=0;i<3;i++)box(13,20+y+i*2,4,1,'z');}else{box(13,20+y,7,5,'o');box(14,21+y,5,3,'a');box(15,22+y,3,1,'d');put(15,23+y,'d');put(17,23+y,'d');}
+ arm(23,19+y-step,Math.max(5,5+Math.min(side?4:2,reach)),false);
+ const cx=side?17:16,cy=10+y;
+ oval(cx,cy,13,10,'o');oval(cx,cy,12,9,'s');oval(cx-1,cy-1,11,8,'m');oval(cx-2,cy-2,9,7,'l');box(cx-6,cy-8,8,1,'h');box(cx-10,cy-5,2,4,'h');
+ box(cx-7,18+y,14,2,'o');box(cx-6,17+y,12,2,'m');box(cx-6,17+y,8,1,'l');
+ if(side){box(26,10+y,3,5,'o');box(26,11+y,2,3,'m');put(28,12+y,'l');}
+ else{box(2,10+y,3,5,'o');box(3,11+y,2,3,'m');box(27,10+y,3,5,'o');box(27,11+y,2,3,'s');}
+ if(back){box(15,3+y,2,11,'s');for(const yy of [5,9,13])box(14,yy+y,4,1,'d');}
+ else{
+  box(7,4+y,1,3,'d');box(8,7+y,3,1,'d');box(10,8+y,1,2,'d');put(6,5+y,'s');put(11,9+y,'h');
+  const blink=pose===0&&frame===3;
+  for(const ex of side?[21]:[9,20]){if(blink||hurt&&frame===0){box(ex,12+y,4,1,'d');put(ex+1,11+y,'s');}else{oval(ex+1,12+y,2.5,3.5,'o');put(ex,10+y,'h');if(!side)put(ex+2,14+y,'s');}}
+  if(attack){box(side?24:14,16+y,4,3,'o');box(side?25:15,17+y,2,1,'r');}else{box(side?24:14,16+y,3,1,'d');put(side?25:15,17+y,'m');}
+  if(hurt){box(5,14+y,3,1,'r');box(24,14+y,2,1,'r');}
+ }
 }
+for(let i=0;i<N;i++){let pixels=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)pixels+=+(buf[(y*W*N+i*W+x)*4+3]>0);if(pixels<200)throw Error('Incomplete Specimen atlas frame '+i);}
 png('specimen.png',W*N,H,buf);
 
  // Modular transparent relic textures share the original 32px coordinate grid.
