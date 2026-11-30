@@ -1,13 +1,16 @@
 import {emitPattern,sequence,stepSequence,type Bullet,type Pattern,type Sequence} from './bulletHell';
-export type BossKind='nurseryWarden'|'clockworkKing'|'lastFriend'|'hollowHearth';
-export const bossNames:Record<BossKind,string>={nurseryWarden:'The Nursery Warden',clockworkKing:'The Clockwork King',lastFriend:'The Last Friend',hollowHearth:'The Hollow Hearth'};
+export type BossKind='nurseryWarden'|'clockworkKing'|'lastFriend'|'hollowHearth'|'mirrorKeeper';
+export const bossNames:Record<BossKind,string>={nurseryWarden:'The Nursery Warden',clockworkKing:'The Clockwork King',lastFriend:'The Last Friend',hollowHearth:'The Hollow Hearth',mirrorKeeper:'The Mirror Keeper'};
 export const floorBoss=(floor:number):BossKind=>floor===1?'nurseryWarden':floor===2?'clockworkKing':'lastFriend';
-export type BossAttack='embrace'|'lullaby'|'carousel'|'curtain'|'fracture'|'farewell'|'rattleStorm'|'rockingCharge'|'clockHands'|'gearStorm'|'boilingPoint'|'ovenVent'|'ashCloud';
+export type BossAttack='embrace'|'lullaby'|'carousel'|'curtain'|'fracture'|'farewell'|'rattleStorm'|'rockingCharge'|'clockHands'|'gearStorm'|'boilingPoint'|'ovenVent'|'ashCloud'|'mirrorFan'|'silverRain'|'shatteredReflection';
 export const bossAttacks:Record<number,readonly BossAttack[]>={1:['embrace','lullaby'],2:['carousel','curtain'],3:['fracture','farewell','carousel']};
-export function bossPatterns(kind:BossKind,phase:number):readonly BossAttack[]{if(kind==='hollowHearth')return phase===1?['ovenVent','boilingPoint']:phase===2?['ashCloud','ovenVent']:['boilingPoint','ashCloud','curtain'];if(kind==='nurseryWarden')return phase===1?['embrace']:phase===2?['rattleStorm','embrace']:['rockingCharge','rattleStorm'];if(kind==='clockworkKing')return phase===1?['clockHands','carousel']:phase===2?['gearStorm','clockHands']:['curtain','gearStorm','clockHands'];return bossAttacks[phase];}
+export function bossPatterns(kind:BossKind,phase:number):readonly BossAttack[]{if(kind==='mirrorKeeper')return phase===1?['mirrorFan','silverRain']:phase===2?['shatteredReflection','mirrorFan']:['silverRain','shatteredReflection','mirrorFan'];if(kind==='hollowHearth')return phase===1?['ovenVent','boilingPoint']:phase===2?['ashCloud','ovenVent']:['boilingPoint','ashCloud','curtain'];if(kind==='nurseryWarden')return phase===1?['embrace']:phase===2?['rattleStorm','embrace']:['rockingCharge','rattleStorm'];if(kind==='clockworkKing')return phase===1?['clockHands','carousel']:phase===2?['gearStorm','clockHands']:['curtain','gearStorm','clockHands'];return bossAttacks[phase];}
 export type BossMove={name:string;windup:number;duration:number;recover:number;pattern:Pattern;waves:number;interval:number;charge?:number;edge?:boolean};
 export function bossMove(id:BossAttack,angle:number):BossMove{
  switch(id){
+ case 'mirrorFan':return {name:'Mirror Fan',windup:.9,duration:.8,recover:1.3,pattern:{kind:'fan',count:5,spread:1.15,speed:175,angle,bounces:1,life:5},waves:3,interval:.3};
+ case 'silverRain':return {name:'Silver Rain',windup:1,duration:1.1,recover:1.35,pattern:{kind:'curtain',count:13,gap:5,spacing:34,speed:140,angle},waves:3,interval:.4,edge:true};
+ case 'shatteredReflection':return {name:'Shattered Reflection',windup:.95,duration:1.2,recover:1.4,pattern:{kind:'gap',count:12,gap:4,speed:135,angle,rotation:.42,bounces:1,life:4.5},waves:3,interval:.4};
  case 'ovenVent':return {name:'Oven Vent',windup:.8,duration:.8,recover:1.2,pattern:{kind:'fan',count:5,spread:1.1,speed:160,angle,accel:35},waves:3,interval:.25};
  case 'boilingPoint':return {name:'Boiling Point',windup:.85,duration:1.05,recover:1.25,pattern:{kind:'gap',count:14,gap:4,speed:110,angle,rotation:.35},waves:3,interval:.35};
  case 'ashCloud':return {name:'Ash Cloud',windup:.9,duration:1.15,recover:1.2,pattern:{kind:'ring',count:8,speed:95,angle,rotation:.39,splitAt:2.8,splitCount:2,life:4},waves:3,interval:.4};

@@ -1,5 +1,5 @@
-export type Bullet={x:number;y:number;vx:number;vy:number;life:number;accel?:number;turn?:number;splitAt?:number;splitCount?:number};
-export type Pattern={kind:'fan'|'ring'|'spiral'|'curtain'|'burst'|'gap';count:number;speed:number;angle:number;spread?:number;rotation?:number;gap?:number;spacing?:number;life?:number;accel?:number;turn?:number;splitAt?:number;splitCount?:number};
+export type Bullet={x:number;y:number;vx:number;vy:number;life:number;accel?:number;turn?:number;splitAt?:number;splitCount?:number;bounces?:number};
+export type Pattern={kind:'fan'|'ring'|'spiral'|'curtain'|'burst'|'gap';count:number;speed:number;angle:number;spread?:number;rotation?:number;gap?:number;spacing?:number;life?:number;accel?:number;turn?:number;splitAt?:number;splitCount?:number;bounces?:number};
 export const MAX_BULLETS=256;
 export function emitPattern(out:Bullet[],x:number,y:number,p:Pattern,index=0){
  const n=Math.max(1,Math.min(64,Math.floor(p.count))),angle=p.angle+(p.rotation??0)*index;
@@ -8,7 +8,7 @@ export function emitPattern(out:Bullet[],x:number,y:number,p:Pattern,index=0){
   const a=p.kind==='fan'||p.kind==='burst'?angle+(n===1?0:(i/(n-1)-.5)*(p.spread??.8)):p.kind==='curtain'?angle:angle+i*2*Math.PI/n;
   const offset=p.kind==='curtain'?(i-(n-1)/2)*(p.spacing??24):0;
   if(p.kind==='curtain'&&Math.abs(i-(n-1)/2)<(p.gap??1)/2)continue;
-  out.push({x:x-Math.sin(a)*offset,y:y+Math.cos(a)*offset,vx:Math.cos(a)*p.speed,vy:Math.sin(a)*p.speed,life:p.life??4,accel:p.accel,turn:p.turn,splitAt:p.splitAt,splitCount:p.splitCount});
+  out.push({x:x-Math.sin(a)*offset,y:y+Math.cos(a)*offset,vx:Math.cos(a)*p.speed,vy:Math.sin(a)*p.speed,life:p.life??4,accel:p.accel,turn:p.turn,splitAt:p.splitAt,splitCount:p.splitCount,bounces:p.bounces});
  }
 }
 export type Sequence={pattern:Pattern;waves:number;interval:number;elapsed:number;emitted:number};

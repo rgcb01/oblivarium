@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
-export const floorStyle=(floor:number)=>Math.max(0,Math.min(3,Math.floor(floor)-1));
+export const floorStyle=(floor:number)=>Math.max(0,Math.min(4,Math.floor(floor)-1));
 export function floorFrame(floor:number,kindIndex:number,variant:number){return floorStyle(floor)*28+kindIndex*4+variant;}
 export function wallFrame(floor:number,variant:number){return floorStyle(floor)*4+variant;}
-const accents=[0xa57578,0xb09b61,0x8675ae,0xbca17c],dark=[0x513845,0x414b48,0x393247,0x463b32];
+const accents=[0xa57578,0xb09b61,0x8675ae,0xbca17c,0x95b8c4],dark=[0x513845,0x414b48,0x393247,0x463b32,0x34454e];
 export function galleryTrim(g:Phaser.GameObjects.Graphics,floor:number,seed:number){
  const f=floorStyle(floor),c=accents[f];
  // Floor-specific inlays outside the central doorway approaches. Decorative only.
@@ -11,7 +11,7 @@ export function galleryTrim(g:Phaser.GameObjects.Graphics,floor:number,seed:numb
   g.lineStyle(2,c,.7);g.strokeRect(x-10,y-10,20,20);
   if(f===0){g.fillStyle(c,.65);g.fillRect(x-5,y-2,10,4);g.fillRect(x-2,y-5,4,10);}
   if(f===1){g.strokeCircle(x,y,6);g.lineBetween(x-8,y,x+8,y);g.lineBetween(x,y-8,x,y+8);}
-  if(f===2){g.strokeTriangle(x,y-7,x-7,y+5,x+7,y+5);}if(f===3){g.strokeRect(x-6,y-6,12,12);g.lineBetween(x-6,y,x+6,y);}
+  if(f===2){g.strokeTriangle(x,y-7,x-7,y+5,x+7,y+5);}if(f>=3){g.strokeRect(x-6,y-6,12,12);g.lineBetween(x-6,y,x+6,y);}
  }
  for(const x of [120,840]){g.fillStyle(c,.45);g.fillRect(x-12,114,24,3);g.fillRect(x-3,117,6,4);}
 }

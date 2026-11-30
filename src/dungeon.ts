@@ -66,7 +66,7 @@ export function generateDungeon(seed:number,items:readonly Item[],floor=1,librar
   const service=kind==='exchange'||kind==='restoration'||kind==='donation'||kind==='curator';
   const nearest=Math.min(...candidates.map(p=>p.depth)),pool=service?candidates.filter(p=>p.depth<=nearest+1):candidates;
   const p=pool[Math.floor(specialRng()*pool.length)];
-  const lineup=library.some(e=>e.enemies.includes('kettle'))?['dustMite','kettle'] as const:kind==='quarantine'?['soldier','jack'] as const:kind==='broken'?['friend','jack'] as const:['doll','soldier'] as const;
+  const lineup=library.some(e=>e.enemies.includes('portrait'))?['coat','portrait'] as const:library.some(e=>e.enemies.includes('kettle'))?['dustMite','kettle'] as const:kind==='quarantine'?['soldier','jack'] as const:kind==='broken'?['friend','jack'] as const:['doll','soldier'] as const;
   rooms.push({...p,kind,cleared:true,obstacles:[],drops:[],special:{used:false,...(kind==='donation'?{donated:0}:{}),...(kind==='trial'||kind==='quarantine'||kind==='broken'?{wave:0,lineup:[...lineup]}:{}),...(kind==='broken'?{anomaly:specialRng()<.5?'rush':'crossfire'}:{}),...(kind==='curator'?{event:Math.floor(specialRng()*3)}:{}),...(kind==='vault'?{sequence:Array.from({length:4},()=>Math.floor(specialRng()*3)),progress:0}:{})}});
  }
  // Restricted archive: rare, exactly one bombable wall, deep on the main route.

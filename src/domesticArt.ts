@@ -23,6 +23,7 @@ export function furnitureArt(g:G,o:Obstacle){
 export function domesticHazardArt(g:G,h:DomesticHazard,t:number,contrast=false){
  const {x,y,radius:r}=h;
  if(h.kind==='puddle'){g.fillStyle(0x263b45,.85);g.fillEllipse(x,y,r*2,r*1.4);g.fillStyle(0x648a95,.65);g.fillEllipse(x,y,r*1.8,r*1.15);g.lineStyle(2,contrast?0xffffff:0x91c2c3,.8);g.strokeCircle(x,y,r);for(let i=0;i<3;i++)rect(g,x-18+i*12,y-8+i*5,9,2,0xc2d8d3);return;}
+ if(h.kind==='glass'){const state=hazardState(h,t);g.fillStyle(0x29323f,.8);g.fillCircle(x,y,r*.55);for(let i=0;i<6;i++){const a=i*Math.PI/3,xx=x+Math.cos(a)*r*.5,yy=y+Math.sin(a)*r*.5;g.fillStyle(h.disabled?0x61717d:0x95b8c4);g.fillTriangle(xx-4,yy+4,xx+5,yy+2,xx,yy-9);}if(!h.disabled&&state!=='idle'){const c=contrast?0xffff80:state==='warning'?0xe8c477:0xef9272;g.fillStyle(c,state==='active'?.3:.1);g.fillCircle(x,y,r);g.lineStyle(3,c);g.strokeCircle(x,y,r);}return;}
  rect(g,x-15,y-11,30,22,0x312b2b);rect(g,x-12,y-8,24,16,0x766a5d);for(let i=0;i<4;i++)rect(g,x-9+i*6,y-6,3,12,0x332c2e);
  if(h.disabled){g.lineStyle(3,0xc7b8a4);g.lineBetween(x-10,y-8,x+10,y+8);g.lineBetween(x+10,y-8,x-10,y+8);return;}
  const state=hazardState(h,t);

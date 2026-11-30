@@ -2,7 +2,7 @@ import {blocked,random,type Obstacle,type Room} from './dungeon';
 import {floorPolicy} from './floorPolicy';
 import {anchors} from './environment';
 export type Furniture='pot'|'table'|'cupboard';
-export type DomesticHazard={kind:'puddle'|'steam';x:number;y:number;radius:number;phase:number;disabled?:boolean};
+export type DomesticHazard={kind:'puddle'|'steam'|'glass';x:number;y:number;radius:number;phase:number;disabled?:boolean};
 export function furnishRooms(rooms:Room[],seed:number,floor=1){
  for(const room of rooms){
   if(room.kind!=='combat')continue;
@@ -16,8 +16,8 @@ export function furnishRooms(rooms:Room[],seed:number,floor=1){
    candidates.push({x,y});
   }
   room.hazards=[];
-  const add=(kind:DomesticHazard['kind'])=>{if(!candidates.length)return;const p=candidates.splice(Math.floor(rng()*candidates.length),1)[0];room.hazards!.push({...p,kind,radius:kind==='steam'?36:40,phase:rng()*3});for(let i=candidates.length-1;i>=0;i--)if(Math.hypot(p.x-candidates[i].x,p.y-candidates[i].y)<110)candidates.splice(i,1);};
-  add('puddle');if((room.depth??1)>1&&rng()<floorPolicy(floor).steamChance)add('steam');
+  const add=(kind:DomesticHazard['kind'])=>{if(!candidates.length)return;const p=candidates.splice(Math.floor(rng()*candidates.length),1)[0];room.hazards!.push({...p,kind,radius:kind==='steam'?36:kind==='glass'?38:40,phase:rng()*3});for(let i=candidates.length-1;i>=0;i--)if(Math.hypot(p.x-candidates[i].x,p.y-candidates[i].y)<110)candidates.splice(i,1);};
+  add('puddle');if((room.depth??1)>1&&rng()<floorPolicy(floor).steamChance)add(floor>=2?'glass':'steam');
   // Do not stack the original spike trap with kitchen hazards.
   delete room.trap;
  }
@@ -34,5 +34,5 @@ export function hazardState(h:DomesticHazard,t:number):'idle'|'warning'|'active'
  return p<2?'idle':p<2.7?'warning':'active';
 }
 export function wetSpeed(hazards:readonly DomesticHazard[],x:number,y:number){return hazards.some(h=>h.kind==='puddle'&&!h.disabled&&Math.hypot(x-h.x,y-h.y)<h.radius)?.7:1;}
-export function steamAt(hazards:readonly DomesticHazard[],x:number,y:number,t:number){return hazards.find(h=>hazardState(h,t)==='active'&&Math.hypot(x-h.x,y-h.y)<h.radius);}
-export function disableSteam(hazards:readonly DomesticHazard[],x:number,y:number,radius:number){let count=0;for(const h of hazards)if(h.kind==='steam'&&!h.disabled&&Math.hypot(x-h.x,y-h.y)<=radius){h.disabled=true;count++;}return count;}
+export function steamAt(hazards:readonly DomesticHazard[],x:number,y:number,t:number){return hazards.find(h=>h.kind!=='puddle'&&hazardState(h,t)==='active'&&Math.hypot(x-h.x,y-h.y)<h.radius);}
+export function disableSteam(hazards:readonly DomesticHazard[],x:number,y:number,radius:number){let count=0;for(const h of hazards)if((h.kind==='steam'||h.kind==='glass')&&!h.disabled&&Math.hypot(x-h.x,y-h.y)<=radius){h.disabled=true;count++;}return count;}

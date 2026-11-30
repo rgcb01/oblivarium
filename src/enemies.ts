@@ -4,10 +4,10 @@ import type {Enemy} from './projectiles';
 import {emitPattern,advanceBullet,splitBullet,segmentDistance,MAX_BULLETS,sequence,stepSequence,type Sequence,type Bullet} from './bulletHell';
 import {bossPatterns,bossMove,bossSequence,stepBossSequence,type BossAttack,type BossKind} from './boss';
 export type {Bullet} from './bulletHell';
-export type Kind='doll'|'soldier'|'jack'|'friend'|'dustMite'|'kettle'|BossKind;
+export type Kind='doll'|'soldier'|'jack'|'friend'|'dustMite'|'kettle'|'coat'|'portrait'|BossKind;
 export type Actor=Enemy & {kind:Kind;maxHp:number;age:number;cooldown:number;phase:number;pattern?:Sequence;state:'approach'|'windup'|'attack'|'recover';stateTime:number;aim:number;cycle:number;bossAttack?:BossAttack;elite:boolean;floor:number};
-export const kinds:Kind[]=['doll','soldier','jack','friend','dustMite','kettle'];
-export const stats:Record<Kind,{hp:number;color:number}>={doll:{hp:3,color:0xb77d88},soldier:{hp:3,color:0x859b75},jack:{hp:4,color:0xc39a5c},friend:{hp:3,color:0xaaa0d2},nurseryWarden:{hp:26,color:0xb77d88},clockworkKing:{hp:40,color:0xc39a5c},lastFriend:{hp:66,color:0x923a65},dustMite:{hp:3,color:0xa79a86},kettle:{hp:4,color:0x8b9fa5},hollowHearth:{hp:32,color:0xc47750}};
+export const kinds:Kind[]=['doll','soldier','jack','friend','dustMite','kettle','coat','portrait'];
+export const stats:Record<Kind,{hp:number;color:number}>={doll:{hp:3,color:0xb77d88},soldier:{hp:3,color:0x859b75},jack:{hp:4,color:0xc39a5c},friend:{hp:3,color:0xaaa0d2},nurseryWarden:{hp:26,color:0xb77d88},clockworkKing:{hp:40,color:0xc39a5c},lastFriend:{hp:66,color:0x923a65},dustMite:{hp:3,color:0xa79a86},kettle:{hp:4,color:0x8b9fa5},hollowHearth:{hp:32,color:0xc47750},coat:{hp:4,color:0x687d91},portrait:{hp:5,color:0xa697bc},mirrorKeeper:{hp:48,color:0x95b8c4}};
 export function spawn(kind:Kind,x:number,y:number,floor=1,elite=false):Actor{const boss=!kinds.includes(kind),hp=stats[kind].hp+(elite&&!boss?1:0);return {kind,x,y,hp,maxHp:hp,boss,elite:elite&&!boss,floor,age:0,cooldown:1.2,phase:1,state:'approach',stateTime:0,aim:0,cycle:0};}
 export function bossPhase(hp:number,maxHp:number){return hp/maxHp>2/3?1:hp/maxHp>1/3?2:3;}
 export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle[],bullets:Bullet[],movementScale=1,arena:ArenaOffsets=standardArena){
@@ -21,20 +21,22 @@ export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle
  if(!e.boss){
   e.stateTime=Math.max(0,e.stateTime-dt);
   if(e.state==='approach'){
-   speed=e.kind==='dustMite'?125:e.kind==='kettle'?(d>260?55:d<150?-60:0):e.kind==='doll'?105:e.kind==='soldier'?(d>290?65:d<180?-75:0):e.kind==='friend'?(d>240?85:0):0;
-   if(e.cooldown<=0&&((e.kind!=='doll'&&e.kind!=='dustMite')||d<175)){e.state='windup';e.stateTime=e.kind==='jack'?.65:e.kind==='friend'||e.kind==='kettle'?.6:.45;e.aim=angle;speed=0;}
+   speed=e.kind==='coat'?115:e.kind==='portrait'?(d>270?45:d<160?-50:0):e.kind==='dustMite'?125:e.kind==='kettle'?(d>260?55:d<150?-60:0):e.kind==='doll'?105:e.kind==='soldier'?(d>290?65:d<180?-75:0):e.kind==='friend'?(d>240?85:0):0;
+   if(e.cooldown<=0&&((e.kind!=='doll'&&e.kind!=='dustMite'&&e.kind!=='coat')||d<175)){e.state='windup';e.stateTime=e.kind==='jack'?.65:e.kind==='friend'||e.kind==='kettle'||e.kind==='portrait'?.6:.45;e.aim=angle;speed=0;}
   }else if(e.state==='windup'){
-   if(e.stateTime<=0){e.state='attack';e.stateTime=e.kind==='jack'?.55:e.kind==='doll'||e.kind==='dustMite'?.32:e.kind==='friend'||e.kind==='kettle'?.65:.25;e.cycle++;
+   if(e.stateTime<=0){e.state='attack';e.stateTime=e.kind==='jack'?.55:e.kind==='doll'||e.kind==='dustMite'||e.kind==='coat'?.32:e.kind==='friend'||e.kind==='kettle'||e.kind==='portrait'?.65:.25;e.cycle++;
     if(e.kind==='dustMite')fan(2,.65,105);
+    if(e.kind==='coat')fan(3,.55,120);
+    if(e.kind==='portrait'){e.pattern=sequence({kind:'fan',count:e.elite?5:3,spread:.7,speed:145,angle:e.aim,bounces:1,life:4.5},2,.3);stepSequence(e.pattern,0,bullets,e.x,e.y);}
     if(e.kind==='kettle'){e.pattern=sequence({kind:'fan',count:e.elite?5:3,speed:140,angle:e.aim,spread:.65,accel:30},3,.2);stepSequence(e.pattern,0,bullets,e.x,e.y);}
     if(e.kind==='soldier')fan(e.elite?5:3,e.elite?.75:.42,e.elite?190:170);
     if(e.kind==='friend'){e.pattern=sequence({kind:'ring',count:e.elite?10:8,speed:e.elite?125:105,angle:e.aim,rotation:.39},e.elite?3:2,e.elite?.26:.32);stepSequence(e.pattern,0,bullets,e.x,e.y);}
     if(e.kind==='jack'){e.pattern=sequence({kind:'spiral',count:e.elite?4:3,speed:e.elite?135:115,angle:e.aim,rotation:.35},4,.14);stepSequence(e.pattern,0,bullets,e.x,e.y);}
    }
   }else if(e.state==='attack'){
-   if(e.kind==='doll'||e.kind==='jack'||e.kind==='dustMite'){speed=e.kind==='dustMite'?255:e.kind==='jack'?(e.elite?300:270):(e.elite?245:210);moveAngle=e.aim;}
-   if(e.stateTime<=0){e.state='recover';e.stateTime=e.kind==='jack'?.95:e.kind==='doll'||e.kind==='dustMite'?.65:.85;speed=0;}
-  }else if(e.stateTime<=0){e.state='approach';e.cooldown=e.kind==='soldier'?.65:e.kind==='friend'||e.kind==='kettle'?1.0:e.kind==='jack'?.75:.5;}
+   if(e.kind==='doll'||e.kind==='jack'||e.kind==='dustMite'||e.kind==='coat'){speed=e.kind==='coat'?245:e.kind==='dustMite'?255:e.kind==='jack'?(e.elite?300:270):(e.elite?245:210);moveAngle=e.aim;}
+   if(e.stateTime<=0){e.state='recover';e.stateTime=e.kind==='jack'?.95:e.kind==='doll'||e.kind==='dustMite'||e.kind==='coat'?.65:.85;speed=0;}
+  }else if(e.stateTime<=0){e.state='approach';e.cooldown=e.kind==='soldier'?.65:e.kind==='friend'||e.kind==='kettle'||e.kind==='portrait'?1.0:e.kind==='jack'?.75:.5;}
  }else{
   const phase=bossPhase(e.hp,e.maxHp);
   if(phase!==e.phase){e.phase=phase;e.cycle=0;e.state='recover';e.stateTime=.9;delete e.pattern;delete e.bossAttack;bullets.length=0;}
@@ -52,10 +54,10 @@ export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle
 }
 export function stepBullets(bullets:Bullet[],dt:number,obstacles:Obstacle[],x:number,y:number,arena:ArenaOffsets=standardArena){
  let hit=false;let impact:{x:number;y:number}|undefined;const children:Bullet[]=[];const cover=obstacles.filter(o=>!o.destroyed);
- const alive=bullets.filter(b=>{const ox=b.x,oy=b.y;advanceBullet(b,dt);if(b.life<=0||b.x<40+arena.left||b.x>920+arena.right||b.y<80+arena.top||b.y>580+arena.bottom||blocked(b.x,b.y,5,cover))return false;const steps=Math.max(1,Math.ceil(Math.hypot(b.x-ox,b.y-oy)/4));if(cover.length)for(let i=1;i<steps;i++)if(blocked(ox+(b.x-ox)*i/steps,oy+(b.y-oy)*i/steps,5,cover))return false;if(segmentDistance(ox,oy,b.x,b.y,x,y)<10){hit=true;impact={x:b.x,y:b.y};return false;}return !splitBullet(b,children);});
+ const alive=bullets.filter(b=>{const ox=b.x,oy=b.y;advanceBullet(b,dt);if(b.life<=0)return false;const l=40+arena.left,r=920+arena.right,t=80+arena.top,bot=580+arena.bottom,wx=b.x<l||b.x>r,wy=b.y<t||b.y>bot;if(wx||wy){if(!(b.bounces&&b.bounces>0))return false;b.bounces--;if(wx){b.vx*=-1;b.x=Math.max(l,Math.min(r,b.x));}if(wy){b.vy*=-1;b.y=Math.max(t,Math.min(bot,b.y));}}if(blocked(b.x,b.y,5,cover))return false;const steps=Math.max(1,Math.ceil(Math.hypot(b.x-ox,b.y-oy)/4));if(cover.length)for(let i=1;i<steps;i++)if(blocked(ox+(b.x-ox)*i/steps,oy+(b.y-oy)*i/steps,5,cover))return false;if(segmentDistance(ox,oy,b.x,b.y,x,y)<10){hit=true;impact={x:b.x,y:b.y};return false;}return !splitBullet(b,children);});
  return {bullets:alive.concat(children).slice(0,MAX_BULLETS),hit,impact};
 }
 
 export function enemyWindup(e:Actor){return e.state==='windup';}
 export function enemyAttacking(e:Actor){return e.state==='attack';}
-export function enemyContact(e:Actor){return e.state==='attack'&&(e.kind==='doll'||e.kind==='jack'||e.kind==='dustMite'||(e.boss&&(e.bossAttack==='farewell'||e.bossAttack==='rockingCharge')));}
+export function enemyContact(e:Actor){return e.state==='attack'&&(e.kind==='doll'||e.kind==='jack'||e.kind==='dustMite'||e.kind==='coat'||(e.boss&&(e.bossAttack==='farewell'||e.bossAttack==='rockingCharge')));}

@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type {BossArena,ArenaZone} from './bossArena';
 import {arenaZones,arenaStatus,WARNING_START,ACTIVE_START} from './bossArena';
 type G=Phaser.GameObjects.Graphics;
-const palette={nurseryWarden:0xb77d88,clockworkKing:0xc39a5c,lastFriend:0xa58abf,hollowHearth:0xc47750};
+const palette={nurseryWarden:0xb77d88,clockworkKing:0xc39a5c,lastFriend:0xa58abf,hollowHearth:0xc47750,mirrorKeeper:0x95b8c4};
 export function bossArenaFloor(g:G,a:BossArena){
  const c=palette[a.kind];g.lineStyle(2,c,.5);g.strokeRect(112,140,736,380);g.strokeRect(118,146,724,368);
  if(a.kind==='nurseryWarden'){
@@ -14,6 +14,8 @@ export function bossArenaFloor(g:G,a:BossArena){
  }else if(a.kind==='lastFriend'){
   for(const x of [170,790]){g.fillStyle(0x302633,.65);g.fillRect(x-25,170,50,320);g.lineStyle(2,c,.4);g.strokeRect(x-25,170,50,320);}
   g.strokeCircle(480,330,120);g.strokeCircle(480,330,126);
+ }else if(a.kind==='mirrorKeeper'){
+  for(const x of [280,680])for(const y of [220,440]){g.fillStyle(0x29323f,.8);g.fillRect(x-22,y-26,44,52);g.lineStyle(3,c,.8);g.strokeRect(x-22,y-26,44,52);g.lineBetween(x-14,y+18,x+14,y-18);}
  }else{
   for(const x of [240,720])for(const y of [210,450]){g.fillStyle(0x29202c);g.fillRect(x-20,y-20,40,40);g.lineStyle(2,c,.7);g.strokeRect(x-20,y-20,40,40);for(let i=-12;i<=12;i+=6)g.lineBetween(x+i,y-14,x+i,y+14);}
  }
@@ -30,6 +32,7 @@ export function bossArenaHazards(g:G,a:BossArena,cleared:boolean,highContrast:bo
   if(warning){const p=Math.max(0,Math.min(1,(a.elapsed-WARNING_START)/(ACTIVE_START-WARNING_START)));g.fillStyle(c,.95);g.fillRect(z.x-18,z.y-3,36*p,6);g.lineStyle(1,c,.8);g.strokeRect(z.x-18,z.y-3,36,6);}
   if(active&&z.kind==='steam'){g.fillStyle(0xe0e8e5,.35);for(let i=0;i<5;i++)g.fillCircle(z.x+(i-2)*12,z.y-Math.sin(i)*12,12);}
   if(active&&z.kind==='fracture'){g.lineStyle(3,0xffc9d0,.8);g.lineBetween(z.x-245,z.y,z.x+245,z.y);}
+  if(active&&z.kind==='glass'){g.fillStyle(0xd8eef3,.8);for(let i=0;i<6;i++){const a=i*Math.PI/3,x=z.x+Math.cos(a)*25,y=z.y+Math.sin(a)*25;g.fillTriangle(x-5,y+6,x+5,y+6,x,y-10);}}
   if(active&&z.kind==='gear'){g.lineStyle(3,c,.9);g.strokeCircle(z.x,z.y,32);}
  }
 }
