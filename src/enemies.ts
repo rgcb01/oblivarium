@@ -1,3 +1,4 @@
+import {clipArenaSegment,circleEntry} from './sweep';
 import {arenaWaypoint,standardArena,clampArena,type ArenaOffsets} from './arena';
 import {moveWithWalls,blocked,type Obstacle} from './dungeon';
 import type {Enemy} from './projectiles';
@@ -56,7 +57,15 @@ export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle
 }
 export function stepBullets(bullets:Bullet[],dt:number,obstacles:Obstacle[],x:number,y:number,arena:ArenaOffsets=standardArena){
  let hit=false;let impact:{x:number;y:number}|undefined;const children:Bullet[]=[];const cover=obstacles.filter(o=>!o.destroyed);
- const alive=bullets.filter(b=>{const ox=b.x,oy=b.y;advanceBullet(b,dt);if(b.life<=0)return false;const l=40+arena.left,r=920+arena.right,t=80+arena.top,bot=580+arena.bottom,wx=b.x<l||b.x>r,wy=b.y<t||b.y>bot;if(wx||wy){if(!(b.bounces&&b.bounces>0))return false;b.bounces--;if(wx){b.vx*=-1;b.x=Math.max(l,Math.min(r,b.x));}if(wy){b.vy*=-1;b.y=Math.max(t,Math.min(bot,b.y));}}if(blocked(b.x,b.y,5,cover))return false;const steps=Math.max(1,Math.ceil(Math.hypot(b.x-ox,b.y-oy)/4));if(cover.length)for(let i=1;i<steps;i++)if(blocked(ox+(b.x-ox)*i/steps,oy+(b.y-oy)*i/steps,5,cover))return false;if(segmentDistance(ox,oy,b.x,b.y,x,y)<10){hit=true;impact={x:b.x,y:b.y};return false;}return !splitBullet(b,children);});
+ const alive=bullets.filter(b=>{const ox=b.x,oy=b.y;advanceBullet(b,dt);if(b.life<=0)return false;
+ const edge=clipArenaSegment(ox,oy,b.x,b.y,40+arena.left,920+arena.right,80+arena.top,580+arena.bottom);b.x=edge.x;b.y=edge.y;
+ const steps=Math.max(1,Math.ceil(Math.hypot(b.x-ox,b.y-oy)/4));let wall=false;
+ if(cover.length)for(let i=1;i<=steps;i++){const xx=ox+(b.x-ox)*i/steps,yy=oy+(b.y-oy)*i/steps;if(blocked(xx,yy,5,cover)){b.x=xx;b.y=yy;wall=true;break;}}
+ const u=circleEntry(ox,oy,b.x,b.y,x,y,10);if(u!==undefined&&(!wall||u<1-1e-7)){hit=true;impact={x:ox+(b.x-ox)*u,y:oy+(b.y-oy)*u};return false;}
+ if(wall)return false;
+ if(edge.hit){if(!(b.bounces&&b.bounces>0))return false;b.bounces--;if(edge.flipX)b.vx*=-1;if(edge.flipY)b.vy*=-1;}
+ return !splitBullet(b,children);
+ });
  return {bullets:alive.concat(children).slice(0,MAX_BULLETS),hit,impact};
 }
 

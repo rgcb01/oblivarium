@@ -1,5 +1,6 @@
 import {standardArena,type ArenaOffsets} from './arena';
 import {segmentDistance} from './bulletHell';
+import {circleEntry,clipArenaSegment} from './sweep';
 import {blocked,type Obstacle} from './dungeon';
 import {applyHit,type Attack,type Target} from './items';
 export type Enemy=Target & {boss:boolean;slowUntil?:number;slowAmount?:number};
@@ -25,24 +26,24 @@ export function stepShots(shots:Shot[],enemies:Enemy[],dt:number,onHit?:(shot:Sh
   if(a.spin||a.accel){const angle=Math.atan2(s.vy,s.vx)+a.spin*dt,speed=Math.min(950,Math.max(70,Math.hypot(s.vx,s.vy)+a.accel*dt));s.vx=Math.cos(angle)*speed;s.vy=Math.sin(angle)*speed;}
   const ox=s.x,oy=s.y;if(a.orbit&&s.elapsed<.32){const q=s.angle+s.elapsed*19.635;s.x=s.originX+Math.cos(q)*35;s.y=s.originY+Math.sin(q)*35;}else{s.x+=s.vx*dt;s.y+=s.vy*dt;}
   if(a.gravity)for(const e of enemies){const dx=e.x-s.x,dy=e.y-s.y,d=Math.hypot(dx,dy);if(e.hp>0&&d>5&&d<a.gravity){const angle=Math.atan2(s.vy,s.vx),desired=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(desired-angle),Math.cos(desired-angle));const next=angle+diff*Math.min(1,dt*2);const speed=Math.hypot(s.vx,s.vy);s.vx=Math.cos(next)*speed;s.vy=Math.sin(next)*speed;break;}}
-  const wx=s.x<45+arena.left||s.x>915+arena.right,wy=s.y<85+arena.top||s.y>575+arena.bottom;
-  if(wx||wy){if(s.bounces<=0){s.life=0;continue;}s.bounces--;if(wx)s.vx*=-1;if(wy)s.vy*=-1;s.x=Math.max(45+arena.left,Math.min(915+arena.right,s.x));s.y=Math.max(85+arena.top,Math.min(575+arena.bottom,s.y));}
+  const edge=clipArenaSegment(ox,oy,s.x,s.y,45+arena.left,915+arena.right,85+arena.top,575+arena.bottom);s.x=edge.x;s.y=edge.y;
   // Sweep the actual trajectory after steering; cover cannot be tunneled through.
   const distance=Math.hypot(s.x-ox,s.y-oy),steps=Math.max(1,Math.ceil(distance/4));let wall:Obstacle|undefined;
   if(cover.length)for(let i=1;i<=steps;i++){const x=ox+(s.x-ox)*i/steps,y=oy+(s.y-oy)*i/steps;const obstacle=cover.find(o=>blocked(x,y,5+a.size*4,[o]));if(obstacle){s.x=x;s.y=y;wall=obstacle;break;}}
   const dx=s.x-ox,dy=s.y-oy,len=dx*dx+dy*dy;
   const ordered:{e:Enemy;u:number}[]=[];
-  for(const e of enemies){if(e.hp<=0||s.hit.has(e))continue;const u=len?Math.max(0,Math.min(1,((e.x-ox)*dx+(e.y-oy)*dy)/len)):0;const rx=e.x-ox-u*dx,ry=e.y-oy-u*dy,r=(e.boss?37:21)+a.size*9;if(rx*rx+ry*ry<=r*r)ordered.push({e,u});}
+  for(const e of enemies){if(e.hp<=0||s.hit.has(e))continue;const r=(e.boss?37:21)+a.size*9,u=circleEntry(ox,oy,s.x,s.y,e.x,e.y,r);if(u!==undefined&&(!wall||u<1-1e-7))ordered.push({e,u});}
   if(ordered.length>1)ordered.sort((a,b)=>a.u-b.u);
-  for(const {e} of ordered){
+  for(const {e,u} of ordered){
    if(e.hp<=0||s.hit.has(e))continue;
-   const living=a.deathBurst||onHit&&a.splashRadius?enemies.filter(q=>q.hp>0):[];onHit?.(s,e,a.splashRadius?living.filter(q=>q!==e&&Math.hypot(q.x-e.x,q.y-e.y)<a.splashRadius):[]);s.hit.add(e);applyHit(a,e,enemies);if(a.slow){e.slowUntil=Math.max(e.slowUntil??0,1.2);e.slowAmount=Math.max(e.slowAmount??0,a.slow);}
+   const living=a.deathBurst||onHit&&a.splashRadius?enemies.filter(q=>q.hp>0):[];onHit?.({...s,x:ox+dx*u,y:oy+dy*u},e,a.splashRadius?living.filter(q=>q!==e&&Math.hypot(q.x-e.x,q.y-e.y)<a.splashRadius):[]);s.hit.add(e);applyHit(a,e,enemies);if(a.slow){e.slowUntil=Math.max(e.slowUntil??0,1.2);e.slowAmount=Math.max(e.slowAmount??0,a.slow);}
    if(a.blast)for(const q of enemies)if(q!==e&&q.hp>0&&Math.hypot(q.x-e.x,q.y-e.y)<=a.blast)q.hp-=a.damage;
    if(a.deathBurst){const pending=living.filter(q=>q.hp<=0),processed=new Set<Enemy>();for(let i=0;i<pending.length;i++){const dead=pending[i];if(processed.has(dead))continue;processed.add(dead);for(const q of living)if(q.hp>0&&Math.hypot(q.x-dead.x,q.y-dead.y)<=a.deathBurst){q.hp-=1;if(q.hp<=0)pending.push(q);}}}
    if(a.split&&s.depth===0){const angle=Math.atan2(s.vy,s.vx);for(let i=0;i<a.split&&children.length<512;i++){const off=(i-(a.split-1)/2)*.8;children.push(makeShot(e.x,e.y,angle+off,a,1,new Set(s.hit)));}}
    if(s.pierce<=0){s.life=0;break;}s.pierce--;
   }
   if(wall&&s.life>0){onWall?.(s,wall);s.life=0;}
+  else if(edge.hit&&s.life>0){if(s.bounces<=0)s.life=0;else{s.bounces--;if(edge.flipX)s.vx*=-1;if(edge.flipY)s.vy*=-1;}}
  }
  return shots.filter(s=>s.life>0).concat(children).slice(0,512);
 }
