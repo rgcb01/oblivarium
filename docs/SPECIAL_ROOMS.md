@@ -19,3 +19,8 @@ All rooms have distinct door emblems, minimap colors and station art. State pers
 - Quarantine Chamber: voluntary single wave of two chapter-specific elite enemies, locks on activation; six coins, one key and two bombs after victory.
 - Curator's Office: one of three deterministic events; two explicit alternatives (resource cost versus a smaller free reward). No hidden penalties or repeat claims.
 - Preservation Vault: read the four-symbol sequence displayed above three stations (circle/square/triangle), interact in order; wrong input resets or restarts matching prefix, no resource loss. Three coins, a bomb and a key on completion. The sequence and progress are saved. No relics in these rooms. The vault is a simple combination puzzle; more elaborate physical puzzles are future work.
+
+## Fourth expansion
+
+- Broken Exhibition: optional three-enemy combat encounter with a visible modifier chosen by seed. Frenzy advances enemy simulation 25% faster; Crossfire advances hostile projectile simulation 30% faster. Modifiers are restricted to the active exhibition, not relics or other rooms. Win for five coins, a bomb and a heart.
+- The Lost Corridor: rare two-door passage connecting two combat rooms separated by at least four normal-room graph steps. Costs one key on first entry from either end, stays unlocked thereafter. It can shorten backtracking and provide a different approach to the boss branch. No loot, no secret connections and no extra entrances to terminal special rooms. Placement is attempted on 65% of seeds but omitted when geometry does not permit a valid shortcut. This is an alternate route within a floor, not an alternate chapter or floor transition.

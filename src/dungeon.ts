@@ -6,7 +6,7 @@ import type {Environment} from './environment';
 import {roomLibrary,materializeRoom,type Fire} from './roomGrid';
 import {rollRelic,type Item} from './items';
 export type Obstacle={x:number;y:number;w:number;h:number;breakable:boolean;destroyed?:boolean;movable?:boolean;furniture?:Furniture;hp?:number};
-export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'archive'|'boss'|'shop'|'puzzle'|SpecialKind;locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[];secretDoors?:string[];special?:SpecialState};
+export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'archive'|'boss'|'shop'|'puzzle'|'corridor'|SpecialKind;locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[];secretDoors?:string[];special?:SpecialState};
 export function random(seed:number){let n=seed>>>0;return()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 export const roomKey=(r:{x:number;y:number})=>r.x+','+r.y;
@@ -52,15 +52,31 @@ export function generateDungeon(seed:number,items:readonly Item[],floor=1,librar
  }
  positionSecret(rooms,seed);
  // Independent RNG keeps the established combat/treasure layouts stable.
- const specialRng=random(seed^0x53504543),types:SpecialKind[]=['exchange','restoration','trial','donation','shrine','quarantine','curator','vault'];
+ const specialRng=random(seed^0x53504543),types:SpecialKind[]=['exchange','restoration','trial','donation','shrine','quarantine','curator','vault','broken'];
  for(let i=types.length-1;i>0;i--){const j=Math.floor(specialRng()*(i+1));[types[i],types[j]]=[types[j],types[i]];}
  const count=specialRng()<.45?2:1;
- for(const kind of types.slice(0,count)){const candidates=rooms.filter(r=>r.kind==='combat'&&(r.depth??0)>=2).flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)continue;const p=candidates[Math.floor(specialRng()*candidates.length)];const lineup=library.some(e=>e.enemies.includes('kettle'))?['dustMite','kettle'] as const:['doll','soldier'] as const;rooms.push({...p,kind,cleared:true,obstacles:[],drops:[],special:{used:false,...(kind==='donation'?{donated:0}:{}),...(kind==='trial'||kind==='quarantine'?{wave:0,lineup:[...lineup]}:{}),...(kind==='curator'?{event:Math.floor(specialRng()*3)}:{}),...(kind==='vault'?{sequence:Array.from({length:4},()=>Math.floor(specialRng()*3)),progress:0}:{})}});}
+ for(const kind of types.slice(0,count)){const candidates=rooms.filter(r=>r.kind==='combat'&&(r.depth??0)>=2).flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)continue;const p=candidates[Math.floor(specialRng()*candidates.length)];const lineup=library.some(e=>e.enemies.includes('kettle'))?['dustMite','kettle'] as const:['doll','soldier'] as const;rooms.push({...p,kind,cleared:true,obstacles:[],drops:[],special:{used:false,...(kind==='donation'?{donated:0}:{}),...(kind==='trial'||kind==='quarantine'||kind==='broken'?{wave:0,lineup:[...lineup]}:{}),...(kind==='broken'?{anomaly:specialRng()<.5?'rush':'crossfire'}:{}),...(kind==='curator'?{event:Math.floor(specialRng()*3)}:{}),...(kind==='vault'?{sequence:Array.from({length:4},()=>Math.floor(specialRng()*3)),progress:0}:{})}});}
  // Restricted archive: rare, exactly one bombable wall, deep on the main route.
  const archiveRng=random(seed^0x41524348);
  if(archiveRng()<.48){
   const candidates=combat.filter(r=>(r.depth??0)>=Math.max(2,maxDepth-2)).flatMap(r=>dirs.map(([dx,dy])=>({x:r.x+dx,y:r.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);
   if(candidates.length){const p=candidates[Math.floor(archiveRng()*candidates.length)];rooms.push({...p,kind:'archive',hidden:true,secretDoors:[],cleared:true,obstacles:[],drops:[{kind:'coin',x:410,y:330,amount:5},{kind:'key',x:480,y:330,amount:1},{kind:'bomb',x:550,y:330,amount:2}]});}
+ }
+ // A visible optional shortcut linking two nonadjacent normal rooms.
+ // All other special rooms retain their original degree and secrets their walls.
+ const corridorRng=random(seed^0x434f5252);
+ if(corridorRng()<.65){
+  const choices=new Map<string,{x:number;y:number;distance:number}>();
+  for(const a of combat)for(const [dx,dy] of dirs){const x=a.x+dx,y=a.y+dy;if(!free(x,y))continue;
+   const near=rooms.filter(r=>Math.abs(r.x-x)+Math.abs(r.y-y)===1);
+   if(near.length!==2||near.some(r=>r.kind!=='combat'))continue;
+   // Tree distance, not Manhattan distance or depth difference.
+   const from=near[0],to=near[1],seen=new Map<Room,number>([[from,0]]),queue=[from];
+   for(let i=0;i<queue.length&&!seen.has(to);i++)for(const n of rooms)if((n.kind==='combat'||n.kind==='start')&&!seen.has(n)&&adjacent(queue[i],n)){seen.set(n,seen.get(queue[i])!+1);queue.push(n);}
+   const distance=seen.get(to)??0;if(distance>=4)choices.set(roomKey({x,y}),{x,y,distance});
+  }
+  const best=Math.max(0,...[...choices.values()].map(c=>c.distance)),pool=[...choices.values()].filter(c=>c.distance===best);
+  if(pool.length){const {x,y}=pool[Math.floor(corridorRng()*pool.length)];rooms.push({x,y,kind:'corridor',cleared:true,locked:true,obstacles:[],drops:[]});}
  }
  return rooms;
 }

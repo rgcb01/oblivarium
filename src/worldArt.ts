@@ -119,6 +119,8 @@ const emblems:Record<Room['kind'],string[]>={
  donation:['.111.','1.1.1','11111','1.1.1','.111.'],
  quarantine:['1...1','11111','..1..','11111','1...1'],
  curator:['1111.','1...1','1111.','1.1..','1..1.'],
+ broken:['1...1','.1.1.','..1..','.1...','1.111'],
+ corridor:['..1..','.111.','1.1.1','..1..','..1..'],
  vault:['.111.','1...1','11111','1.1.1','11111'],
  shrine:['..1..','.111.','11111','.111.','..1..'],
  exchange:['.111.','1....','11111','....1','.111.'],
@@ -127,7 +129,7 @@ const emblems:Record<Room['kind'],string[]>={
  secret:['.111.','1...1','...1.','..1..','..1..'],
  puzzle:['111..','1.111','111.1','..111','..111']
 };
-const accents:Record<Room['kind'],number>={start:0xb08a64,combat:0x947579,treasure:0xd7aa65,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf,exchange:0x79aeb2,restoration:0x9ab38a,trial:0xc28e63,archive:0xb5a2cc,donation:0xd1b66e,shrine:0xc27f98,quarantine:0xd37b62,curator:0x8cb4d2,vault:0x97b5ae};
+const accents:Record<Room['kind'],number>={start:0xb08a64,combat:0x947579,treasure:0xd7aa65,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf,exchange:0x79aeb2,restoration:0x9ab38a,trial:0xc28e63,archive:0xb5a2cc,donation:0xd1b66e,shrine:0xc27f98,quarantine:0xd37b62,curator:0x8cb4d2,vault:0x97b5ae,broken:0xda927f,corridor:0x7793b1};
 export function roomIdentityArt(g:G,kind:Room['kind'],seed:number,t:number){
  const c=accents[kind];
  // Wall displays sit outside the walkable area, away from the central doors.
@@ -171,6 +173,9 @@ export function specialRoomArt(g:G,kind:Room['kind']){
   for(const x of [150,810]){pixel(g,x-26,132,52,22,ink);pixel(g,x-23,134,46,15,wood);pixel(g,x-19,136,38,3,light);}
  }else if(kind==='boss'){
   g.lineStyle(3,0xa35065,.3);g.strokeCircle(480,330,155);g.lineStyle(1,0xd69a91,.32);g.strokeCircle(480,330,145);for(let i=0;i<8;i++){const a=i*Math.PI/4,x=480+Math.cos(a)*155,y=330+Math.sin(a)*155;pixel(g,x-4,y-4,8,8,0x69505d);}
+ }else if(kind==='corridor'){
+  g.fillStyle(0x26303f,.45);g.fillRect(90,280,780,100);g.fillRect(430,120,100,420);g.lineStyle(2,0x7793b1,.45);g.strokeRect(100,288,760,84);g.strokeRect(438,130,84,400);
+  for(const x of [210,330,630,750]){pixel(g,x-16,326,32,8,0x7793b1);}
  }else if(kind==='archive'){
   for(const x of [230,730])for(const y of [180,450]){pixel(g,x-45,y-18,90,36,ink);pixel(g,x-42,y-15,84,30,0x51455c);for(let i=0;i<7;i++)pixel(g,x-38+i*11,y-12,8,24,i%2?0x77688a:0x987050);}g.lineStyle(2,0xb5a2cc,.55);g.strokeRect(365,286,230,88);
  }else if(kind==='secret'){

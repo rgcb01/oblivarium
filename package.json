@@ -1,6 +1,6 @@
 {
   "name": "oblivarium",
-  "version": "0.1.2-rooms.4",
+  "version": "0.1.2-rooms.5",
   "private": true,
   "type": "module",
   "scripts": {

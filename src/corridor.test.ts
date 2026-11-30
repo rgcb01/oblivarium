@@ -1,0 +1,6 @@
+import {describe,it,expect} from 'vitest';
+import {createFloor} from './floors';
+import {adjacent,connected,type Room} from './dungeon';
+import {visibleMap} from './hud';
+function distance(rooms:Room[],a:Room,b:Room){const q=[a],seen=new Map<Room,number>([[a,0]]);for(let i=0;i<q.length;i++)for(const n of rooms)if(!seen.has(n)&&connected(q[i],n)){seen.set(n,seen.get(q[i])!+1);q.push(n);}return seen.get(b)??Infinity;}
+describe('lost corridors',()=>{it('only connect normal rooms and shorten the route without changing special entrances',()=>{let found=0;for(const chapter of ['infantia','domestica'] as const)for(let seed=0;seed<400;seed++){const rooms=createFloor(seed,1,[],chapter),c=rooms.find(r=>r.kind==='corridor');for(const r of rooms.filter(r=>!['combat','start','secret','corridor'].includes(r.kind)))expect(rooms.filter(n=>adjacent(n,r))).toHaveLength(1);if(!c)continue;found++;expect(c.locked).toBe(true);expect(c.cleared).toBe(true);const near=rooms.filter(r=>adjacent(r,c));expect(near).toHaveLength(2);expect(near.every(r=>r.kind==='combat')).toBe(true);expect(distance(rooms.filter(r=>r!==c),near[0],near[1])).toBeGreaterThanOrEqual(4);expect(distance(rooms,near[0],near[1])).toBe(2);expect(visibleMap(rooms,near[0])).toContain(c);expect(c.reward).toBeUndefined();}expect(found).toBeGreaterThan(20);},30000);});

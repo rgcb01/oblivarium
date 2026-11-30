@@ -3,9 +3,9 @@ import type {Room} from './dungeon';
 import {specialActions} from './specialRooms';
 type G=Phaser.GameObjects.Graphics;
 export function specialStationArt(g:G,room:Room,actions:ReturnType<typeof specialActions>,t:number){
- const c=room.kind==='exchange'?0x79aeb2:room.kind==='restoration'?0x9ab38a:room.kind==='donation'?0xd1b66e:room.kind==='shrine'?0xc27f98:room.kind==='quarantine'?0xd37b62:room.kind==='curator'?0x8cb4d2:room.kind==='vault'?0x97b5ae:0xc28e63;
+ const c=room.kind==='exchange'?0x79aeb2:room.kind==='restoration'?0x9ab38a:room.kind==='donation'?0xd1b66e:room.kind==='shrine'?0xc27f98:room.kind==='quarantine'?0xd37b62:room.kind==='curator'?0x8cb4d2:room.kind==='vault'?0x97b5ae:room.kind==='broken'?0xda927f:0xc28e63;
  g.lineStyle(2,c,.35);g.strokeRect(330,245,300,170);
- if((room.kind==='trial'||room.kind==='quarantine')&&room.special?.wave!==0){g.strokeCircle(480,330,125);for(let i=0;i<8;i++){const a=i*Math.PI/4;g.fillStyle(c,.5);g.fillRect(480+Math.cos(a)*125-3,330+Math.sin(a)*125-3,6,6);}return;}
+ if((room.kind==='trial'||room.kind==='quarantine'||room.kind==='broken')&&room.special?.wave!==0){g.strokeCircle(480,330,125);if(room.kind==='broken'){g.lineStyle(2,c,.6);for(let i=0;i<4;i++){const a=i*Math.PI/2;g.lineBetween(480+Math.cos(a)*92,330+Math.sin(a)*92,480+Math.cos(a+.28)*145,330+Math.sin(a+.28)*145);}}for(let i=0;i<8;i++){const a=i*Math.PI/4;g.fillStyle(c,.5);g.fillRect(480+Math.cos(a)*125-3,330+Math.sin(a)*125-3,6,6);}return;}
  const stations=room.kind==='vault'?[360,480,600]:room.kind==='exchange'||room.kind==='shrine'||room.kind==='curator'?[400,560]:[480];
  const symbol=(x:number,y:number,n:number)=>{if(n===0)g.fillCircle(x,y,8);else if(n===1)g.fillRect(x-8,y-8,16,16);else g.fillTriangle(x,y-10,x-9,y+8,x+9,y+8);};
  if(room.kind==='vault'){const seq=room.special?.sequence??[0,1,2,0];seq.forEach((n,i)=>{const x=426+i*36;g.fillStyle(0x29202c);g.fillRect(x-14,206,28,28);g.fillStyle(i<(room.special?.progress??0)?0xe8c477:c);symbol(x,220,n);});}
