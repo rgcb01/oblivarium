@@ -1,4 +1,4 @@
-import {standardArena,clampArena,type ArenaOffsets} from './arena';
+import {arenaWaypoint,standardArena,clampArena,type ArenaOffsets} from './arena';
 import {moveWithWalls,blocked,type Obstacle} from './dungeon';
 import type {Enemy} from './projectiles';
 import {emitPattern,advanceBullet,splitBullet,segmentDistance,MAX_BULLETS,sequence,stepSequence,type Sequence,type Bullet} from './bulletHell';
@@ -45,6 +45,7 @@ export function stepActor(e:Actor,x:number,y:number,dt:number,obstacles:Obstacle
   else if(e.state==='recover'&&e.stateTime<=0){e.state='approach';e.cooldown=.2;delete e.bossAttack;}
  }
  if(e.elite&&e.state==='approach')speed*=1.12;
+ if(!e.boss&&e.state==='approach'&&speed>0){const target=arenaWaypoint(arena,e.x,e.y,x,y);moveAngle=Math.atan2(target.y-e.y,target.x-e.x);}
  if(slowed)speed*=1-Math.min(.65,e.slowAmount??.4);else e.slowAmount=0;
  const p=moveWithWalls(e.x,e.y,Math.cos(moveAngle)*speed*dt*movementScale,Math.sin(moveAngle)*speed*dt*movementScale,e.boss?32:16,obstacles);
  const pos=clampArena(p.x,p.y,arena,2);e.x=pos.x;e.y=pos.y;

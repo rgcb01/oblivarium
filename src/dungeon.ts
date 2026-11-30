@@ -1,4 +1,4 @@
-import {standardArena,type ArenaOffsets} from './arena';
+import {arenaWalls,standardArena,type ArenaOffsets} from './arena';
 import {floorPolicy,specialDepth,weightedSpecial,terrainLoad,terrainBudget} from './floorPolicy';
 import type {SpecialState,SpecialKind} from './specialRooms';
 import {rollReward,shopStock,type Drop,type Chest} from './economy';
@@ -8,7 +8,7 @@ import type {Environment} from './environment';
 import {roomLibrary,materializeRoom,type Fire} from './roomGrid';
 import {rollRelic,type Item} from './items';
 export type Obstacle={x:number;y:number;w:number;h:number;breakable:boolean;destroyed?:boolean;movable?:boolean;furniture?:Furniture;hp?:number};
-export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'archive'|'boss'|'shop'|'puzzle'|'corridor'|SpecialKind;locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[];secretDoors?:string[];special?:SpecialState};
+export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'archive'|'boss'|'shop'|'puzzle'|'corridor'|SpecialKind;locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[];secretDoors?:string[];special?:SpecialState;expandedDecorated?:boolean};
 export function random(seed:number){let n=seed>>>0;return()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 export const roomKey=(r:{x:number;y:number})=>r.x+','+r.y;
@@ -109,7 +109,7 @@ export function pushBlock(room:Room,x:number,y:number,dx:number,dy:number,dt:num
 export function trapState(time:number,phase:number):'idle'|'warning'|'active'{const p=((time/1000+phase)%3+3)%3;return p<1.8?'idle':p<2.4?'warning':'active';}
 
 export function enemySpawnPoints(room:Room,seed:number,playerX:number,playerY:number,count:number,arena:ArenaOffsets=standardArena){
- const rng=random(seed),obs=[...room.obstacles,...(room.environment?.pits??[])],radius=room.boss?32:16;
+ const rng=random(seed),obs=[...room.obstacles,...(room.environment?.pits??[])],radius=room.boss?32:16;obs.push(...arenaWalls(arena));
  const candidates:{x:number;y:number}[]=[];
  for(let y=150+arena.top;y<=510+arena.bottom;y+=30)for(let x=150+arena.left;x<=810+arena.right;x+=30)if(!blocked(x,y,radius,obs)&&Math.hypot(x-playerX,y-playerY)>100&&!(room.fires??[]).some(f=>f.hp>0&&Math.hypot(x-f.x,y-f.y)<40))candidates.push({x,y});
  for(let i=candidates.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}

@@ -68,7 +68,7 @@ try{
   saved=await checkpoint();assert.deepEqual(saved.items,['prism']);assert.equal(saved.wallet.hp,4);assert.equal(saved.wallet.keys,2);assert.equal(saved.wallet.coins,7);
  }
  // Deterministic fixture: a depth-two combat leaf has space for expansion.
- const wide=structuredClone(saved);wide.wideArenas=true;wide.rooms=[
+ const wide=structuredClone(saved);wide.wideArenas=true;wide.irregularArenas=false;wide.rooms=[
   {x:0,y:0,kind:'start',cleared:true,visited:true,obstacles:[]},
   {x:1,y:0,kind:'combat',cleared:true,depth:1,obstacles:[]},
   {x:2,y:0,kind:'boss',boss:true,cleared:false,obstacles:[]},
@@ -85,6 +85,6 @@ try{
  const archive=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)??'{}'),archiveKey);assert.equal(archive.victories,1);assert.equal(archive.expeditions,1);
  await page.screenshot({path:'smoke-artifacts/victory.png'});
  await title();await click(480,414);await ready('museum');await until(async()=>!!await raw()&&(await state()).chapter==='domestica','Domestica preview starts');const domestic=await checkpoint();assert.equal(domestic.floor,1);assert.equal(domestic.wallet.hp,6);await page.screenshot({path:'smoke-artifacts/domestica.png'});await leave();await title();await continueRun();await until(async()=>(await diag()).run?.chapter==='domestica','Domestica resume');
- assert.deepEqual(errors,[]);console.log('BROWSER_SMOKE_PASS '+JSON.stringify({title:true,movement:true,saveAndExit:true,continue:true,combatEntry:true,descents:2,victory:true,errors:errors.length}));
+ assert.deepEqual(errors,[]);console.log('BROWSER_SMOKE_PASS '+JSON.stringify({title:true,movement:true,saveAndExit:true,continue:true,combatEntry:true,descents:2,multicell:true,victory:true,errors:errors.length}));
 }catch(e){console.error('SMOKE_DIAGNOSTICS',JSON.stringify(await diag()),'PAGE_ERRORS',errors);await page.screenshot({path:'smoke-artifacts/failure.png'}).catch(()=>{});throw e;}
 finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

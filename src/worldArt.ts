@@ -196,4 +196,5 @@ export function expandedFloor(g:G,a:ArenaOffsets,textured:boolean){
  pixel(g,x,bottom-22,W,22,ink);pixel(g,x+8,bottom-18,W-16,10,0x66505a);pixel(g,x+10,bottom-16,W-20,3,wood);
  // Margins beyond the tile grid, no seams between cells.
  pixel(g,x+30,y+46,40,H-68,shadow);pixel(g,right-70,y+46,40,H-68,shadow);pixel(g,x+30,bottom-52,W-60,30,shadow);
+ if(a.void){const v=a.void,l=v.x-v.w/2,t=v.y-v.h/2;pixel(g,l,t,v.w,v.h,0x211b29);g.lineStyle(12,ink);g.strokeRect(l,t,v.w,v.h);g.lineStyle(4,wood);g.strokeRect(l,t,v.w,v.h);}
 }

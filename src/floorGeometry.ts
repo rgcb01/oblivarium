@@ -1,7 +1,7 @@
 import {random,roomKey,adjacent,connected,isHiddenRoom,type Room} from './dungeon';
 import {COLS,ROWS,TILE} from './roomGrid';
 export type Cell={x:number;y:number};
-export type Shape='1x1'|'2x1'|'1x2'|'2x2';
+export type Shape='1x1'|'2x1'|'1x2'|'2x2'|'L';
 export type Side='west'|'east'|'north'|'south';
 export type Port={id:string;to:string;cell:Cell;side:Side;x:number;y:number;secret:boolean};
 export type Boundary={cell:Cell;side:Side;port?:string};
@@ -10,8 +10,9 @@ export type FloorGeometry={rooms:GeometryRoom[];occupied:Record<string,string>};
 export const CELL_WIDTH=COLS*TILE,CELL_HEIGHT=ROWS*TILE;
 const directions:readonly {dx:number;dy:number;side:Side}[]=[{dx:-1,dy:0,side:'west'},{dx:1,dy:0,side:'east'},{dx:0,dy:-1,side:'north'},{dx:0,dy:1,side:'south'}];
 export const opposite:Record<Side,Side>={west:'east',east:'west',north:'south',south:'north'};
-export function shapeSize(shape:Shape):[number,number]{return shape==='2x1'?[2,1]:shape==='1x2'?[1,2]:shape==='2x2'?[2,2]:[1,1];}
+export function shapeSize(shape:Shape):[number,number]{return shape==='2x1'?[2,1]:shape==='1x2'?[1,2]:shape==='2x2'||shape==='L'?[2,2]:[1,1];}
 export function rectangle(origin:Cell,shape:Shape):Cell[]{const [w,h]=shapeSize(shape);return Array.from({length:w*h},(_,i)=>({x:origin.x+i%w,y:origin.y+Math.floor(i/w)}));}
+export function footprint(origin:Cell,shape:Shape,missing=3):Cell[]{const cells=rectangle(origin,shape);return shape==='L'?cells.filter((_,i)=>i!==missing):cells;}
 export function roomBounds(g:GeometryRoom){return {x:0,y:0,width:g.width,height:g.height};}
 export function localCell(g:GeometryRoom,c:Cell){return {x:(c.x-g.origin.x)*CELL_WIDTH,y:(c.y-g.origin.y)*CELL_HEIGHT};}
 export function portPoint(g:GeometryRoom,c:Cell,side:Side){const p=localCell(g,c);return {x:p.x+(side==='west'?0:side==='east'?CELL_WIDTH:CELL_WIDTH/2),y:p.y+(side==='north'?0:side==='south'?CELL_HEIGHT:CELL_HEIGHT/2)};}
@@ -25,7 +26,7 @@ export function plannedShapeBudget(floor:number,rng:()=>number){return floor<=1?
 function shuffled<T>(xs:readonly T[],rng:()=>number){const a=[...xs];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 // Geometry is built separately from live arena coordinates, preserving existing saves and gameplay.
 // Every original doorway keeps its anchor cell; new shared walls do not imply new doors.
-export function buildFloorGeometry(rooms:readonly Room[],seed:number,floor:number):FloorGeometry{
+export function buildFloorGeometry(rooms:readonly Room[],seed:number,floor:number,irregular=false):FloorGeometry{
  const rng=random((seed^0x47454f4d)>>>0),occupied:Record<string,string>={},byId=new Map(rooms.map(r=>[roomKey(r),r]));
  const result:GeometryRoom[]=rooms.map(r=>{const id=roomKey(r),anchor={x:r.x,y:r.y};occupied[id]=id;return {id,shape:'1x1',anchor,origin:{...anchor},cells:[{...anchor}],width:CELL_WIDTH,height:CELL_HEIGHT,ports:[],boundary:[]};});
  const eligible=shuffled(rooms.filter(r=>r.kind==='combat'&&(r.depth??1)>=2),rng);
@@ -33,12 +34,14 @@ export function buildFloorGeometry(rooms:readonly Room[],seed:number,floor:numbe
  for(const r of eligible){
   if(!remaining)break;
   const g=result.find(g=>g.id===roomKey(r))!;
-  const shapes:Shape[]=floor>=2?shuffled(['2x1','1x2','2x2'],rng):shuffled(['2x1','1x2'],rng);
+  const shapes:Shape[]=floor>=2?shuffled(irregular?['2x1','1x2','2x2','L']:['2x1','1x2','2x2'],rng):shuffled(['2x1','1x2'],rng);
   let placed=false;
   for(const shape of shapes){
    const [w,h]=shapeSize(shape),origins=shuffled(Array.from({length:w*h},(_,i)=>({x:r.x-i%w,y:r.y-Math.floor(i/w)})),rng);
    for(const origin of origins){
-    const cells=rectangle(origin,shape),extras=cells.filter(c=>roomKey(c)!==g.id);
+    const omissions=shape==='L'?shuffled([0,1,2,3],rng):[3];
+    for(const missing of omissions){
+    const cells=footprint(origin,shape,missing);if(!cells.some(c=>roomKey(c)===g.id))continue;const extras=cells.filter(c=>roomKey(c)!==g.id);
     if(extras.some(c=>occupied[roomKey(c)]!==undefined))continue;
     // Do not add physical contacts to special rooms, hidden rooms, or start.
     // Contacts with other normal rooms may be solid walls; ports remain explicit.
@@ -46,6 +49,8 @@ export function buildFloorGeometry(rooms:readonly Room[],seed:number,floor:numbe
     Object.assign(g,{shape,origin,cells,width:w*CELL_WIDTH,height:h*CELL_HEIGHT});
     for(const c of cells)occupied[roomKey(c)]=g.id;
     remaining--;placed=true;break;
+    }
+    if(placed)break;
    }
    if(placed)break;
   }
@@ -59,4 +64,4 @@ export function buildFloorGeometry(rooms:readonly Room[],seed:number,floor:numbe
  }
  return {rooms:result,occupied};
 }
-export function geometrySummary(plan:FloorGeometry){const counts:Record<Shape,number>={'1x1':0,'2x1':0,'1x2':0,'2x2':0};for(const r of plan.rooms)counts[r.shape]++;return {counts,cells:Object.keys(plan.occupied).length,rooms:plan.rooms.length,ports:plan.rooms.reduce((n,r)=>n+r.ports.length,0)};}
+export function geometrySummary(plan:FloorGeometry){const counts:Record<Shape,number>={'1x1':0,'2x1':0,'1x2':0,'2x2':0,L:0};for(const r of plan.rooms)counts[r.shape]++;return {counts,cells:Object.keys(plan.occupied).length,rooms:plan.rooms.length,ports:plan.rooms.reduce((n,r)=>n+r.ports.length,0)};}
