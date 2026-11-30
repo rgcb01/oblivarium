@@ -149,7 +149,19 @@ export const itemInfo:Record<Item,[description:string,quote:string]>={
   tarot: ["Shot cooldown -3%.","No future written."],
   keyhole: ["Four-direction fire and one delayed repeat.","Every door opens inward."],
   ink: ["Larger shots; hits slow enemies by 20%.","The story leaked."],
-  eraser: ["Slightly increases projectile hit radius.","Some things cannot be erased."]
+  eraser: ["Slightly increases projectile hit radius.","Some things cannot be erased."],
+  teacup: ["Damage +0.12.","The tea went cold."],
+  doormat: ["Shot lifetime +0.4 s.","Nobody knocked."],
+  clothespin: ["One extra pierce; shot speed +6%.","Still holding on."],
+  spoon: ["Damage +12%; slightly larger shots.","A place at the table."],
+  soap: ["Hits slow enemies by 18%; speed +8%.","Wash it away."],
+  rollingPin: ["Damage +0.35.","One more loaf."],
+  iron: ["Damage +25%; two extra pierces.","Smooth out the past."],
+  kettleLid: ["Two extra bounces; +0.4 splash damage within 55 px.","Keep it covered."],
+  fuse: ["Accelerating shots; +0.6 splash damage within 75 px.","It burned for you."],
+  familyPhoto: ["One delayed repeat volley; damage +20%.","Everyone was here."],
+  chandelier: ["Two extra angled shots; +0.8 splash damage within 90 px.","The lights are still on."],
+  houseKey: ["Strong homing; two extra pierces; damage +35%.","There is no door left."]
 };
 export function previewStats(owned:Iterable<Item>,id:Item){
  const ids=[...owned],before=compileAttack(ids),after=compileAttack([...ids,id]);

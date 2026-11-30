@@ -62,6 +62,18 @@ export const catalog = {
  keyhole:{name:"Impossible Keyhole",collection:'Impossibilia',modify:(a:Attack)=>{a.offsets.push(Math.PI/2,-Math.PI/2,Math.PI);a.echo+=1;}},
  ink:{name:"Spilled Ink",collection:'Domestica',modify:(a:Attack)=>{a.size+=.5;a.slow+=.2;a.color=0x77688a;}},
  eraser:{name:"Used Eraser",collection:'Infantia',modify:(a:Attack)=>{a.size+=.1;}},
+ teacup:{name:"Empty Teacup",collection:'Domestica',modify:(a:Attack)=>{a.damage+=.12;}},
+ doormat:{name:"Welcome Mat",collection:'Domestica',modify:(a:Attack)=>{a.lifetime+=.4;}},
+ clothespin:{name:"Wooden Clothespin",collection:'Domestica',modify:(a:Attack)=>{a.pierce+=1;a.speed*=1.06;}},
+ spoon:{name:"Bent Spoon",collection:'Domestica',modify:(a:Attack)=>{a.damage*=1.12;a.size+=.15;}},
+ soap:{name:"Last Bar of Soap",collection:'Domestica',modify:(a:Attack)=>{a.slow+=.18;a.speed*=1.08;}},
+ rollingPin:{name:"Rolling Pin",collection:'Domestica',modify:(a:Attack)=>{a.damage+=.35;}},
+ iron:{name:"Cold Iron",collection:'Domestica',modify:(a:Attack)=>{a.damage*=1.25;a.pierce+=2;}},
+ kettleLid:{name:"Kettle Lid",collection:'Domestica',modify:(a:Attack)=>{a.bounces+=2;a.splashRadius+=55;a.splashDamage+=.4;}},
+ fuse:{name:"Burnt Fuse",collection:'Domestica',modify:(a:Attack)=>{a.accel+=180;a.splashRadius+=75;a.splashDamage+=.6;}},
+ familyPhoto:{name:"Family Photograph",collection:'Domestica',modify:(a:Attack)=>{a.echo+=1;a.damage*=1.2;}},
+ chandelier:{name:"Fallen Chandelier",collection:'Domestica',modify:(a:Attack)=>{a.offsets.push(-.36,.36);a.splashRadius+=90;a.splashDamage+=.8;}},
+ houseKey:{name:"Key to Nowhere",collection:'Domestica',modify:(a:Attack)=>{a.homing+=4;a.pierce+=2;a.damage*=1.35;}},
 } satisfies Record<string,Definition>;
 export type Item=keyof typeof catalog;
 export const itemOrder=Object.keys(catalog) as Item[];
@@ -69,6 +81,11 @@ export function compileAttack(items:Iterable<Item>):Attack {
  const a:Attack={damage:1,offsets:[0],speed:440,cooldown:400,splashRadius:0,splashDamage:0,color:0xe8d7ad,bounces:0,pierce:0,homing:0,blast:0,split:0,deathBurst:0,lifetime:1.3,wave:0,gravity:0,returning:0,echo:0,expireBurst:0,slow:0,spin:0,accel:0,size:0,orbit:0};
  const owned=new Set(items);
  for(const id of itemOrder)if(owned.has(id))catalog[id].modify(a);
+ // Collection metamorphosis and named pair synergies, computed once per build.
+ if([...owned].filter(id=>catalog[id].collection==='Domestica').length>=3){a.damage*=1.15;a.cooldown*=.9;}
+ if(owned.has('fuse')&&owned.has('chandelier')){a.splashRadius+=30;a.splashDamage+=.4;}
+ if(owned.has('spoon')&&owned.has('teacup')){a.damage+=.2;a.size+=.1;}
+ if(owned.has('familyPhoto')&&owned.has('houseKey')){a.echo+=1;a.homing+=1;}
  a.damage=Math.max(.1,a.damage);a.cooldown=Math.max(100,a.cooldown);a.speed=Math.max(70,Math.min(950,a.speed));a.offsets=a.offsets.slice(0,24);a.split=Math.min(6,a.split);a.echo=Math.min(3,a.echo);a.slow=Math.min(.65,a.slow);a.size=Math.min(2,a.size);a.lifetime=Math.max(.25,Math.min(6,a.lifetime));
  return a;
 }
@@ -79,10 +96,10 @@ export function applyHit(a:Attack,target:Target,targets:readonly Target[]){
 }
 
 export type Quality='S'|'A'|'B'|'C';
-export const quality:Record<Item,Quality>={prism:'S',mushroom:'S',battery:'S',spring:'B',metronome:'A',needle:'A',mirror:'A',fang:'A',eye:'A',firecracker:'A',kaleidoscope:'A',bell:'A',apple:'B',ribbon:'B',clock:'B',marble:'B',scissors:'A',compass:'B',dice:'A',candle:'B',tooth:'A',magnet:'B',spool:'C',feather:'A',radio:'A',shell:'A',mask:'C',hourglass:'C',rose:'B',star:'B',thimble:'A',kite:'B',yoYo:'A',crayon:'C',musicbox:'S',button:'B',rattle:'B',crown:'A',lantern:'A',match:'B',snowglobe:'S',pocketwatch:'A',gear:'B',coil:'A',plug:'C',pendulum:'B',blackPearl:'S',moth:'A',thorn:'B',acorn:'C',rib:'A',tear:'A',finger:'B',tongue:'C',halo:'A',reliquary:'B',tarot:'C',keyhole:'S',ink:'A',eraser:'C'};
-export function rollRelic(pool:readonly Item[],rng:()=>number):Item|undefined{
+export const quality:Record<Item,Quality>={prism:'S',mushroom:'S',battery:'S',spring:'B',metronome:'A',needle:'A',mirror:'A',fang:'A',eye:'A',firecracker:'A',kaleidoscope:'A',bell:'A',apple:'B',ribbon:'B',clock:'B',marble:'B',scissors:'A',compass:'B',dice:'A',candle:'B',tooth:'A',magnet:'B',spool:'C',feather:'A',radio:'A',shell:'A',mask:'C',hourglass:'C',rose:'B',star:'B',thimble:'A',kite:'B',yoYo:'A',crayon:'C',musicbox:'S',button:'B',rattle:'B',crown:'A',lantern:'A',match:'B',snowglobe:'S',pocketwatch:'A',gear:'B',coil:'A',plug:'C',pendulum:'B',blackPearl:'S',moth:'A',thorn:'B',acorn:'C',rib:'A',tear:'A',finger:'B',tongue:'C',halo:'A',reliquary:'B',tarot:'C',keyhole:'S',ink:'A',eraser:'C',teacup:'C',doormat:'C',clothespin:'B',spoon:'B',soap:'B',rollingPin:'B',iron:'A',kettleLid:'A',fuse:'A',familyPhoto:'A',chandelier:'S',houseKey:'S'};
+export function rollRelic(pool:readonly Item[],rng:()=>number,preferred?:string):Item|undefined{
  if(!pool.length)return undefined;
  const roll=rng(),tier:Quality=roll<.08?'S':roll<.50?'A':roll<.85?'B':'C';
  const group=pool.filter(id=>quality[id]===tier);
- const candidates=group.length?group:pool;return candidates[Math.floor(rng()*candidates.length)];
+ const candidates=group.length?group:pool,weighted=preferred?candidates.flatMap(id=>catalog[id].collection===preferred?[id,id,id]:[id]):candidates;return weighted[Math.floor(rng()*weighted.length)];
 }

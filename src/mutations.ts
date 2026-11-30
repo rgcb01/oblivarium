@@ -62,7 +62,19 @@ export const mutationCatalog:Record<Item,Mark>={
  tarot:mark('hand',24,22,'888888','844448','84a448','84a448','844448','888888'),
  keyhole:mark('face',18,8,'.bbb.','b111b','b1b1b','.111.','..1..','.111.'),
  ink:mark('skin',4,15,'8..88.','.8888.','..8888','.888..','..8...'),
- eraser:mark('hand',24,24,'.9999.','999999','bbbbbb','.bbbb.')
+ eraser:mark('hand',24,24,'.9999.','999999','bbbbbb','.bbbb.'),
+ teacup:mark('body',8,22,'.4444.','44444b','.444b.','..44..'),
+ doormat:mark('back',0,25,'3333333','3aaaaa3','3a1a1a3','3333333'),
+ clothespin:mark('hand',25,16,'3...3','.3.3.','..a..','.333.','3...3'),
+ spoon:mark('hand',27,10,'.bb.','b44b','.bb.','..b.','..b.','..b.'),
+ soap:mark('skin',4,20,'.bbbb.','b4b4bb','.bbbb.'),
+ rollingPin:mark('back',0,13,'3......','333....','.333...','..333..','...333.','....333'),
+ iron:mark('hand',23,24,'..111..','.1bb1..','1bbbb1.','bbbbbbb'),
+ kettleLid:mark('head',9,0,'...a...','..aaa..','.bbbbb.','bb4bbbb','1111111'),
+ fuse:mark('back',-2,22,'bb...','b4b..','.b4b.','..b4b','...aa'),
+ familyPhoto:mark('body',10,21,'aaaaaaa','a34343a','a45454a','a33333a','aaaaaaa'),
+ chandelier:mark('head',8,-4,'..a.a..','..aaa..','a.a.a.a','aaaaaaa','4.4.4.4'),
+ houseKey:mark('aura',22,0,'.aaa.','a4a4a','.aaa.','..a..','..aa.','..a..')
 };
 const order:Layer[]=['aura','back','skin','body','head','face','hand'];
 export function visualLayers(items:Iterable<Item>){const owned=new Set(items);return order.flatMap(layer=>itemOrder.filter(id=>owned.has(id)&&mutationCatalog[id].layer===layer).map(id=>({id,...mutationCatalog[id]})));}

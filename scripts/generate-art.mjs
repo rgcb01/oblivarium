@@ -60,7 +60,8 @@ png('specimen.png',W*N,H,buf);
  fractured:(p,b)=>{b(12,3,2,5,'v');b(14,8,3,1,'b');b(16,9,1,5,'v');},
  glassEye:(p,b)=>{b(19,10,7,7,'o');b(20,11,5,5,'l');b(21,12,3,3,'b');b(22,13,1,2,'o');},
  claw:(p,b)=>{b(25,19,5,6,'o');b(28,18,5,2,'b');b(28,23,5,2,'b');},
- fang:(p,b)=>{b(18,17,3,6,'l');b(19,23,1,1,'m');}
+ fang:(p,b)=>{b(18,17,3,6,'l');b(19,23,1,1,'m');},
+ caretaker:(p,b)=>{b(8,20,16,11,'o');b(9,21,14,9,'s');b(12,19,8,11,'l');b(12,23,8,2,'m');b(15,25,4,3,'a');b(5,1,22,5,'o');b(7,2,18,3,'l');b(10,0,12,3,'m');}
  };
  for(const [id,draw] of Object.entries(parts))overlay('part-'+id,draw);
 
@@ -192,6 +193,7 @@ png('specimen.png',W*N,H,buf);
  const pickColors={...ep,p:[84,66,118,255]};
  // Material-aware 48px icons: retain silhouettes, but render directional highlights,
  // beveled edges, shadows and small surface details at individual pixel resolution.
+ Object.assign(pickupDesigns,{"teacup":["..llllll..",".lbbbbbl..",".lbbbbblhh",".lbbbbbl.h","..lllllhh.","...lll....","..aaaaa..."],"doormat":[".wwwwwwwwww.","wttttttttttw","wtwwtwwtwwtw","wttttttttttw",".wwwwwwwwww."],"clothespin":["ww.....ww",".ww...ww.","..ttatt..","...aaa...","..ttttt..","..tt.tt..",".tt...tt."],"spoon":["...bbb...","..bhhbb..","..bhbbb..","...bbb...","....b....","....b....","....b....","....b...."],"soap":["..bbbbbb..",".bhhhhhbb.","bhhhhhhhbb","bbbbbbbbbb",".bbbbbbbb."],"rollingPin":["tt........",".tt.......","..www.....","..wttw....","...wttw...","....wttw..",".....www..",".......tt.","........tt"],"iron":["...oooo....","..obbbbo...","..ob..bo...","..oooooo...","..bbbbbbb..",".bhbbbbbb..","bbbbbbbbbb.","ooooooooooo"],"kettleLid":[".....aa.....","....aaaa....","...bbbbbb...","..bhbbbbbb..",".bbbbbbbbbb.","oooooooooooo"],"fuse":["..aaa....",".abbbba..",".bhbhba..",".bbbbba..","..aaa....","...r.....","....r...."],"familyPhoto":["wwwwwwwwww","wllllllllw","wlhlhlhllw","wlplplpllw","wlpppppplw","wwwwwwwwww"],"chandelier":[".....a.....",".....a.....","..a..a..a..","..aaaaaaa..",".l.a.a.a.l.","lllalalalll","...aaa.....","....a......"],"houseKey":["..aaaa....",".ahhha....","ah..ha....",".ahhha....","..aaaa....","....a.....","....aaa...","....a.....","....aaa..."]});
  for(const [id,design] of Object.entries(pickupDesigns)){
  const size=48,unit=3,data=new Uint8Array(size*size*4),mask=new Map(),width=Math.max(...design.map(s=>s.length)),left=Math.floor((size-width*unit)/2),top=Math.floor((size-design.length*unit)/2);
  const pixel=(x,y,c)=>{if(x>=0&&x<size&&y>=0&&y<size)data.set(c,(y*size+x)*4);};

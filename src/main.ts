@@ -43,7 +43,7 @@ import {visualLayers} from './mutations';
 import {collectLights,lightingArt} from './lighting';
 import {hudArt,statText} from './hud';
 import {floorFrame,wallFrame,galleryTrim,warningProgress} from './visualStyle';
-const partIds=['metal','organic','growth','wings','horns','toy','fractured','glassEye','claw','fang'] as const;
+const partIds=['metal','organic','growth','wings','horns','toy','fractured','glassEye','claw','fang','caretaker'] as const;
 const enemySizes={doll:32,soldier:32,jack:32,friend:48,nurseryWarden:96,clockworkKing:96,lastFriend:96,dustMite:32,kettle:32,hollowHearth:96,coat:32,portrait:32,mirrorKeeper:96,vacuum:32,lamp:32,emptyHost:96} as const;
 import {COLS,ROWS,TILE,cell} from './roomGrid';
 const W=960,H=640;
