@@ -9,7 +9,7 @@ import type {Wallet} from './economy';
 export const runSaveKey='oblivarium.expedition.v1';
 type SavedShot=Omit<Shot,'hit'>&{hit:number[]};
 type Remains={x:number;y:number;kind:string}[];
-export type RunSave={wideArenas?:boolean;irregularArenas?:boolean;chapter?:ChapterId;seed:number;floor:number;clock:number;past:{visited:number;total:number;cleared:number};kills:number;rooms:Room[];roomIndex:number;items:Item[];wallet:Wallet;x:number;y:number;nextShot:number;hurtUntil:number;lastAim:number;moveAim:number;knockX:number;knockY:number;enemies:Actor[];bullets:Bullet[];shots:SavedShot[];echoes:{at:number;angle:number;attack:Attack}[];planted:{x:number;y:number;at:number}[];remains:{index:number;marks:Remains}[]};
+export type RunSave={wideArenas?:boolean;irregularArenas?:boolean;perimeterDoors?:boolean;chapter?:ChapterId;seed:number;floor:number;clock:number;past:{visited:number;total:number;cleared:number};kills:number;rooms:Room[];roomIndex:number;items:Item[];wallet:Wallet;x:number;y:number;nextShot:number;hurtUntil:number;lastAim:number;moveAim:number;knockX:number;knockY:number;enemies:Actor[];bullets:Bullet[];shots:SavedShot[];echoes:{at:number;angle:number;attack:Attack}[];planted:{x:number;y:number;at:number}[];remains:{index:number;marks:Remains}[]};
 export function packShots(shots:readonly Shot[],enemies:readonly Actor[]):SavedShot[]{return shots.map(s=>({...s,hit:[...s.hit].map(e=>enemies.indexOf(e as Actor)).filter(i=>i>=0)}));}
 export function unpackShots(shots:readonly SavedShot[],enemies:readonly Actor[]):Shot[]{return shots.map(s=>({...s,hit:new Set(s.hit.map(i=>enemies[i]).filter(Boolean))}));}
 const digest=(s:string)=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return (h>>>0).toString(16);};
@@ -19,7 +19,7 @@ const count=(n:unknown):n is number=>number(n)&&Number.isSafeInteger(n)&&n>=0;
 const point=(p:any)=>p&&number(p.x)&&number(p.y);
 const list=(a:unknown,max:number):a is any[]=>Array.isArray(a)&&a.length<=max;
 function valid(s:any):s is RunSave{
- if(!s||(s.irregularArenas!==undefined&&typeof s.irregularArenas!=='boolean')||(s.wideArenas!==undefined&&typeof s.wideArenas!=='boolean')||!count(s.seed)||s.seed>0xffffffff||!count(s.floor)||s.floor<1||(s.chapter!==undefined&&!isChapter(s.chapter))||s.floor>chapterOf(s.chapter).floors.length||!number(s.clock)||s.clock<0||!count(s.kills)||!s.past||!['visited','total','cleared'].every(k=>count(s.past[k]))||!point(s))return false;
+ if(!s||(s.perimeterDoors!==undefined&&typeof s.perimeterDoors!=='boolean')||(s.irregularArenas!==undefined&&typeof s.irregularArenas!=='boolean')||(s.wideArenas!==undefined&&typeof s.wideArenas!=='boolean')||!count(s.seed)||s.seed>0xffffffff||!count(s.floor)||s.floor<1||(s.chapter!==undefined&&!isChapter(s.chapter))||s.floor>chapterOf(s.chapter).floors.length||!number(s.clock)||s.clock<0||!count(s.kills)||!s.past||!['visited','total','cleared'].every(k=>count(s.past[k]))||!point(s))return false;
  if(!s.wallet||!['hp','coins','bombs','keys'].every(k=>count(s.wallet[k]))||s.wallet.hp<1||s.wallet.hp>6)return false;
  if(!list(s.items,itemOrder.length)||new Set(s.items).size!==s.items.length||s.items.some((id:Item)=>!itemOrder.includes(id)))return false;
  if(!list(s.rooms,32)||!count(s.roomIndex)||s.roomIndex>=s.rooms.length||!s.rooms.length)return false;

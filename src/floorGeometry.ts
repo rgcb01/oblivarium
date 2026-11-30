@@ -19,14 +19,14 @@ export function portPoint(g:GeometryRoom,c:Cell,side:Side){const p=localCell(g,c
 export function potentialLink(a:Room,b:Room){if(!adjacent(a,b))return false;if(!isHiddenRoom(a)&&!isHiddenRoom(b))return true;const other=isHiddenRoom(a)?b:a;return other.kind==='start'||other.kind==='combat';}
 export function portState(rooms:readonly Room[],from:GeometryRoom,p:Port):'hidden'|'locked'|'combat'|'open'{
  const a=rooms.find(r=>roomKey(r)===from.id),b=rooms.find(r=>roomKey(r)===p.to);
- if(!a||!b||!connected(a,b))return 'hidden';
+ if(!a||!b||(p.secret&&!connected(a,b)))return 'hidden';
  if(!a.cleared)return 'combat';if(b.locked)return 'locked';return 'open';
 }
 export function plannedShapeBudget(floor:number,rng:()=>number){return floor<=1?(rng()<.55?1:0):floor===2?1+(rng()<.45?1:0):2+(rng()<.5?1:0);}
 function shuffled<T>(xs:readonly T[],rng:()=>number){const a=[...xs];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 // Geometry is built separately from live arena coordinates, preserving existing saves and gameplay.
 // Every original doorway keeps its anchor cell; new shared walls do not imply new doors.
-export function buildFloorGeometry(rooms:readonly Room[],seed:number,floor:number,irregular=false):FloorGeometry{
+export function buildFloorGeometry(rooms:readonly Room[],seed:number,floor:number,irregular=false,perimeter=false):FloorGeometry{
  const rng=random((seed^0x47454f4d)>>>0),occupied:Record<string,string>={},byId=new Map(rooms.map(r=>[roomKey(r),r]));
  const result:GeometryRoom[]=rooms.map(r=>{const id=roomKey(r),anchor={x:r.x,y:r.y};occupied[id]=id;return {id,shape:'1x1',anchor,origin:{...anchor},cells:[{...anchor}],width:CELL_WIDTH,height:CELL_HEIGHT,ports:[],boundary:[]};});
  const eligible=shuffled(rooms.filter(r=>r.kind==='combat'&&(r.depth??1)>=2),rng);
@@ -60,7 +60,18 @@ export function buildFloorGeometry(rooms:readonly Room[],seed:number,floor:numbe
   for(const b of rooms){if(!potentialLink(a,b))continue;const dir=directions.find(d=>a.x+d.dx===b.x&&a.y+d.dy===b.y)!;
    const cell={...g.anchor};g.ports.push({id:g.id+':'+dir.side,to:roomKey(b),cell,side:dir.side,...portPoint(g,cell,dir.side),secret:isHiddenRoom(a)||isHiddenRoom(b)});
   }
-  const own=new Set(g.cells.map(roomKey));for(const c of g.cells)for(const dir of directions){if(own.has(roomKey({x:c.x+dir.dx,y:c.y+dir.dy})))continue;const p=g.ports.find(p=>roomKey(p.cell)===roomKey(c)&&p.side===dir.side);g.boundary.push({cell:{...c},side:dir.side,...(p?{port:p.id}:{})});}
+ }
+ if(perimeter){
+  // Optional loops only between ordinary combat rooms, no additional special entrances.
+  const byGeometry=new Map(result.map(g=>[g.id,g])),used=new Set<string>();
+  for(const g of result){if(g.cells.length===1||byId.get(g.id)?.kind!=='combat'||used.has(g.id))continue;
+   const candidates=g.cells.flatMap(c=>directions.map(dir=>({c,dir,to:occupied[roomKey({x:c.x+dir.dx,y:c.y+dir.dy})]}))).filter(({to})=>to&&to!==g.id&&byId.get(to)?.kind==='combat'&&!used.has(to)&&!g.ports.some(p=>p.to===to));
+   if(!candidates.length)continue;const {c,dir,to}=candidates[Math.floor(rng()*candidates.length)],other=byGeometry.get(to)!,target={x:c.x+dir.dx,y:c.y+dir.dy};
+   g.ports.push({id:g.id+':'+roomKey(c)+':'+dir.side,to,cell:{...c},side:dir.side,...portPoint(g,c,dir.side),secret:false});
+   other.ports.push({id:other.id+':'+roomKey(target)+':'+opposite[dir.side],to:g.id,cell:target,side:opposite[dir.side],...portPoint(other,target,opposite[dir.side]),secret:false});used.add(g.id);used.add(to);
+  }
+ }
+ for(const g of result){const own=new Set(g.cells.map(roomKey));for(const c of g.cells)for(const dir of directions){if(own.has(roomKey({x:c.x+dir.dx,y:c.y+dir.dy})))continue;const p=g.ports.find(p=>roomKey(p.cell)===roomKey(c)&&p.side===dir.side);g.boundary.push({cell:{...c},side:dir.side,...(p?{port:p.id}:{})});}
  }
  return {rooms:result,occupied};
 }

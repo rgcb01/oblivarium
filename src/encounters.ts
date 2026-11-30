@@ -39,3 +39,11 @@ export function chooseEncounter(depth:number,maxDepth:number,rows:readonly strin
  return candidates[Math.floor(rng()*candidates.length)];
 }
 export function attackDelay(index:number){return 1.2+index*.48;}
+
+export function expandedLineup(base:readonly CombatKind[],cells:number,floor:number,seed:number):CombatKind[]{
+ const result=[...base];if(cells<=1||!base.length)return result;
+ const domestic=base.some(k=>k==='dustMite'||k==='kettle'),extra=Math.min(2,cells-1),ranged=(k:CombatKind)=>k==='friend'||k==='jack'||k==='kettle'||k==='soldier';
+ const cap=floor>=3?3:2;
+ for(let i=0;i<extra&&result.length<6;i++){const melee:CombatKind=domestic?'dustMite':'doll';const choices=domestic?['dustMite','kettle'] as const:['doll','soldier','jack','friend'] as const;const candidate=choices[((seed>>>0)+i*13)%choices.length];result.push(result.filter(ranged).length>=cap?melee:candidate);}
+ return result;
+}
