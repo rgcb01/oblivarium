@@ -1,8 +1,9 @@
 import {blocked,random,type Obstacle,type Room} from './dungeon';
+import {floorPolicy} from './floorPolicy';
 import {anchors} from './environment';
 export type Furniture='pot'|'table'|'cupboard';
 export type DomesticHazard={kind:'puddle'|'steam';x:number;y:number;radius:number;phase:number;disabled?:boolean};
-export function furnishRooms(rooms:Room[],seed:number){
+export function furnishRooms(rooms:Room[],seed:number,floor=1){
  for(const room of rooms){
   if(room.kind!=='combat')continue;
   const rng=random((seed+Math.imul(room.x,73856093)+Math.imul(room.y,19349663))>>>0);
@@ -16,7 +17,7 @@ export function furnishRooms(rooms:Room[],seed:number){
   }
   room.hazards=[];
   const add=(kind:DomesticHazard['kind'])=>{if(!candidates.length)return;const p=candidates.splice(Math.floor(rng()*candidates.length),1)[0];room.hazards!.push({...p,kind,radius:kind==='steam'?36:40,phase:rng()*3});for(let i=candidates.length-1;i>=0;i--)if(Math.hypot(p.x-candidates[i].x,p.y-candidates[i].y)<110)candidates.splice(i,1);};
-  add('puddle');if((room.depth??1)>1&&rng()<.7)add('steam');
+  add('puddle');if((room.depth??1)>1&&rng()<floorPolicy(floor).steamChance)add('steam');
   // Do not stack the original spike trap with kitchen hazards.
   delete room.trap;
  }

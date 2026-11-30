@@ -1,3 +1,4 @@
+import {floorPolicy,specialDepth,weightedSpecial,terrainLoad,terrainBudget} from './floorPolicy';
 import type {SpecialState,SpecialKind} from './specialRooms';
 import {rollReward,shopStock,type Drop,type Chest} from './economy';
 import {chooseEncounter,encounters,type Encounter} from './encounters';
@@ -26,7 +27,7 @@ export function generateDungeon(seed:number,items:readonly Item[],floor=1,librar
  const rng=random(seed),rooms:Room[]=[{x:0,y:0,kind:'start',cleared:true,visited:true,obstacles:[]}];
  const pick=<T>(xs:readonly T[])=>xs[Math.floor(rng()*xs.length)];
  const free=(x:number,y:number)=>!rooms.some(r=>r.x===x&&r.y===y);
- const target=10+Math.floor(rng()*4);
+ const policy=floorPolicy(floor),target=policy.mainMin+Math.floor(rng()*(policy.mainMax-policy.mainMin+1));
  // Grow an Isaac-like branching tree with occasional adjacent connections.
  while(rooms.length<target){const frontier=rooms.flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y)===1).length===1);if(!frontier.length)break;const p=pick(frontier);rooms.push({...p,kind:'combat',cleared:false,obstacles:[]});}
  const degree=(r:Room)=>rooms.filter(q=>Math.abs(q.x-r.x)+Math.abs(q.y-r.y)===1).length;
@@ -39,33 +40,42 @@ export function generateDungeon(seed:number,items:readonly Item[],floor=1,librar
 
  const addLeaf=(kind:'treasure'|'secret'|'shop'|'puzzle')=>{const candidates=rooms.filter(r=>r.kind==='combat'||r.kind==='start').flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)return;const firstTreasure=kind==='treasure'&&!rooms.some(r=>r.kind==='treasure');const depth=(p:{x:number;y:number})=>Math.min(...rooms.filter(r=>distances.has(r)&&Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).map(r=>distances.get(r)!));const nearest=firstTreasure?Math.min(...candidates.map(depth)):0;const p=pick(firstTreasure?candidates.filter(p=>depth(p)===nearest):candidates);rooms.push({...p,kind,cleared:true,locked:kind==='treasure'&&rooms.some(r=>r.kind==='treasure'),hidden:kind==='secret',reward:kind==='treasure'?rollRelic(rewards.filter(id=>!rooms.some(r=>r.reward===id)),rng):undefined,drops:kind==='shop'?shopStock():kind==='secret'?[{kind:'bomb',x:450,y:330,amount:1},{kind:'coin',x:510,y:330,amount:3}]:kind==='puzzle'?[{kind:'key',x:480,y:330,amount:1}]:[],obstacles:[]});};
  addLeaf('treasure');addLeaf('treasure');addLeaf('treasure');addLeaf('secret');addLeaf('shop');addLeaf('puzzle');
- for(const r of rooms){if(r.kind==='puzzle'){r.puzzle={x:600,y:330,solved:false};r.obstacles=[{x:420,y:330,w:48,h:48,breakable:false,movable:true}];}if(r.kind==='combat'&&rng()<.55)r.trap={x:480,y:210,phase:rng()*3};}
+ for(const r of rooms){if(r.kind==='puzzle'){r.puzzle={x:600,y:330,solved:false};r.obstacles=[{x:420,y:330,w:48,h:48,breakable:false,movable:true}];}if(r.kind==='combat'&&rng()<policy.trapChance)r.trap={x:480,y:210,phase:rng()*3};}
  for(const r of ordered)if(r.kind==='combat'){const reward=rollReward(rng);r.drops=[];if(reward){if('loot' in reward)r.chest=reward;else r.drops.push(reward);}}
  combat[combat.length-1].key=true;
  const available=[...roomLibrary],used=new Set<string>(),maxDepth=distances.get(boss)??3;
  for(const r of [...combat].reverse()){
   r.depth=distances.get(r)??1;
-  const i=Math.floor(rng()*available.length),template=available.splice(i,1)[0];
+  const budget=terrainBudget(floor,r.depth),fits=available.filter(t=>terrainLoad(t.rows)<=budget),pool=fits.length?fits:available;const chosen=pick(pool),template=available.splice(available.indexOf(chosen),1)[0];
   const built=materializeRoom(template);r.templateId=template.id;r.environment=built.environment;r.fires=built.fires;r.obstacles=built.environment.rocks;
   r.encounter=chooseEncounter(r.depth,maxDepth,template.rows,used,rng,floor,library);used.add(r.encounter.id);
-  if(r.depth===1||r.encounter.enemies.length>=4||r.encounter.enemies.filter(k=>k==='friend').length>=2)delete r.trap;
+  if(r.depth===1||r.encounter.enemies.length>=4||r.encounter.enemies.filter(k=>k==='friend').length>=2||terrainLoad(template.rows)>terrainBudget(floor,r.depth)*.65)delete r.trap;
  }
  positionSecret(rooms,seed);
  // Independent RNG keeps the established combat/treasure layouts stable.
  const specialRng=random(seed^0x53504543),types:SpecialKind[]=['exchange','restoration','trial','donation','shrine','quarantine','curator','vault','broken'];
- for(let i=types.length-1;i>0;i--){const j=Math.floor(specialRng()*(i+1));[types[i],types[j]]=[types[j],types[i]];}
- const count=specialRng()<.45?2:1;
- for(const kind of types.slice(0,count)){const candidates=rooms.filter(r=>r.kind==='combat'&&(r.depth??0)>=2).flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)continue;const p=candidates[Math.floor(specialRng()*candidates.length)];const lineup=library.some(e=>e.enemies.includes('kettle'))?['dustMite','kettle'] as const:['doll','soldier'] as const;rooms.push({...p,kind,cleared:true,obstacles:[],drops:[],special:{used:false,...(kind==='donation'?{donated:0}:{}),...(kind==='trial'||kind==='quarantine'||kind==='broken'?{wave:0,lineup:[...lineup]}:{}),...(kind==='broken'?{anomaly:specialRng()<.5?'rush':'crossfire'}:{}),...(kind==='curator'?{event:Math.floor(specialRng()*3)}:{}),...(kind==='vault'?{sequence:Array.from({length:4},()=>Math.floor(specialRng()*3)),progress:0}:{})}});}
+ const count=policy.specialMin+(specialRng()<policy.extraChance?1:0);
+ const locations=(kind:SpecialKind)=>rooms.filter(r=>r.kind==='combat'&&(r.depth??0)>=specialDepth(kind,maxDepth)).flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy,depth:(p.depth??1)+1}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);
+ for(let i=0;i<count;i++){
+  const kind=weightedSpecial(types.filter(k=>locations(k).length>0),policy,specialRng);if(!kind)break;types.splice(types.indexOf(kind),1);
+  const candidates=locations(kind);
+  // Service rooms are biased toward the entrance; combat rooms stay deeper.
+  const service=kind==='exchange'||kind==='restoration'||kind==='donation'||kind==='curator';
+  const nearest=Math.min(...candidates.map(p=>p.depth)),pool=service?candidates.filter(p=>p.depth<=nearest+1):candidates;
+  const p=pool[Math.floor(specialRng()*pool.length)];
+  const lineup=library.some(e=>e.enemies.includes('kettle'))?['dustMite','kettle'] as const:kind==='quarantine'?['soldier','jack'] as const:kind==='broken'?['friend','jack'] as const:['doll','soldier'] as const;
+  rooms.push({...p,kind,cleared:true,obstacles:[],drops:[],special:{used:false,...(kind==='donation'?{donated:0}:{}),...(kind==='trial'||kind==='quarantine'||kind==='broken'?{wave:0,lineup:[...lineup]}:{}),...(kind==='broken'?{anomaly:specialRng()<.5?'rush':'crossfire'}:{}),...(kind==='curator'?{event:Math.floor(specialRng()*3)}:{}),...(kind==='vault'?{sequence:Array.from({length:4},()=>Math.floor(specialRng()*3)),progress:0}:{})}});
+ }
  // Restricted archive: rare, exactly one bombable wall, deep on the main route.
  const archiveRng=random(seed^0x41524348);
- if(archiveRng()<.48){
+ if(archiveRng()<policy.archiveChance){
   const candidates=combat.filter(r=>(r.depth??0)>=Math.max(2,maxDepth-2)).flatMap(r=>dirs.map(([dx,dy])=>({x:r.x+dx,y:r.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);
   if(candidates.length){const p=candidates[Math.floor(archiveRng()*candidates.length)];rooms.push({...p,kind:'archive',hidden:true,secretDoors:[],cleared:true,obstacles:[],drops:[{kind:'coin',x:410,y:330,amount:5},{kind:'key',x:480,y:330,amount:1},{kind:'bomb',x:550,y:330,amount:2}]});}
  }
  // A visible optional shortcut linking two nonadjacent normal rooms.
  // All other special rooms retain their original degree and secrets their walls.
  const corridorRng=random(seed^0x434f5252);
- if(corridorRng()<.65){
+ if(corridorRng()<policy.corridorChance){
   const choices=new Map<string,{x:number;y:number;distance:number}>();
   for(const a of combat)for(const [dx,dy] of dirs){const x=a.x+dx,y=a.y+dy;if(!free(x,y))continue;
    const near=rooms.filter(r=>Math.abs(r.x-x)+Math.abs(r.y-y)===1);
