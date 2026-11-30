@@ -24,6 +24,7 @@ import {makeShot,stepShots,type Shot} from './projectiles';
 import {bossMove,curtainOrigin,floorBoss,bossNames,type BossKind} from './boss';
 import {attackDelay} from './encounters';
 import {openingDelay} from './floorPolicy';
+import {buildFloorGeometry,geometrySummary,type FloorGeometry} from './floorGeometry';
 import {spawn,stepActor,stepBullets,enemyWindup,enemyAttacking,enemyContact,type Kind,type Actor,type Bullet} from './enemies';
 import {sprite,itemSprite} from './art';
 import {specialRoomArt,worldFloor,doorArt,pitClusterArt,bridgeArt,rockArt,crateArt,decorArt,plateArt,trapArt,fireArt,pixelShadow,roomIdentityArt,remainsArt,rubbleArt} from './worldArt';
@@ -48,6 +49,8 @@ class Museum extends Phaser.Scene {
   private runClock=0;
   private chapter:ChapterId='infantia';
   private floor=1;
+  private geometryRooms:Room[]|null=null;
+  private plannedGeometry:FloorGeometry|null=null;
   private get chapterData(){return chapterOf(this.chapter);}
   private get floorData(){return chapterFloor(this.chapter,this.floor);}
   private past={visited:0,total:0,cleared:0};
@@ -127,7 +130,7 @@ class Museum extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.RESUME,()=>audio.setMusic(this.room.boss&&!this.room.cleared?'boss':this.room.cleared?'explore':'combat'));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.removeAllListeners(Phaser.Scenes.Events.RESUME));
   }
-  enter(room:Room,x:number,y:number,fade=true,restoring=false){this.backdropDirty=true;this.obstacleKeys=[];this.hudCache='';this.lastLight=-Infinity;for(const gr of this.obstacleGraphics)gr.setVisible(false);this.doorProgress=[];this.doorTick=0;for(const image of this.enemySprites.values())image.destroy();this.enemySprites.clear();this.dying=[];this.room=room;this.echoes=[];audio.setMusic(room.boss&&!room.cleared?'boss':room.cleared?'explore':'combat');this.atmosphere=makeAtmosphere(this.seed+room.x*31+room.y*97,room.kind);room.visited=true;this.particles=[];this.effects=[];this.planted=[];this.blastUntil=0;if(fade&&!settings.reducedMotion)this.cameras.main.fadeIn(140,24,18,28);this.x=x;this.y=y;this.shots=[];this.bullets=[];this.enemies=[];
+  enter(room:Room,x:number,y:number,fade=true,restoring=false){if(this.geometryRooms!==this.rooms){this.geometryRooms=this.rooms;this.plannedGeometry=buildFloorGeometry(this.rooms,this.seed,this.floor);}this.backdropDirty=true;this.obstacleKeys=[];this.hudCache='';this.lastLight=-Infinity;for(const gr of this.obstacleGraphics)gr.setVisible(false);this.doorProgress=[];this.doorTick=0;for(const image of this.enemySprites.values())image.destroy();this.enemySprites.clear();this.dying=[];this.room=room;this.echoes=[];audio.setMusic(room.boss&&!room.cleared?'boss':room.cleared?'explore':'combat');this.atmosphere=makeAtmosphere(this.seed+room.x*31+room.y*97,room.kind);room.visited=true;this.particles=[];this.effects=[];this.planted=[];this.blastUntil=0;if(fade&&!settings.reducedMotion)this.cameras.main.fadeIn(140,24,18,28);this.x=x;this.y=y;this.shots=[];this.bullets=[];this.enemies=[];
     if(!room.cleared&&!restoring){const lineup:readonly Kind[]=room.boss?[this.floorData.boss]:room.encounter?.enemies??['doll','soldier'];const points=enemySpawnPoints(room,(this.seed+Math.imul(room.x,73856093)+Math.imul(room.y,19349663))>>>0,x,y,lineup.length);points.forEach((p,i)=>{const enemy=spawn(lineup[i],p.x,p.y,this.floor,!room.boss&&eliteSlot(this.floor,room.depth??1,i));enemy.cooldown=room.boss?1.2:openingDelay(this.floor,room.depth??1,i);this.enemies.push(enemy);museumCollection.encounter(enemy.kind);});}
   }
   private spawnTrialWave(){const lineup=trialLineup(this.room),points=enemySpawnPoints(this.room,(this.seed+Math.imul(this.room.x,73856093)+Math.imul(this.room.y,19349663)+(this.room.special?.wave??0)*31)>>>0,this.x,this.y,lineup.length);this.enemies=points.map((p,i)=>{const e=spawn(lineup[i],p.x,p.y,this.floor,this.room.kind==='quarantine');e.cooldown=openingDelay(this.floor,this.room.depth??2,i)+.5;museumCollection.encounter(e.kind);return e;});this.bullets=[];this.shots=[];this.echoes=[];audio.setMusic('combat');}
@@ -187,7 +190,7 @@ class Museum extends Phaser.Scene {
     else if(this.room.boss&&this.room.cleared){if(this.floor===this.chapterData.floors.length)this.finishRun(true);else if(interact&&!this.planted.length&&Math.hypot(this.x-480,this.y-330)<42)this.descend(t);}
     if(!this.ended&&t>=this.nextSave)this.saveRun();
   }
-  diagnostics(){return {chapter:this.chapter,clock:this.runClock,x:this.x,y:this.y,floor:this.floor,kind:this.room?.kind,transition:!!this.transition,enemies:this.enemies.length,shots:this.shots.length,hp:this.hp,seed:this.runSeed};}
+  diagnostics(){return {chapter:this.chapter,clock:this.runClock,x:this.x,y:this.y,floor:this.floor,kind:this.room?.kind,transition:!!this.transition,enemies:this.enemies.length,shots:this.shots.length,hp:this.hp,seed:this.runSeed,plannedGeometry:this.plannedGeometry?geometrySummary(this.plannedGeometry):null};}
   saveRun():boolean{
     if(this.ended||!this.room||this.hp<=0)return false;
     const ok=storeRun({chapter:this.chapter,seed:this.runSeed,floor:this.floor,clock:this.runClock,past:this.past,kills:this.kills,rooms:this.rooms,roomIndex:this.rooms.indexOf(this.room),items:[...this.items],wallet:this.wallet(),x:Math.max(55,Math.min(905,this.x)),y:Math.max(95,Math.min(565,this.y)),nextShot:this.nextShot,hurtUntil:this.hurtUntil,lastAim:this.lastAim,moveAim:this.moveAim,knockX:this.knockX,knockY:this.knockY,enemies:this.enemies,bullets:this.bullets.slice(0,256),shots:packShots(this.shots.slice(0,512),this.enemies),echoes:this.echoes,planted:this.planted,remains:[...this.remains].map(([room,marks])=>({index:this.rooms.indexOf(room),marks})).filter(r=>r.index>=0)});
