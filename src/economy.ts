@@ -1,5 +1,5 @@
 export type Resource='halfHeart'|'heart'|'coin'|'bomb'|'key';
-export type Drop={kind:Resource;x:number;y:number;amount:number;price?:number};
+export type Drop={kind:Resource;x:number;y:number;amount:number;price?:number;originalPrice?:number};
 export type Chest={kind:'normal'|'locked'|'reinforced';x:number;y:number;opened:boolean;loot:Resource[]};
 export type Wallet={hp:number;coins:number;bombs:number;keys:number};
 export const resourceNames:Record<Resource,string>={halfHeart:'Half heart',heart:'Heart',coin:'Coins',bomb:'Bomb',key:'Key'};

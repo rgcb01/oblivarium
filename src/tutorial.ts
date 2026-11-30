@@ -5,7 +5,7 @@ export const lessons={
  combat:'Avoid hostile projectiles. Defeat every enemy to reopen the doors.',
  treasure:'Approach the relic to inspect its effect, then walk over it to collect.',
  lock:'Golden locked doors need a key. Collect keys from cleared rooms.',
- shop:'Approach a product and press F to buy it with coins.',
+ shop:'Approach a product or machine and press F. Green marks indicate sales.',
  chest:'Press F near a chest. Locked chests need a key; reinforced chests need a bomb.',
  bomb:'Press E to plant a bomb. Bombs break rocks and damage nearby enemies.',
  puzzle:'Push the movable block onto the pressure plate to reveal the reward.',

@@ -2,6 +2,7 @@ import {arenaWalls,standardArena,type ArenaOffsets} from './arena';
 import {floorPolicy,specialDepth,weightedSpecial,terrainLoad,terrainBudget} from './floorPolicy';
 import type {BossArena} from './bossArena';
 import type {SpecialState,SpecialKind} from './specialRooms';
+import {prepareShop,type ShopState} from './shop';
 import {rollReward,shopStock,type Drop,type Chest} from './economy';
 import {chooseEncounter,encounters,type Encounter} from './encounters';
 import type {DomesticHazard,Furniture} from './domestic';
@@ -9,7 +10,7 @@ import type {Environment} from './environment';
 import {roomLibrary,materializeRoom,type Fire} from './roomGrid';
 import {rollRelic,type Item} from './items';
 export type Obstacle={x:number;y:number;w:number;h:number;breakable:boolean;destroyed?:boolean;movable?:boolean;furniture?:Furniture;hp?:number};
-export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'archive'|'boss'|'shop'|'puzzle'|'corridor'|SpecialKind;locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[];secretDoors?:string[];special?:SpecialState;expandedDecorated?:boolean;bossArena?:BossArena};
+export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'archive'|'boss'|'shop'|'puzzle'|'corridor'|SpecialKind;locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[];secretDoors?:string[];special?:SpecialState;expandedDecorated?:boolean;bossArena?:BossArena;shop?:ShopState};
 export function random(seed:number){let n=seed>>>0;return()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 export const roomKey=(r:{x:number;y:number})=>r.x+','+r.y;
@@ -90,6 +91,7 @@ export function generateDungeon(seed:number,items:readonly Item[],floor=1,librar
   const best=Math.max(0,...[...choices.values()].map(c=>c.distance)),pool=[...choices.values()].filter(c=>c.distance===best);
   if(pool.length){const {x,y}=pool[Math.floor(corridorRng()*pool.length)];rooms.push({x,y,kind:'corridor',cleared:true,locked:true,obstacles:[],drops:[]});}
  }
+ for(const room of rooms)if(room.kind==='shop')prepareShop(room,(seed^Math.imul(room.x,73856093)^Math.imul(room.y,19349663)^0x53484f50)>>>0,floor);
  return rooms;
 }
 export function blocked(x:number,y:number,radius:number,obstacles:readonly Obstacle[]){return obstacles.some(o=>!o.destroyed&&Math.hypot(x-Math.max(o.x-o.w/2,Math.min(o.x+o.w/2,x)),y-Math.max(o.y-o.h/2,Math.min(o.y+o.h/2,y)))<radius);}

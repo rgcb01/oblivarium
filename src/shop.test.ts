@@ -1,0 +1,13 @@
+import {describe,it,expect} from 'vitest';
+import {makeShop,generateStock,shopSlots,shopPositions,prepareShop,useShop,restockLimit,restockPrice,vendPrice} from './shop';
+import {collectResource,type Wallet} from './economy';
+import {createFloor} from './floors';
+import {adjacent,type Room} from './dungeon';
+const wallet=():Wallet=>({hp:3,coins:30,bombs:1,keys:1});
+const room=():Room=>({kind:'shop',x:1,y:0,cleared:true,obstacles:[]});
+describe('procedural shops',()=>{
+ it('generates varied safe stock, a sale, and all three essential categories',()=>{const counts=new Set<number>();for(let floor=1;floor<=3;floor++)for(let seed=0;seed<300;seed++){const s=makeShop(seed,floor),d=generateStock(s);expect(d).toEqual(generateStock(s));expect(d).toHaveLength(shopSlots[s.kind]);counts.add(d.length);expect(d.filter(x=>x.originalPrice!==undefined)).toHaveLength(1);expect(d.some(x=>x.kind==='heart'||x.kind==='halfHeart')).toBe(true);expect(d.some(x=>x.kind==='key')).toBe(true);expect(d.some(x=>x.kind==='bomb')).toBe(true);expect(d.every(x=>x.price!>0&&x.kind!=='coin')).toBe(true);expect(d.map(x=>({x:x.x,y:x.y}))).toEqual(shopPositions(s.kind));if(floor===1)expect(d.length).toBeLessThanOrEqual(4);}expect([...counts].sort()).toEqual([3,4,6]);});
+ it('purchases once, refreshes deterministically at increasing cost, and never rerolls on reentry',()=>{const r=room(),w=wallet();prepareShop(r,42,3);const s=r.shop!,stock=r.drops!,p=stock[0];expect(collectResource(p,w)).toBe(true);r.drops=stock.slice(1);prepareShop(r,99,3);expect(r.drops).toHaveLength(stock.length-1);for(let i=0;i<restockLimit(s);i++){const before=w.coins,cost=restockPrice(s);expect(useShop(r,w,'restock')).toBe(true);expect(w.coins).toBe(before-cost);expect(r.drops).toEqual(generateStock(s));}expect(useShop(r,w,'restock')).toBe(false);});
+ it('dispenses exactly two paid items and does not charge for full health or insufficient funds',()=>{const r=room(),w=wallet();prepareShop(r,42,1);r.shop!.dispenser='halfHeart';w.hp=6;expect(useShop(r,w,'vend')).toBe(false);expect(w.coins).toBe(30);w.hp=3;expect(useShop(r,w,'vend')).toBe(true);expect(useShop(r,w,'vend')).toBe(true);expect(w.hp).toBe(5);expect(w.coins).toBe(28);expect(useShop(r,w,'vend')).toBe(false);w.coins=0;expect(useShop(r,w,'restock')).toBe(false);});
+ it('preserves terminal shops and excludes relics across generated floors',()=>{for(const [chapter,floor] of [['infantia',1],['infantia',2],['infantia',3],['domestica',1]] as const)for(let seed=0;seed<100;seed++){const rooms=createFloor(seed,floor,[],chapter);for(const r of rooms.filter(r=>r.kind==='shop')){expect(r.shop?.floor).toBe(floor);expect(r.reward).toBeUndefined();expect(rooms.filter(n=>adjacent(r,n))).toHaveLength(1);expect(r.locked).not.toBe(true);}}});
+});
