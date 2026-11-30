@@ -1,12 +1,12 @@
 import {standardArena,type ArenaOffsets} from './arena';
 import type Phaser from 'phaser';
 import type {Obstacle,Room} from './dungeon';
-import type {Atmosphere} from './atmosphere';
+import {domesticLight,type Atmosphere} from './atmosphere';
 import type {Effect} from './combatArt';
 export type Light={x:number;y:number;radius:number;power:number;color:number};
 export function collectLights(room:Room,atmosphere:Atmosphere,x:number,y:number,t:number,effects:readonly Effect[],reward:boolean):Light[]{
  const lights:Light[]=[{x,y,radius:155,power:.7,color:0xe6d8b7}];
- for(const l of atmosphere.lamps)lights.push({x:l.x,y:l.y+22,radius:180,power:.72+Math.sin(t/160+l.x)*.05,color:0xd7aa65});
+ for(const l of atmosphere.lamps)lights.push({x:l.x,y:l.y+22,radius:180,power:.72+Math.sin(t/160+l.x)*.05,color:domesticLight(atmosphere.style??1)});
  for(const f of room.fires??[])if(f.hp>0)lights.push({x:f.x,y:f.y-8,radius:135+Math.sin(t/130+f.x)*5,power:.85,color:0xf1a35b});
  if(reward)lights.push({x:480,y:318,radius:105,power:.55,color:room.kind==='shop'?0x79a58e:0xd7aa65});
  for(const e of effects.slice(-8)){const k=Math.max(0,1-(t-e.at)/e.duration);if(k>0)lights.push({x:e.x,y:e.y,radius:Math.max(45,Math.min(180,e.radius*1.4)),power:k*.8,color:e.color});}
