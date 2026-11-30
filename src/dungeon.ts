@@ -52,10 +52,10 @@ export function generateDungeon(seed:number,items:readonly Item[],floor=1,librar
  }
  positionSecret(rooms,seed);
  // Independent RNG keeps the established combat/treasure layouts stable.
- const specialRng=random(seed^0x53504543),types:SpecialKind[]=['exchange','restoration','trial','donation','shrine'];
+ const specialRng=random(seed^0x53504543),types:SpecialKind[]=['exchange','restoration','trial','donation','shrine','quarantine','curator','vault'];
  for(let i=types.length-1;i>0;i--){const j=Math.floor(specialRng()*(i+1));[types[i],types[j]]=[types[j],types[i]];}
  const count=specialRng()<.45?2:1;
- for(const kind of types.slice(0,count)){const candidates=rooms.filter(r=>r.kind==='combat'&&(r.depth??0)>=2).flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)continue;const p=candidates[Math.floor(specialRng()*candidates.length)];const lineup=library.some(e=>e.enemies.includes('kettle'))?['dustMite','kettle'] as const:['doll','soldier'] as const;rooms.push({...p,kind,cleared:true,obstacles:[],drops:[],special:{used:false,...(kind==='donation'?{donated:0}:{}),...(kind==='trial'?{wave:0,lineup:[...lineup]}:{})}});}
+ for(const kind of types.slice(0,count)){const candidates=rooms.filter(r=>r.kind==='combat'&&(r.depth??0)>=2).flatMap(p=>dirs.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}))).filter(p=>free(p.x,p.y)&&rooms.filter(r=>Math.abs(r.x-p.x)+Math.abs(r.y-p.y)===1).length===1);if(!candidates.length)continue;const p=candidates[Math.floor(specialRng()*candidates.length)];const lineup=library.some(e=>e.enemies.includes('kettle'))?['dustMite','kettle'] as const:['doll','soldier'] as const;rooms.push({...p,kind,cleared:true,obstacles:[],drops:[],special:{used:false,...(kind==='donation'?{donated:0}:{}),...(kind==='trial'||kind==='quarantine'?{wave:0,lineup:[...lineup]}:{}),...(kind==='curator'?{event:Math.floor(specialRng()*3)}:{}),...(kind==='vault'?{sequence:Array.from({length:4},()=>Math.floor(specialRng()*3)),progress:0}:{})}});}
  // Restricted archive: rare, exactly one bombable wall, deep on the main route.
  const archiveRng=random(seed^0x41524348);
  if(archiveRng()<.48){

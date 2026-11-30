@@ -117,6 +117,9 @@ const emblems:Record<Room['kind'],string[]>={
  boss:['.111.','11111','1.1.1','11111','.1.1.'],
  archive:['11111','1...1','1.1.1','1...1','11111'],
  donation:['.111.','1.1.1','11111','1.1.1','.111.'],
+ quarantine:['1...1','11111','..1..','11111','1...1'],
+ curator:['1111.','1...1','1111.','1.1..','1..1.'],
+ vault:['.111.','1...1','11111','1.1.1','11111'],
  shrine:['..1..','.111.','11111','.111.','..1..'],
  exchange:['.111.','1....','11111','....1','.111.'],
  restoration:['..1..','..1..','11111','..1..','..1..'],
@@ -124,7 +127,7 @@ const emblems:Record<Room['kind'],string[]>={
  secret:['.111.','1...1','...1.','..1..','..1..'],
  puzzle:['111..','1.111','111.1','..111','..111']
 };
-const accents:Record<Room['kind'],number>={start:0xb08a64,combat:0x947579,treasure:0xd7aa65,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf,exchange:0x79aeb2,restoration:0x9ab38a,trial:0xc28e63,archive:0xb5a2cc,donation:0xd1b66e,shrine:0xc27f98};
+const accents:Record<Room['kind'],number>={start:0xb08a64,combat:0x947579,treasure:0xd7aa65,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf,exchange:0x79aeb2,restoration:0x9ab38a,trial:0xc28e63,archive:0xb5a2cc,donation:0xd1b66e,shrine:0xc27f98,quarantine:0xd37b62,curator:0x8cb4d2,vault:0x97b5ae};
 export function roomIdentityArt(g:G,kind:Room['kind'],seed:number,t:number){
  const c=accents[kind];
  // Wall displays sit outside the walkable area, away from the central doors.

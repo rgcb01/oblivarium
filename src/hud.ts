@@ -11,7 +11,7 @@ export function visibleMap(rooms:readonly Room[],current:Room){
  return rooms.filter(r=>!r.hidden&&(explored.includes(r)||explored.some(e=>connected(e,r))));
 }
 export function mapLayout(rooms:readonly Room[],current:Room){const visible=visibleMap(rooms,current);const minX=Math.min(...visible.map(r=>r.x)),maxX=Math.max(...visible.map(r=>r.x)),minY=Math.min(...visible.map(r=>r.y)),maxY=Math.max(...visible.map(r=>r.y));const step=Math.min(14,Math.floor(132/(maxX-minX+1)),Math.floor(64/(maxY-minY+1)));return {visible,step,x:870-(minX+maxX)*step/2,y:36-(minY+maxY)*step/2};}
-const roomColor:Record<Room['kind'],number>={start:0xb08a64,combat:0x827366,treasure:gold,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf,exchange:0x79aeb2,restoration:0x9ab38a,trial:0xc28e63,archive:0xb5a2cc,donation:0xd1b66e,shrine:0xc27f98};
+const roomColor:Record<Room['kind'],number>={start:0xb08a64,combat:0x827366,treasure:gold,shop:0x79a58e,boss:0xa35065,secret:0x77688a,puzzle:0xa58abf,exchange:0x79aeb2,restoration:0x9ab38a,trial:0xc28e63,archive:0xb5a2cc,donation:0xd1b66e,shrine:0xc27f98,quarantine:0xd37b62,curator:0x8cb4d2,vault:0x97b5ae};
 export function hudArt(g:G,hp:number,rooms:readonly Room[],current:Room){
  p(g,0,0,960,72,0x211b29);p(g,0,590,960,50,0x211b29);
  p(g,16,68,928,2,0x513845);p(g,16,592,928,2,0x513845);
