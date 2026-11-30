@@ -1,5 +1,5 @@
 import type {Kind} from './enemies';
-export type CombatKind=Extract<Kind,'doll'|'soldier'|'jack'|'friend'|'dustMite'|'kettle'|'coat'|'portrait'>;
+export type CombatKind=Extract<Kind,'doll'|'soldier'|'jack'|'friend'|'dustMite'|'kettle'|'coat'|'portrait'|'vacuum'|'lamp'>;
 export type Encounter={id:string;name:string;tier:1|2|3;enemies:readonly CombatKind[];arena:'any'|'open'|'cover';budget:number};
 export const encounters:readonly Encounter[]=[
  {id:'lost-pair',name:'Lost Playmates',tier:1,enemies:['doll','doll'],arena:'any',budget:2},
@@ -37,6 +37,19 @@ export const hallwayEncounters:readonly Encounter[]=[
  {id:'hall-mixed',name:'Household Procession',tier:3,enemies:['portrait','coat','dustMite','kettle'],arena:'any',budget:7},
  {id:'hall-lost',name:'Lost Guests',tier:3,enemies:['coat','coat','dustMite','portrait'],arena:'cover',budget:6},
 ];
+export const houseEncounters:readonly Encounter[]=[
+ {id:'house-vacuum',name:'The Last Chore',tier:1,enemies:['vacuum'],arena:'any',budget:3},
+ {id:'house-lamp',name:'Lights Left On',tier:1,enemies:['lamp','dustMite'],arena:'any',budget:3},
+ {id:'house-coat',name:'Unclaimed Coat',tier:1,enemies:['coat','lamp'],arena:'any',budget:4},
+ {id:'house-cleaning',name:'Cleaning Day',tier:2,enemies:['vacuum','dustMite','lamp'],arena:'any',budget:6},
+ {id:'house-lights',name:'Empty Living Room',tier:2,enemies:['lamp','lamp','coat'],arena:'open',budget:6},
+ {id:'house-dinner',name:'Cold Dinner',tier:2,enemies:['vacuum','kettle','coat'],arena:'cover',budget:6},
+ {id:'house-welcome',name:'Nobody Home',tier:3,enemies:['vacuum','coat','lamp','portrait'],arena:'any',budget:8},
+ {id:'house-blackout',name:'Blackout',tier:3,enemies:['lamp','lamp','vacuum'],arena:'open',budget:7},
+ {id:'house-chores',name:'Unfinished Chores',tier:3,enemies:['vacuum','vacuum','dustMite','kettle'],arena:'any',budget:7},
+ {id:'house-portraits',name:'A Family Absent',tier:3,enemies:['portrait','lamp','coat','coat'],arena:'cover',budget:7},
+ {id:'house-farewell',name:'Final Visit',tier:3,enemies:['vacuum','lamp','dustMite','coat'],arena:'any',budget:7}
+];
 export function encounterTier(depth:number,maxDepth:number):1|2|3{
  if(depth<=1)return 1;
  return depth/Math.max(3,maxDepth)<.65?2:3;
@@ -54,8 +67,8 @@ export function attackDelay(index:number){return 1.2+index*.48;}
 
 export function expandedLineup(base:readonly CombatKind[],cells:number,floor:number,seed:number):CombatKind[]{
  const result=[...base];if(cells<=1||!base.length)return result;
- const hallway=base.some(k=>k==='coat'||k==='portrait'),domestic=hallway||base.some(k=>k==='dustMite'||k==='kettle'),extra=Math.min(2,cells-1),ranged=(k:CombatKind)=>k==='friend'||k==='jack'||k==='kettle'||k==='soldier'||k==='portrait';
+ const house=base.some(k=>k==='vacuum'||k==='lamp'),hallway=base.some(k=>k==='coat'||k==='portrait'),domestic=house||hallway||base.some(k=>k==='dustMite'||k==='kettle'),extra=Math.min(2,cells-1),ranged=(k:CombatKind)=>k==='friend'||k==='jack'||k==='kettle'||k==='soldier'||k==='portrait'||k==='lamp';
  const cap=floor>=3?3:2;
- for(let i=0;i<extra&&result.length<6;i++){const melee:CombatKind=hallway?'coat':domestic?'dustMite':'doll';const choices=hallway?['coat','portrait','dustMite'] as const:domestic?['dustMite','kettle'] as const:['doll','soldier','jack','friend'] as const;const candidate=choices[((seed>>>0)+i*13)%choices.length];result.push(result.filter(ranged).length>=cap?melee:candidate);}
+ for(let i=0;i<extra&&result.length<6;i++){const melee:CombatKind=house?'vacuum':hallway?'coat':domestic?'dustMite':'doll';const choices=house?['vacuum','lamp','coat'] as const:hallway?['coat','portrait','dustMite'] as const:domestic?['dustMite','kettle'] as const:['doll','soldier','jack','friend'] as const;const candidate=choices[((seed>>>0)+i*13)%choices.length];result.push(result.filter(ranged).length>=cap?melee:candidate);}
  return result;
 }

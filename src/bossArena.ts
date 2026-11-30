@@ -1,7 +1,7 @@
 import type {BossKind} from './boss';
 import type {Room} from './dungeon';
 export type BossArena={kind:BossKind;elapsed:number;cycle:number;phase:number};
-export type ArenaZone={x:number;y:number;radius:number;w?:number;h?:number;kind:'gear'|'fracture'|'steam'|'glass'};
+export type ArenaZone={x:number;y:number;radius:number;w?:number;h?:number;kind:'gear'|'fracture'|'steam'|'glass'|'spark'};
 export const ARENA_PERIOD=6.4,WARNING_START=3.5,ACTIVE_START=4.8,ACTIVE_END=5.5;
 export function prepareBossArena(room:Room,kind:BossKind){
  if(!room.boss||room.bossArena)return;
@@ -29,6 +29,7 @@ export function arenaZones(a:BossArena):ArenaZone[]{
   if(a.phase===3)z.push({x:480,y:parity?220:440,w:500,h:48,radius:0,kind:'fracture'});
   return z;
  }
+ if(a.kind==='emptyHost'){const z:ArenaZone[]=[{x:parity?650:310,y:220,radius:52,kind:'spark'},{x:parity?310:650,y:440,radius:52,kind:'spark'}];if(a.phase>=2)z.push({x:parity?310:650,y:220,radius:44,kind:'spark'});if(a.phase===3)z.push({x:parity?650:310,y:440,radius:44,kind:'spark'});return z;}
  if(a.kind==='mirrorKeeper'){const z:ArenaZone[]=[{x:parity?680:280,y:220,radius:48,kind:'glass'}];if(a.phase>=2)z.push({x:parity?280:680,y:440,radius:48,kind:'glass'});if(a.phase===3)z.push({x:parity?280:680,y:220,radius:44,kind:'glass'});return z;}
  const z:ArenaZone[]=[{x:parity?720:240,y:210,radius:42,kind:'steam'},{x:parity?240:720,y:450,radius:42,kind:'steam'}];
  if(a.phase===3)z.push({x:parity?240:720,y:210,radius:42,kind:'steam'});

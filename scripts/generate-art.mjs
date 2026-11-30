@@ -65,7 +65,7 @@ png('specimen.png',W*N,H,buf);
  for(const [id,draw] of Object.entries(parts))overlay('part-'+id,draw);
 
  // Enemy atlases: six poses, three directions, six frames per pose.
- const enemySizes={doll:32,soldier:32,jack:32,friend:48,nurseryWarden:96,clockworkKing:96,lastFriend:96,dustMite:32,kettle:32,hollowHearth:96,coat:32,portrait:32,mirrorKeeper:96};
+ const enemySizes={doll:32,soldier:32,jack:32,friend:48,nurseryWarden:96,clockworkKing:96,lastFriend:96,dustMite:32,kettle:32,hollowHearth:96,coat:32,portrait:32,mirrorKeeper:96,vacuum:32,lamp:32,emptyHost:96};
  const ep={...pal,d:[91,65,78,255],k:[83,100,77,255],w:[108,75,52,255],t:[190,146,91,255],q:[109,95,146,255],z:[222,188,174,255]};
  for(const [kind,size] of Object.entries(enemySizes)){
  const cols=12,rows=9,data=new Uint8Array(size*size*cols*rows*4),scale=size/32;
@@ -115,6 +115,12 @@ png('specimen.png',W*N,H,buf);
  limb(7,7+bob,18,23,'o');limb(9,8+bob,14,19,'b');limb(3,10+bob,6,15,'w');limb(23,10+bob,6,15,'w');box(11,4+bob,10,7,'o');box(12,5+bob,8,4,'h');box(15,12+bob,2,14,'o');for(let i=0;i<3;i++)box(17,13+bob+i*4,2,2,'t');if(front){box(13,8+bob,2,2,'l');box(18,8+bob,2,2,'l');}
  }else if(kind==='portrait'){
  limb(3,3+bob,26,25,'o');box(5,5+bob,22,21,'t');box(8,8+bob,16,15,'w');oval(16,14+bob,6,7,'v');oval(15,13+bob,4,5,'l');if(front){box(12,13+bob,2,2,'o');box(19,13+bob,2,2,'o');box(13,18+bob,6,2,'o');}box(7,6+bob,17,1,'a');box(6,26+bob,20,2,'a');
+ }else if(kind==='vacuum'){
+ limb(5,16+bob,22,12,'o');limb(7,15+bob,18,10,'d');box(9,17+bob,14,5,'s');oval(8,26,4,4,'o');oval(24,26,4,4,'o');box(14,7+bob,4,10,'o');box(14,5+bob,12,4,'t');box(25,5+bob,4,9,'o');box(27,12+bob,4,3,'h');if(front){box(11,20+bob,3,2,'a');box(19,20+bob,3,2,'a');}
+ }else if(kind==='lamp'){
+ box(14,15+bob,4,14,'o');box(7,27+bob,18,4,'t');oval(16,13+bob,10,7,'o');box(8,5+bob,16,9,'a');box(5,11+bob,22,7,'t');box(8,12+bob,16,4,'l');if(front){box(11,13+bob,3,3,'o');box(19,13+bob,3,3,'o');}if(pose===2||pose===3){box(3,3,3,3,'l');box(25,1,3,3,'a');}
+ }else if(kind==='emptyHost'){
+ oval(16,19+bob,12,12,'o');limb(6,13+bob,20,18,'w');limb(3,15+bob,5,12,'d');limb(24,15+bob,5,12,'d');box(12,17+bob,8,12,'v');box(15,19+bob,2,10,'t');oval(16,8+bob,10,10,'o');oval(16,9+bob,8,8,'v');oval(14,6+bob,5,4,'h');if(front){box(10,8+bob,4,4,'o');box(18,8+bob,4,4,'o');box(13,14+bob,6,2,'o');}box(7,2+bob,18,3,'t');if(pose===3){box(2,9,3,6,'l');box(27,7,3,6,'a');}
  }else if(kind==='mirrorKeeper'){
  oval(16,14+bob,14,14,'o');oval(16,14+bob,12,12,'t');oval(16,14+bob,10,10,'b');oval(14,11+bob,7,8,'h');box(10,5+bob,2,7,'l');box(13,4+bob,2,4,'l');box(18,8+bob,1,7,'o');box(17,14+bob,6,1,'o');box(22,15+bob,1,6,'o');if(front){box(10,14+bob,4,3,'o');box(19,14+bob,4,3,'o');box(13,20+bob,6,2,'v');}limb(11,26+bob,10,5,'t');limb(3,29,26,3,'o');if(pose===2||pose===3){box(2,7+bob,3,4,'l');box(27,18+bob,3,5,'l');}
  }else if(kind==='hollowHearth'){
@@ -218,8 +224,8 @@ png('specimen.png',W*N,H,buf);
  }
  const floors=[0x40313e,0x443440,0x483642,0x42323f,0x4c3b45,0x503e48,0x493843,0x54414a,0x51433d,0x594a40,0x55463d,0x4d4039,0x3b393b,0x403d3d,0x44403f,0x3e3a3c,0x42303c,0x47313d,0x493440,0x45313b,0x35313f,0x393442,0x3c3746,0x342e3b,0x393b4b,0x3e4050,0x424253,0x373847];
  const blend=(c,t,k)=>{const ch=shift=>Math.round((c>>>shift&255)*(1-k)+(t>>>shift&255)*k);return (ch(16)<<16)|(ch(8)<<8)|ch(0);};
- const floorColors=[0x695054,0x58615c,0x463e61,0x78654e,0x455a67],wallColors=[0x90696a,0x777a62,0x62517a,0xa19779,0x8299a6];
- tileAtlas('floor-tiles.png',30,30,140,(index,draw)=>{const chapter=Math.floor(index/28),f=index%28,b=(x,y,w,h,c)=>draw(x,y,w,h,blend(c,floorColors[chapter],chapter===0?.08:.38));
+ const floorColors=[0x695054,0x58615c,0x463e61,0x78654e,0x455a67,0x62534b],wallColors=[0x90696a,0x777a62,0x62517a,0xa19779,0x8299a6,0x93816d];
+ tileAtlas('floor-tiles.png',30,30,168,(index,draw)=>{const chapter=Math.floor(index/28),f=index%28,b=(x,y,w,h,c)=>draw(x,y,w,h,blend(c,floorColors[chapter],chapter===0?.08:.38));
  b(0,0,30,30,0x332833);b(1,1,28,28,floors[f]);b(2,2,26,1,0x64505a);b(2,3,1,25,0x594550);b(2,28,26,1,0x302633);b(28,3,1,25,0x352932);
  for(let j=0;j<6;j++){const x=4+(f*7+j*11)%22,y=5+(f*13+j*7)%20;b(x,y,2+j%2,1,0x50404b);}
  if(f%4===1){b(9,8,3,1,0x302633);b(11,9,1,4,0x302633);b(12,12,4,1,0x302633);}
@@ -227,7 +233,7 @@ png('specimen.png',W*N,H,buf);
  if(chapter===1){b(3,14,24,1,0x302633);b(8,5,1,8,0x594550);b(21,16,1,10,0x594550);}
  if(chapter===3){b(3,14,24,2,0x302633);b(14,3,2,11,0x6f5948);b(9,16,2,11,0x6f5948);if(f%4===2)b(4,4,22,2,0x8d785b);}if(chapter===2){for(const x of [4,24])for(const y of [4,24])b(x,y,2,2,0x81626b);if(f%4===0){b(14,9,2,12,0x594550);b(9,14,12,2,0x594550);}}
  });
- tileAtlas('wall-tiles.png',30,22,20,(index,draw)=>{const chapter=Math.floor(index/4),f=index%4,b=(x,y,w,h,c)=>draw(x,y,w,h,blend(c,wallColors[chapter],chapter===0?.08:.32));
+ tileAtlas('wall-tiles.png',30,22,24,(index,draw)=>{const chapter=Math.floor(index/4),f=index%4,b=(x,y,w,h,c)=>draw(x,y,w,h,blend(c,wallColors[chapter],chapter===0?.08:.32));
  const wall=[0x66505a,0x65404b,0x5e5144,0x554b60][f],panel=[0x50404b,0x50303e,0x49433c,0x42394e][f];
  b(0,0,30,22,0x29202c);b(0,1,30,3,0x947579);b(0,4,30,13,wall);b(1,5,28,10,panel);b(2,6,26,1,0x81626b);b(2,14,26,1,0x392a36);b(0,17,30,3,0x987050);b(0,20,30,2,0x392a36);
  for(let i=0;i<3;i++)b(5+i*9,9+(i+f)%3,3,1,wall);

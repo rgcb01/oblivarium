@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
-export const floorStyle=(floor:number)=>Math.max(0,Math.min(4,Math.floor(floor)-1));
+export const floorStyle=(floor:number)=>Math.max(0,Math.min(5,Math.floor(floor)-1));
 export function floorFrame(floor:number,kindIndex:number,variant:number){return floorStyle(floor)*28+kindIndex*4+variant;}
 export function wallFrame(floor:number,variant:number){return floorStyle(floor)*4+variant;}
-const accents=[0xa57578,0xb09b61,0x8675ae,0xbca17c,0x95b8c4],dark=[0x513845,0x414b48,0x393247,0x463b32,0x34454e];
+const accents=[0xa57578,0xb09b61,0x8675ae,0xbca17c,0x95b8c4,0xd3b878],dark=[0x513845,0x414b48,0x393247,0x463b32,0x34454e,0x423b37];
 export function galleryTrim(g:Phaser.GameObjects.Graphics,floor:number,seed:number){
  const f=floorStyle(floor),c=accents[f];
  // Floor-specific inlays outside the central doorway approaches. Decorative only.

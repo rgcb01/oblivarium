@@ -20,6 +20,9 @@ const characters:Record<Kind|'player',{head:string;light:string;shade:string;bod
  coat:{head:'2',light:'4',shade:'5',body:'5',accent:'b',ears:false},
  portrait:{head:'b',light:'4',shade:'2',body:'a',accent:'8',ears:false},
  mirrorKeeper:{head:'b',light:'4',shade:'5',body:'8',accent:'a',ears:false},
+ vacuum:{head:'6',light:'4',shade:'7',body:'6',accent:'a',ears:false},
+ lamp:{head:'a',light:'4',shade:'5',body:'2',accent:'a',ears:false},
+ emptyHost:{head:'8',light:'4',shade:'5',body:'5',accent:'a',ears:false},
  lastFriend:{head:'3',light:'4',shade:'2',body:'2',accent:'9',ears:true}
 };
 export function sprite(g:G,kind:Kind|'player',x:number,y:number,scale:number,t:number,alpha=1,flip=false,pose:Pose='idle',direction:Direction='front',items:Iterable<Item>=[]){
