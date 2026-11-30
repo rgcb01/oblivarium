@@ -1,5 +1,6 @@
 import {arenaWalls,standardArena,type ArenaOffsets} from './arena';
 import {floorPolicy,specialDepth,weightedSpecial,terrainLoad,terrainBudget} from './floorPolicy';
+import type {BossArena} from './bossArena';
 import type {SpecialState,SpecialKind} from './specialRooms';
 import {rollReward,shopStock,type Drop,type Chest} from './economy';
 import {chooseEncounter,encounters,type Encounter} from './encounters';
@@ -8,7 +9,7 @@ import type {Environment} from './environment';
 import {roomLibrary,materializeRoom,type Fire} from './roomGrid';
 import {rollRelic,type Item} from './items';
 export type Obstacle={x:number;y:number;w:number;h:number;breakable:boolean;destroyed?:boolean;movable?:boolean;furniture?:Furniture;hp?:number};
-export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'archive'|'boss'|'shop'|'puzzle'|'corridor'|SpecialKind;locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[];secretDoors?:string[];special?:SpecialState;expandedDecorated?:boolean};
+export type Room={x:number;y:number;cleared:boolean;reward?:Item;drops?:Drop[];chest?:Chest;boss?:boolean;kind:'start'|'combat'|'treasure'|'secret'|'archive'|'boss'|'shop'|'puzzle'|'corridor'|SpecialKind;locked?:boolean;hidden?:boolean;visited?:boolean;key?:boolean;coins?:number;puzzle?:{x:number;y:number;solved:boolean};trap?:{x:number;y:number;phase:number};obstacles:Obstacle[];environment?:Environment;templateId?:string;encounter?:Encounter;depth?:number;fires?:Fire[];hazards?:DomesticHazard[];secretDoors?:string[];special?:SpecialState;expandedDecorated?:boolean;bossArena?:BossArena};
 export function random(seed:number){let n=seed>>>0;return()=>{n=(n+0x6D2B79F5)>>>0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 export const roomKey=(r:{x:number;y:number})=>r.x+','+r.y;
