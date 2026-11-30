@@ -45,13 +45,14 @@ export function generateDungeon(seed:number,items:readonly Item[],floor=1,librar
  addLeaf('treasure');addLeaf('treasure');addLeaf('treasure');addLeaf('secret');addLeaf('shop');addLeaf('puzzle');
  for(const r of rooms){if(r.kind==='puzzle'){r.puzzle={x:600,y:330,solved:false};r.obstacles=[{x:420,y:330,w:48,h:48,breakable:false,movable:true}];}if(r.kind==='combat'&&rng()<policy.trapChance)r.trap={x:480,y:210,phase:rng()*3};}
  for(const r of ordered)if(r.kind==='combat'){const reward=rollReward(rng);r.drops=[];if(reward){if('loot' in reward)r.chest=reward;else r.drops.push(reward);}}
- combat[combat.length-1].key=true;
+ // Domestica's guaranteed key is available after the first accessible combat, not at the far end.
+ const guaranteedKey=preferredCollection==='Domestica'?[...combat].sort((a,b)=>(distances.get(a)??1)-(distances.get(b)??1))[0]:combat[combat.length-1];if(guaranteedKey)guaranteedKey.key=true;
  const available=[...roomLibrary],used=new Set<string>(),maxDepth=distances.get(boss)??3;
  for(const r of [...combat].reverse()){
   r.depth=distances.get(r)??1;
   const budget=terrainBudget(floor,r.depth),fits=available.filter(t=>terrainLoad(t.rows)<=budget),pool=fits.length?fits:available;const chosen=pick(pool),template=available.splice(available.indexOf(chosen),1)[0];
   const built=materializeRoom(template);r.templateId=template.id;r.environment=built.environment;r.fires=built.fires;r.obstacles=built.environment.rocks;
-  r.encounter=chooseEncounter(r.depth,maxDepth,template.rows,used,rng,floor,library);used.add(r.encounter.id);
+  r.encounter=chooseEncounter(r.depth,maxDepth,template.rows,used,rng,preferredCollection==='Domestica'&&r.depth===1?Math.min(2,floor):floor,library);used.add(r.encounter.id);
   if(r.depth===1||r.encounter.enemies.length>=4||r.encounter.enemies.filter(k=>k==='friend').length>=2||terrainLoad(template.rows)>terrainBudget(floor,r.depth)*.65)delete r.trap;
  }
  positionSecret(rooms,seed);
