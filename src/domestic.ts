@@ -12,7 +12,7 @@ export function furnishRooms(rooms:Room[],seed:number,floor=1){
   const cover=[...room.obstacles,...(room.environment?.pits??[])];
   const candidates:{x:number;y:number}[]=[];
   for(const x of [240,300,360,600,660,720])for(const y of [210,450]){
-   if(blocked(x,y,42,cover)||anchors.some(([a,b])=>Math.hypot(x-a,y-b)<95)||(room.fires??[]).some(f=>Math.hypot(x-f.x,y-f.y)<85))continue;
+   if(blocked(x,y,floor>=3?44:42,cover)||anchors.some(([a,b])=>Math.hypot(x-a,y-b)<95)||(room.fires??[]).some(f=>Math.hypot(x-f.x,y-f.y)<85))continue;
    candidates.push({x,y});
   }
   room.hazards=[];
